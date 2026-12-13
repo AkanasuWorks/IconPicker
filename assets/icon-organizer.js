@@ -503,16 +503,19 @@ function renderMatrix() {
     const looks=IconPickerVariants.appearances(parent.family);
     const open=looks.length>1 && !collapsedLooks.has(parent.base.id);
     parent.groupHeader=open;
-    if(open)parent.height=32;
-    matrixView.entries.push(parent);
-    if(open) for(const look of looks) {
+    if(!open)matrixView.entries.push(parent);
+    else for(const look of looks) {
       const child=entryFor(parent.base,look.ids,look);
-      child.family=parent.family;
+      child.family=parent.family;child.group=parent;
       matrixView.entries.push(child);
     }
   }
   let top = 56;
   for (const entry of matrixView.entries) { entry.top = top; top += entry.height; }
+  matrixView.groupHeaders=groups.filter(group=>group.groupHeader).map(group=>{
+    const children=matrixView.entries.filter(entry=>entry.group===group);
+    return {...group,top:children[0].top,height:children.reduce((sum,entry)=>sum+entry.height,0)};
+  });
   matrixView.totalHeight = top;
   renderMatrixCells();
 }
@@ -1081,6 +1084,16 @@ function renderMatrixCells() {
     header.append(th);
   }
   table.append(header);
+  for(const group of matrixView.groupHeaders??[]) {
+    if(group.top+group.height<top || group.top>top+(viewport.clientHeight||600)+80)continue;
+    const merged=el("div",null,"virtual-family merged-family");
+    merged.style.left=left+"px";merged.style.top=group.top+"px";merged.style.height=group.height+"px";
+    merged.dataset.family=group.base.id;
+    const toggle=button("▾",()=>{collapsedLooks.add(group.base.id);renderMatrix();});toggle.title="見た目の系統を折りたたむ";
+    const edit=button("⋯",()=>editors.family(group.base.id));edit.title="同型を編集";
+    merged.append(toggle,svg(IconPickerVariants.representative(layout,group.family)),el("span",byId.get(group.base.id).name),edit);
+    table.append(merged);
+  }
   for (const entry of entries) {
     const {base, cells} = entry;
     const tr=el("div"), th=el("div");
@@ -1100,11 +1113,11 @@ function renderMatrixCells() {
       th.append(svg(IconPickerVariants.representative(layout,entry.family)),el("span",byId.get(base.id).name));
       const edit=button("⋯",()=>editors.family(base.id));edit.title="同型を編集";th.append(edit);
     } else {
-      const label=el("span",entry.appearance.name,"family-appearance-label");
+      th.classList.add("appearance-family");th.style.left=left+140+"px";
+      th.dataset.appearance=entry.appearance.id;th.setAttribute("aria-label",entry.appearance.name);
       const representative=entry.appearance.basicIcon??entry.appearance.ids[0];
-      if(representative)th.append(svg(representative));
-      th.append(label);
-      const edit=button("⋯",()=>editors.family(base.id));edit.title="同型を編集";th.append(edit);
+      if(representative){th.append(svg(representative));bindMatrixPreview(th,representative);}
+      th.onclick=()=>editors.family(base.id);
     }
     tr.append(th);
     for (const column of visibleColumns) {

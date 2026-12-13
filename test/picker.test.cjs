@@ -45,7 +45,15 @@ function selectionFixture() {
   const numbers=["number-0","number-2","number-10","number-11"].map(name=>"tabler:outline:"+name);
   const moved=new Set([...circle,...numbers]);
   for(const section of layout.sections) {
-    for(const family of section.families) family.ids=family.ids.filter(id=>!moved.has(id));
+    for(const family of section.families) {
+      family.ids=family.ids.filter(id=>!moved.has(id));
+      if(family.appearances) {
+        for(const appearance of family.appearances){appearance.ids=appearance.ids.filter(id=>!moved.has(id));if(moved.has(appearance.basicIcon))delete appearance.basicIcon;}
+        family.appearances=family.appearances.filter(appearance=>appearance.ids.length);
+      }
+      if(moved.has(family.representative))delete family.representative;
+      if(moved.has(family.basicIcon))delete family.basicIcon;
+    }
     section.families=section.families.filter(f=>f.ids.length);
   }
   layout.sections.unshift({id:"fixture",name:"テスト",category:layout.categories[0],families:[

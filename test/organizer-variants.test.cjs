@@ -79,7 +79,10 @@ test("appearance families are split into visible matrix rows by default",()=>{
  const saved=structuredClone(t.sent.at(-1).layout);saved.matrix.baseRowOrder=[card.dataset.icon];
  t.w.dispatchEvent(new t.w.MessageEvent('message',{data:{type:'load',layout:saved}}));
  t.d.getElementById('showMatrix').click();
- assert.ok([...t.d.querySelectorAll('.family-appearance-label')].some(label=>label.textContent==='別形'));
- assert.ok([...t.d.querySelectorAll('.family-appearance-label')].some(label=>label.textContent==='標準'));
+ assert.ok(t.d.querySelector('.appearance-family[aria-label="別形"]'));
+ assert.ok(t.d.querySelector('.appearance-family[aria-label="標準"]'));
+ assert.equal(t.d.querySelector('.appearance-family').textContent,'');
+ assert.ok(t.d.querySelector('.merged-family'));
+ assert.equal(t.d.querySelectorAll('.merged-family').length,1);
  t.dom.window.close();
 });

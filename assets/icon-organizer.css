@@ -625,3 +625,8 @@ body[data-organizer-screen="matrix"] .organizer-left { display: none; }
 .family-appearance-label {color:var(--vscode-descriptionForeground,#aaa);}
 .modifier-icon-picker {z-index:1100;}
 .organizer-editor button > svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;vertical-align:middle;}
+
+.virtual-family.merged-family {width:140px;gap:4px;padding:4px;}
+.virtual-family.merged-family svg {width:20px;height:20px;}
+.virtual-family.merged-family span {min-width:0;flex:1;}
+.virtual-family.appearance-family {width:40px;justify-content:center;padding:4px;cursor:pointer;}
