@@ -42,3 +42,20 @@ test("organizer adds child appearances, edits explicit metadata and promotes sha
   assert.ok(t.w.IconPickerVariants.validate(t.sent.at(-1).layout));
   t.dom.window.close();
 });
+test("other differences can be created from an icon without a name",()=>{
+ const t=setup();
+ const card=t.d.querySelector('.family-card');
+ card.querySelector('[aria-label="同型を編集"]').click();
+ t.d.querySelector('.appearance-icon-list .editor-icon').click();
+ const count=t.sent.length;
+ t.d.querySelector('[aria-label="新しい差分のアイコンを選択"]').click();
+ const choice=t.d.querySelector('.modifier-icon-list button');
+ const chosen=choice.getAttribute('aria-label');choice.click();
+ assert.equal(t.sent.length,count,'choosing a draft icon must not save before creation');
+ const create=[...t.d.querySelectorAll('.organizer-editor button')].find(b=>b.textContent==='差分を作成');
+ assert.equal(create.disabled,false);create.click();
+ const row=t.sent.at(-1).layout.matrix.rows.find(row=>row.id.startsWith('custom-'));
+ assert.ok(row.icon);assert.equal(row.label,'');assert.equal(row.inlineOnly,true);
+ assert.ok(chosen);
+ t.dom.window.close();
+});

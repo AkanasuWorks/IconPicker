@@ -103,13 +103,22 @@
           panel.append(mark);
         }
       }
-      const createRow=el("div"),name=el("input");createRow.className="editor-row";name.placeholder="新しい差分名";name.setAttribute("aria-label","新しい差分名");
+      const createRow=el("div"),name=el("input");createRow.className="editor-row";name.placeholder="差分名（任意）";name.setAttribute("aria-label","新しい差分名");
+      let draftIcon;
+      const mark=button("アイコンを選択",()=>chooseModifierIcon({icon:draftIcon,onChoose:value=>{
+        draftIcon=value;
+        mark.replaceChildren();
+        if(value)mark.append(iconButton(value,()=>{}).firstChild);
+        else mark.textContent="アイコンを選択";
+        create.disabled=!draftIcon&&!name.value.trim();
+      }},mark));
+      mark.setAttribute("aria-label","新しい差分のアイコンを選択");
       const create=button("差分を作成",()=>{
         const next=structuredClone(getLayout()),modifierId="custom-"+crypto.randomUUID();
-        const view=M.matrix(next);next.matrix={...next.matrix,rows:[...view.allRows,{id:modifierId,label:name.value.trim(),symbol:"·",inlineOnly:true}]};
+        const view=M.matrix(next);next.matrix={...next.matrix,rows:[...view.allRows,{id:modifierId,label:name.value.trim(),icon:draftIcon,symbol:draftIcon?"":"·",inlineOnly:true}]};
         commit(V.bindModifier(next,id,modifierId));iconEditor(id,back);
       });
-      create.disabled=true;name.oninput=()=>{create.disabled=!name.value.trim();};createRow.append(name,create);panel.append(createRow);
+      create.disabled=true;name.oninput=()=>{create.disabled=!draftIcon&&!name.value.trim();};createRow.append(mark,name,create);panel.append(createRow);
       const assigned=Object.values(layout.matrix?.rowByIcon??{}).filter(value=>value===current).length;
       const promote=button("列にする",()=>{commit(V.promoteModifier(getLayout(),current));iconEditor(id,back);});
       promote.disabled=!current || assigned<2;

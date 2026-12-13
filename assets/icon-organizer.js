@@ -864,6 +864,11 @@ function openModifierPicker(row, anchor, afterChange) {
   search.placeholder = "検索…";
   search.setAttribute("aria-label", "マークを検索");
   function choose(id) {
+    if(row.onChoose) {
+      closeModifierPicker();
+      row.onChoose(id);
+      return;
+    }
     const view = M.matrix(layout),
       next = structuredClone(layout);
     next.matrix = {
