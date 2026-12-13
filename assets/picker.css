@@ -42,3 +42,9 @@ svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;strok
 .radial-item:hover {background:var(--vscode-list-hoverBackground,#606060);}
 .radial-item:focus-visible {background:var(--vscode-list-activeSelectionBackground,#365f86);outline:none;}
 .radial-center {width:54px;height:54px;border-radius:50%;display:grid;place-items:center;z-index:1;}
+
+#variants {padding:8px;}
+#variants .variant-heading {height:28px;margin-bottom:8px;font-size:12px;}
+.radial-item svg {width:20px;height:20px;}
+.radial-center {width:38.88px;height:38.88px;}
+.radial-boundary {position:absolute;border:1px solid var(--vscode-widget-border,#858585);border-radius:50%;pointer-events:none;z-index:2;}

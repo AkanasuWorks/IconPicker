@@ -47,14 +47,14 @@ function openVariants(family, anchor) {
   activeCharacterKind=undefined;
   const rect=anchor.getBoundingClientRect();
   menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
-  menuRadius=112;
+  menuRadius=30;
   for (const look of IconPickerVariants.appearances(family)) {
     const details=layout.iconDetails??{};
     const points=IconPickerVariants.radialPositions([
       ...look.ids.filter(id=>!IconPickerVariants.symbol(id,details[id])).map(id=>({id,direction:details[id]?.direction})),
       ...["letter","number"].filter(kind=>look.ids.some(id=>IconPickerVariants.symbol(id,details[id])?.kind===kind)).map(id=>({id:"hub-"+id})),
     ]);
-    menuRadius=Math.max(menuRadius,...points.map(point=>Math.max(Math.abs(point.x),Math.abs(point.y))+28));
+    menuRadius=Math.max(menuRadius,...points.map(point=>Math.hypot(point.x,point.y)+29));
   }
   renderVariants();
 }
@@ -88,7 +88,8 @@ function renderVariants() {
   const points=V.radialPositions(items);
   // Reserve the same radius across style changes so the menu stays in place.
   const radius=menuRadius;
-  const size=radius*2+24;
+  const scale=0.72;
+  const size=(radius*2+8)*scale;
   const stage=element("div");
   stage.className="radial-stage";
   stage.style.width=size+"px";stage.style.height=size+"px";
@@ -101,7 +102,7 @@ function renderVariants() {
     const distance=Math.hypot(point.x,point.y);
     if(distance<1) {
       button.classList.add("radial-center");
-      button.style.left=size/2-27+"px";button.style.top=size/2-27+"px";
+      button.style.left=size/2-27*scale+"px";button.style.top=size/2-27*scale+"px";
     } else {
       const ring=Math.round((distance-70)/58);
       const peers=points.filter(other=>Math.abs(Math.hypot(other.x,other.y)-distance)<1)
@@ -113,7 +114,7 @@ function renderVariants() {
       const after=peers.length===1?180:Math.max(0,((next-angle+360)%360)/2-0.6);
       const inner=ring===0?(points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-29;
       const outer=distance+29, polygon=[];
-      const coordinate=(r,a)=>{const radians=a*Math.PI/180;return (size/2+Math.cos(radians)*r)+"px "+(size/2+Math.sin(radians)*r)+"px";};
+      const coordinate=(r,a)=>{const radians=a*Math.PI/180;return (size/2+Math.cos(radians)*r*scale)+"px "+(size/2+Math.sin(radians)*r*scale)+"px";};
       for(let a=angle-before;a<angle+after;a+=3)polygon.push(coordinate(outer,a));
       polygon.push(coordinate(outer,angle+after));
       for(let a=angle+after;a>angle-before;a-=3)polygon.push(coordinate(inner,a));
@@ -122,9 +123,18 @@ function renderVariants() {
       button.style.left="0";button.style.top="0";
       button.style.clipPath="polygon("+polygon.join(",")+")";
       const icon=button.querySelector("svg");
-      icon.style.position="absolute";icon.style.left=size/2+point.x-12+"px";icon.style.top=size/2+point.y-12+"px";
+      icon.style.position="absolute";icon.style.left=size/2+point.x*scale-10+"px";icon.style.top=size/2+point.y*scale-10+"px";
     }
     stage.append(button);
+  }
+  const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+29));
+  if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
+  for(const boundary of boundaries) {
+    const line=element("div");line.className="radial-boundary";
+    const diameter=boundary*2*scale;
+    line.style.width=diameter+"px";line.style.height=diameter+"px";
+    line.style.left=(size-diameter)/2+"px";line.style.top=(size-diameter)/2+"px";
+    stage.append(line);
   }
   panel.replaceChildren(heading,stage);
   if(activeCharacterKind) {
@@ -162,8 +172,8 @@ function renderVariants() {
     stage.replaceChildren(keyboard);
   }
   panel.hidden=false;
-  panel.style.width=size+24+"px";
-  const width=size+24,height=size+80;
+  panel.style.width=size+16+"px";
+  const width=size+16,height=size+52;
   panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
   panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
 }
