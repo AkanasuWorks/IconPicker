@@ -97,7 +97,7 @@
       }));
       if (current) {
         const row=rows.find(row=>row.id===current);
-        if(row) {
+        if(row && !row.fixedDirection) {
           const mark=button("差分のマークを選択",()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back)));
           if(row.icon)mark.prepend(iconButton(row.icon,()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back))).firstChild);
           panel.append(mark);
