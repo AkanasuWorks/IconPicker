@@ -114,8 +114,10 @@
       }},mark));
       mark.setAttribute("aria-label","新しい差分のアイコンを選択");
       const create=button("差分を作成",()=>{
-        const next=structuredClone(getLayout()),modifierId="custom-"+crypto.randomUUID();
-        const view=M.matrix(next);next.matrix={...next.matrix,rows:[...view.allRows,{id:modifierId,label:name.value.trim(),icon:draftIcon,symbol:draftIcon?"":"·",inlineOnly:true}]};
+        const next=structuredClone(getLayout()),view=M.matrix(next);
+        const existing=draftIcon && view.allRows.find(row=>row.id!=="base"&&row.icon===draftIcon);
+        const modifierId=existing?.id??"custom-"+crypto.randomUUID();
+        next.matrix={...next.matrix,rows:existing?view.allRows.map(row=>row.id===modifierId?{...row,label:row.label||name.value.trim()}:row):[...view.allRows,{id:modifierId,label:name.value.trim(),icon:draftIcon,symbol:draftIcon?"":"·",inlineOnly:true}]};
         commit(V.bindModifier(next,id,modifierId));iconEditor(id,back);
       });
       create.disabled=true;name.oninput=()=>{create.disabled=!draftIcon&&!name.value.trim();};createRow.append(mark,name,create);panel.append(createRow);

@@ -896,3 +896,13 @@ test("category deletion asks first and supports undo and redo through the organi
   assert.deepEqual(JSON.parse(JSON.stringify(sent.at(-1).layout)),removed);
   dom.window.close();
 });
+test("matching modifier marks merge names and every assignment without losing icons",()=>{
+ const layout={sections:[{id:'s',families:[{ids:['base','a','b']}]}],matrix:{labelsEditable:true,rows:[{id:'first',icon:'mark',label:'共有名'},{id:'second',icon:'different',label:'別名',inlineOnly:true}],rowByIcon:{a:'first',b:'second'},heldInOther:['b']}};
+ const next=M.assignModifierIcon(layout,'second','mark');
+ assert.equal(next.matrix.rows.some(row=>row.id==='second'),false);
+ assert.equal(next.matrix.rows.find(row=>row.id==='first').label,'共有名');
+ assert.equal(next.matrix.rowByIcon.b,'first');
+ assert.deepEqual(next.matrix.heldInOther,['b']);
+ assert.deepEqual(next.sections,layout.sections);
+ assert.equal(layout.matrix.rowByIcon.b,'second');
+});

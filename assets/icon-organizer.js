@@ -888,7 +888,7 @@ function openModifierPicker(row, anchor, afterChange) {
           }),
     };
     closeModifierPicker();
-    commit(next);
+    commit(row.singleton?next:M.assignModifierIcon(layout,row.id,id));
     afterChange?.();
   }
   panel.append(
