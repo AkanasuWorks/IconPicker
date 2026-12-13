@@ -68,3 +68,18 @@ test("other differences can be created from an icon without a name",()=>{
  assert.equal(t.sent.at(-1).layout.matrix.rows.find(item=>item.id===row.id).label,'名前を変更');
  t.dom.window.close();
 });
+
+test("appearance families are split into visible matrix rows by default",()=>{
+ const t=setup();
+ const card=[...t.d.querySelectorAll('.family-card')].find(card=>JSON.parse(card.querySelector('.representative').dataset.selectIds).length>1);
+ card.querySelector('[aria-label="同型を編集"]').click();
+ const input=t.d.querySelector('[aria-label="追加する系統名"]');input.value='別形';input.dispatchEvent(new t.w.Event('input'));
+ [...t.d.querySelectorAll('.organizer-editor button')].find(button=>button.textContent==='系統を追加').click();
+ [...t.d.querySelectorAll('.organizer-editor button')].find(button=>button.textContent==='閉じる').click();
+ const saved=structuredClone(t.sent.at(-1).layout);saved.matrix.baseRowOrder=[card.dataset.icon];
+ t.w.dispatchEvent(new t.w.MessageEvent('message',{data:{type:'load',layout:saved}}));
+ t.d.getElementById('showMatrix').click();
+ assert.ok([...t.d.querySelectorAll('.family-appearance-label')].some(label=>label.textContent==='別形'));
+ assert.ok([...t.d.querySelectorAll('.family-appearance-label')].some(label=>label.textContent==='標準'));
+ t.dom.window.close();
+});

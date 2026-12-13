@@ -12,7 +12,7 @@ let layout,
   selectedIds = new Set(),
   modifierPicker,
   selectionAnchor;
-const expandedLooks = new Set();
+const collapsedLooks = new Set();
 const editors = IconPickerEditors({getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after)});
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
@@ -501,8 +501,9 @@ function renderMatrix() {
   matrixView.entries=[];
   for(const parent of groups) {
     const looks=IconPickerVariants.appearances(parent.family);
-    const open=looks.length>1 && expandedLooks.has(parent.base.id);
+    const open=looks.length>1 && !collapsedLooks.has(parent.base.id);
     parent.groupHeader=open;
+    if(open)parent.height=32;
     matrixView.entries.push(parent);
     if(open) for(const look of looks) {
       const child=entryFor(parent.base,look.ids,look);
@@ -1090,17 +1091,20 @@ function renderMatrixCells() {
     th.style.left = left + "px";
     if (!entry.appearance) {
       if (IconPickerVariants.appearances(entry.family).length>1) {
-        const toggle=button(expandedLooks.has(base.id)?"▾":"▸",()=>{
-          expandedLooks.has(base.id)?expandedLooks.delete(base.id):expandedLooks.add(base.id);
+        const toggle=button(collapsedLooks.has(base.id)?"▸":"▾",()=>{
+          collapsedLooks.has(base.id)?collapsedLooks.delete(base.id):collapsedLooks.add(base.id);
           renderMatrix();
         });
-        toggle.title="見た目の系統を展開";th.append(toggle);
+        toggle.title=collapsedLooks.has(base.id)?"見た目の系統を展開":"見た目の系統を折りたたむ";th.append(toggle);
       }
       th.append(svg(IconPickerVariants.representative(layout,entry.family)),el("span",byId.get(base.id).name));
       const edit=button("⋯",()=>editors.family(base.id));edit.title="同型を編集";th.append(edit);
     } else {
       const label=el("span",entry.appearance.name,"family-appearance-label");
+      const representative=entry.appearance.basicIcon??entry.appearance.ids[0];
+      if(representative)th.append(svg(representative));
       th.append(label);
+      const edit=button("⋯",()=>editors.family(base.id));edit.title="同型を編集";th.append(edit);
     }
     tr.append(th);
     for (const column of visibleColumns) {
