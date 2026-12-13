@@ -1,5 +1,5 @@
 (function(root) {
-  root.IconPickerEditors = function({getLayout,commit,chooseModifierIcon}) {
+  root.IconPickerEditors = function({getLayout,commit,chooseModifierIcon,choosePairedIcon}) {
     const V=IconPickerVariants, M=IconPickerOrganizer, library=IconPickerIcons;
     let overlay;
     const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node;};
@@ -90,6 +90,10 @@
       const layout=getLayout(),panel=shell(library.get(id).name);
       if(back)panel.append(button("同型に戻る",back));
       panel.append(iconButton(id,()=>{}));
+      const partner=layout.matrix?.pairedIcons?.[id];
+      const pair=button("対になる形を選択",()=>choosePairedIcon(id,pair,()=>iconEditor(id,back)));
+      if(partner && library.get(partner))pair.prepend(iconButton(partner,()=>{}).firstChild);
+      panel.append(pair);
       const rows=M.matrix(layout).allRows.filter(row=>row.id!=="base"&&row.id!=="other"&&!row.id.startsWith("single-"));
       for(const [direction,label] of [["up","上"],["up-right","右上"],["right","右"],["down-right","右下"],["down","下"],["down-left","左下"],["left","左"],["up-left","左上"]]) {
         if(!rows.some(row=>row.id===direction))rows.push({id:direction,label,icon:"tabler:outline:arrow-"+direction});

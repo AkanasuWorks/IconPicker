@@ -303,6 +303,22 @@
       rowFor,
     };
   };
+  api.setPairedIcon = function (layout, source, target) {
+    if (source === target) return layout;
+    const pairedIcons = {...layout.matrix?.pairedIcons};
+    function unlink(id) {
+      const previous = pairedIcons[id];
+      delete pairedIcons[id];
+      if (previous && pairedIcons[previous] === id) delete pairedIcons[previous];
+    }
+    unlink(source);
+    if (target) {
+      unlink(target);
+      pairedIcons[source] = target;
+      pairedIcons[target] = source;
+    }
+    return {...layout, matrix:{...layout.matrix, pairedIcons}};
+  };
   api.deleteModifier = function(layout, rowId) {
     if(!rowId || rowId==="base" || rowId==="other")return layout;
     const next=JSON.parse(JSON.stringify(layout)),view=api.matrix(layout),affected=[];

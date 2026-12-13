@@ -924,3 +924,11 @@ test("deleting a shared other modifier clears all assignments and preserves icon
  assert.deepEqual(next.matrix.columnOrder,[]);
  assert.equal(data.matrix.rowByIcon.a,'custom-test');
 });
+
+test("pairing and replacing counterpart icons updates both sides", () => {
+  const paired = M.setPairedIcon({}, "a", "b");
+  assert.deepEqual(paired.matrix.pairedIcons, {a:"b", b:"a"});
+  const replaced = M.setPairedIcon(paired, "b", "c");
+  assert.deepEqual(replaced.matrix.pairedIcons, {b:"c", c:"b"});
+  assert.deepEqual(M.setPairedIcon(replaced, "c").matrix.pairedIcons, {});
+});

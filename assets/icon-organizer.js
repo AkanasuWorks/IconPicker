@@ -13,7 +13,7 @@ let layout,
   modifierPicker,
   selectionAnchor;
 const collapsedLooks = new Set();
-const editors = IconPickerEditors({getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after)});
+const editors = IconPickerEditors({getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after),choosePairedIcon:openPairedIconPicker});
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
   if (text) n.textContent = text;
@@ -466,6 +466,13 @@ let matrixView;
 function renderMatrix() {
   if (!$("matrixViewport")) return;
   matrixView = M.matrix(layout);
+  matrixView.rows.push({id:"__paired__", label:"対になる形"});
+  const pairs = layout.matrix?.pairedIcons ?? {};
+  const included = new Set(matrixView.bases.map(base=>base.id));
+  for (const section of layout.sections) for (const family of section.families) {
+    if (included.has(family.ids[0]) || !family.ids.some(id=>pairs[id])) continue;
+    matrixView.bases.push({id:family.ids[0], section:section.id, ids:family.ids});
+  }
   const columnFor = new Map();
   for (const column of matrixView.rows)
     for (const id of column.members ?? [column.id]) columnFor.set(id, column.id);
@@ -483,6 +490,7 @@ function renderMatrix() {
       cells.get(column).push(id);
       if(raw!=="base" && raw!=="other" && column!=="__singletons__")score++;
     }
+    cells.set("__paired__",ids.filter(id=>byId.has(pairs[id])));
     const maximum=Math.max(1,...[...cells.values()].map(values=>values.length));
     return {base,cells,score,appearance,height:Math.max(48,Math.ceil(maximum/2)*24+12)};
   }
@@ -857,6 +865,16 @@ function closeModifierPicker() {
   modifierPicker.node.remove();
   modifierPicker = undefined;
 }
+function openPairedIconPicker(source, anchor, afterChange) {
+  openModifierPicker({
+    icon:layout.matrix?.pairedIcons?.[source],
+    exclude:source,
+    onChoose:target=>{
+      commit(M.setPairedIcon(layout,source,target));
+      afterChange?.();
+    },
+  },anchor);
+}
 function openModifierPicker(row, anchor, afterChange) {
   closeModifierPicker();
   const panel = el("section", null, "modifier-icon-picker"),
@@ -919,7 +937,7 @@ function openModifierPicker(row, anchor, afterChange) {
       .trim()
       .split(/\s+/)
       .filter(Boolean);
-    matches = icons.filter((i) => words.every((w) => i.search.includes(w)));
+    matches = icons.filter((i) => i.id!==row.exclude && words.every((w) => i.search.includes(w)));
     cursor = 0;
     list.replaceChildren();
     list.scrollTop = 0;
@@ -1033,6 +1051,11 @@ function renderMatrixCells() {
     th.style.left = columnLeft(column) + "px";
     if (columns.indexOf(column) < fixedCount) th.classList.add("fixed-column");
     th.dataset.column = column.id;
+    if (column.id==="__paired__") {
+      th.textContent=column.label;
+      header.append(th);
+      continue;
+    }
     th.draggable = true;
     th.ondragstart = event => {
       if (event.target.closest("input,button")) { event.preventDefault(); return; }
@@ -1120,6 +1143,26 @@ function renderMatrixCells() {
       td.className = "virtual-cell";
       td.style.left = columnLeft(column) + "px";
       if (columns.indexOf(column) < fixedCount) td.classList.add("fixed-column");
+      if (column.id==="__paired__") {
+        const pairs=layout.matrix?.pairedIcons ?? {};
+        const linked=cells.get(column.id) ?? [];
+        const source=entry.appearance?.basicIcon ?? entry.appearance?.ids[0] ?? base.id;
+        if (!entry.appearance || entry.appearance.ids.length) {
+          for (const id of linked.length ? linked : [source]) {
+            const partner=pairs[id];
+            const control=button(partner ? "" : "+",()=>openPairedIconPicker(id,control));
+            control.setAttribute("aria-label",partner ? byId.get(partner).name : "対になる形を選択");
+            if (partner) {
+              control.append(svg(partner));
+              bindMatrixPreview(control,partner);
+            }
+            content.append(control);
+          }
+        }
+        td.append(content);
+        tr.append(td);
+        continue;
+      }
       for(const id of entry.groupHeader?[]:cells.get(column.id) ?? []) {
         const icon=el("div",null,"matrix-icon");
         icon.append(svg(id)); icon.setAttribute("aria-label",byId.get(id).name);
