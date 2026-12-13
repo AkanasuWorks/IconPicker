@@ -26,3 +26,13 @@ svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;strok
 #variants[hidden] {display:none;}
 .variant-heading {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;}
 #status {align-self:center;}
+#variants {right:auto;bottom:auto;max-height:none;overflow:visible;padding:12px;z-index:20;}
+.appearance-tabs {display:flex;gap:4px;flex-wrap:wrap;}
+.appearance-tabs button[aria-pressed="true"],.character-controls button[aria-pressed="true"] {background:var(--vscode-button-background,#365f86);}
+.radial-stage {position:relative;}
+.radial-item {position:absolute;border-radius:50%;background:var(--vscode-editor-background,#272727);border:1px solid var(--vscode-widget-border,#666);}
+.character-panel {display:flex;flex-direction:column;justify-content:center;height:100%;gap:12px;}
+.character-controls {display:flex;justify-content:flex-end;gap:4px;}
+.character-controls button:first-child {margin-right:auto;}
+.character-keys {display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
+#variants .variant-heading {height:48px;margin-bottom:8px;align-items:flex-start;}

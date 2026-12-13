@@ -12,6 +12,8 @@ let layout,
   selectedIds = new Set(),
   modifierPicker,
   selectionAnchor;
+const expandedLooks = new Set();
+const editors = IconPickerEditors({getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after)});
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
   if (text) n.textContent = text;
@@ -35,7 +37,14 @@ function save() {
   host.postMessage({ type: "save", layout, revision });
 }
 function commit(next) {
-  M.validate(next, icons);
+  try {
+    next = IconPickerVariants.reconcile(layout,next);
+    M.validate(next, icons);
+    IconPickerVariants.validate(next);
+  } catch (error) {
+    $("status").textContent=String(error);
+    return;
+  }
   if (JSON.stringify(next) === JSON.stringify(layout)) return;
   undo.push(layout);
   if (undo.length > 80) undo.shift();
@@ -231,12 +240,12 @@ function render() {
     droppable(grid, { section: section.id });
     for (const family of families) {
       const id = family.ids[0],
-        icon = byId.get(id),
+        icon = byId.get(IconPickerVariants.representative(layout,family)),
         card = el("article", null, "family-card");
       const owner = owners.get(family);
       card.dataset.icon = id;
       const representative = el("div", null, "representative");
-      representative.append(svg(id), el("span", icon.name, "icon-name"));
+      representative.append(svg(icon.id), el("span", family.label || icon.name, "icon-name"));
       bindIconSelection(representative, family.ids);
       draggable(representative, { kind: "family", section: owner, id });
       if (family.ids.length > 1) {
@@ -250,6 +259,9 @@ function render() {
         toggle.setAttribute("aria-label", icon.name + "の同型を展開");
         representative.append(toggle);
       }
+      const edit=button("⋯",()=>editors.family(id));
+      edit.title="同型を編集";edit.setAttribute("aria-label","同型を編集");
+      representative.append(edit);
       card.append(representative);
       droppable(card, { section: owner, id }, true);
       if (expanded.has(id) && family.ids.length > 1) {
@@ -349,6 +361,7 @@ $("add").onclick = () => {
 };
 $("undo").onclick = () => {
   if (!undo.length) return;
+  editors.close();
   redo.push(layout);
   layout = undo.pop();
   save();
@@ -356,6 +369,7 @@ $("undo").onclick = () => {
 };
 $("redo").onclick = () => {
   if (!redo.length) return;
+  editors.close();
   undo.push(layout);
   layout = redo.pop();
   save();
@@ -422,7 +436,7 @@ if ($("matrixViewport")) {
     if (!matrixView) renderMatrix();
     const next = structuredClone(layout);
     next.matrix = {...next.matrix, baseRowOrder:[...matrixView.entries]
-      .sort((a,b) => b.score - a.score).map(entry => entry.base.id)};
+      .filter(entry=>!entry.appearance).sort((a,b) => b.score - a.score).map(entry => entry.base.id)};
     commit(next);
   };
   $("addModifier").onclick = () => {
@@ -455,25 +469,47 @@ function renderMatrix() {
   const columnFor = new Map();
   for (const column of matrixView.rows)
     for (const id of column.members ?? [column.id]) columnFor.set(id, column.id);
-  matrixView.entries = matrixView.bases.map(base => {
-    const cells = new Map();
-    let score = 0;
-    for (const id of base.ids) {
-      const raw = matrixView.rowFor(id, base.id);
-      const column = columnFor.get(raw);
-      if (!cells.has(column)) cells.set(column, []);
+  if ((layout.matrix?.heldInOther?.length ?? 0) && !matrixView.rows.some(row=>row.singleton))
+    matrixView.rows.splice(2,0,{id:"__singletons__",singleton:true,members:[],label:"その他"});
+  const aggregate=matrixView.rows.find(row=>row.singleton)?.id;
+  const held=new Set(layout.matrix?.heldInOther ?? []);
+  const allFamilies=layout.sections.flatMap(section=>section.families);
+  function entryFor(base,ids,appearance) {
+    const cells=new Map();let score=0;
+    for(const id of ids) {
+      const raw=matrixView.rowFor(id,base.id);
+      const column=held.has(id)?aggregate:columnFor.get(raw);
+      if(!cells.has(column))cells.set(column,[]);
       cells.get(column).push(id);
-      if (raw !== "base" && raw !== "other" && column !== "__singletons__") score++;
+      if(raw!=="base" && raw!=="other" && column!=="__singletons__")score++;
     }
-    const maximum = Math.max(1, ...[...cells.values()].map(ids => ids.length));
-    return {base, cells, score, height: Math.max(48, Math.ceil(maximum / 2) * 24 + 12)};
+    const maximum=Math.max(1,...[...cells.values()].map(values=>values.length));
+    return {base,cells,score,appearance,height:Math.max(48,Math.ceil(maximum/2)*24+12)};
+  }
+  const groups=matrixView.bases.map(base=>{
+    const family=allFamilies.find(f=>f.ids[0]===base.id);
+    const parent=entryFor(base,base.ids);
+    parent.family=family;
+    return parent;
   });
-  const order = layout.matrix?.baseRowOrder ?? [];
-  const rank = entry => {
-    const index = order.findIndex(id => entry.base.ids.includes(id));
-    return index < 0 ? order.length : index;
+  const order=layout.matrix?.baseRowOrder??[];
+  const rank=entry=>{
+    const index=order.findIndex(id=>entry.base.ids.includes(id));
+    return index<0?order.length:index;
   };
-  matrixView.entries.sort((a,b) => rank(a) - rank(b));
+  groups.sort((a,b)=>rank(a)-rank(b));
+  matrixView.entries=[];
+  for(const parent of groups) {
+    const looks=IconPickerVariants.appearances(parent.family);
+    const open=looks.length>1 && expandedLooks.has(parent.base.id);
+    parent.groupHeader=open;
+    matrixView.entries.push(parent);
+    if(open) for(const look of looks) {
+      const child=entryFor(parent.base,look.ids,look);
+      child.family=parent.family;
+      matrixView.entries.push(child);
+    }
+  }
   let top = 56;
   for (const entry of matrixView.entries) { entry.top = top; top += entry.height; }
   matrixView.totalHeight = top;
@@ -817,7 +853,7 @@ function closeModifierPicker() {
   modifierPicker.node.remove();
   modifierPicker = undefined;
 }
-function openModifierPicker(row, anchor) {
+function openModifierPicker(row, anchor, afterChange) {
   closeModifierPicker();
   const panel = el("section", null, "modifier-icon-picker"),
     search = el("input"),
@@ -848,6 +884,7 @@ function openModifierPicker(row, anchor) {
     };
     closeModifierPicker();
     commit(next);
+    afterChange?.();
   }
   panel.append(
     search,
@@ -1046,19 +1083,41 @@ function renderMatrixCells() {
     tr.style.height = entry.height + "px";
     th.className = "virtual-family";
     th.style.left = left + "px";
-    th.append(svg(base.id),el("span",byId.get(base.id).name));
+    if (!entry.appearance) {
+      if (IconPickerVariants.appearances(entry.family).length>1) {
+        const toggle=button(expandedLooks.has(base.id)?"▾":"▸",()=>{
+          expandedLooks.has(base.id)?expandedLooks.delete(base.id):expandedLooks.add(base.id);
+          renderMatrix();
+        });
+        toggle.title="見た目の系統を展開";th.append(toggle);
+      }
+      th.append(svg(IconPickerVariants.representative(layout,entry.family)),el("span",byId.get(base.id).name));
+      const edit=button("⋯",()=>editors.family(base.id));edit.title="同型を編集";th.append(edit);
+    } else {
+      const label=el("span",entry.appearance.name,"family-appearance-label");
+      th.append(label);
+    }
     tr.append(th);
     for (const column of visibleColumns) {
       const td=el("div"), content=el("div",null,"transposed-icons");
       td.className = "virtual-cell";
       td.style.left = columnLeft(column) + "px";
       if (columns.indexOf(column) < fixedCount) td.classList.add("fixed-column");
-      for(const id of cells.get(column.id) ?? []) {
+      for(const id of entry.groupHeader?[]:cells.get(column.id) ?? []) {
         const icon=el("div",null,"matrix-icon");
         icon.append(svg(id)); icon.setAttribute("aria-label",byId.get(id).name);
         bindMatrixPreview(icon,id); bindIconSelection(icon,[id]);
         const select=icon.onclick;
-        icon.onclick=e=>{select(e);if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey)revealIcon(id);};
+        icon.onclick=e=>{
+          select(e);
+          if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey) {
+            if(column.singleton || column.id==="other")editors.icon(id);
+            else revealIcon(id);
+          }
+        };
+        if((column.singleton || column.id==="other")&&!IconPickerVariants.modifier(layout,id)) {
+          icon.classList.add("unmapped");icon.title="未設定 — "+byId.get(id).name;
+        }
         draggable(icon,{kind:"member",section:base.section,id});
         content.append(icon);
       }
@@ -1068,6 +1127,10 @@ function renderMatrixCells() {
         if(!drag?.section)return;e.preventDefault();
         let next=layout;
         for(const id of drag.selected??[drag.id]) next=M.placeInMatrix(next,{...drag,id},base.id,column.singleton?"other":column.id);
+        if (entry.appearance) {
+          next=IconPickerVariants.reconcile(layout,next);
+          next=IconPickerVariants.moveToAppearance(next,base.id,drag.selected??[drag.id],entry.appearance.id);
+        }
         commit(next);drag=undefined;
       };
       tr.append(td);

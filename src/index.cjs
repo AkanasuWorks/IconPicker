@@ -12,4 +12,4 @@ function renderPage(kind, options) {
     .replaceAll("{{bridge}}", escapeAttribute(options.bridgeAsset))
     .replace(/\{\{asset:([^}]+)\}\}/g, (_, name) => escapeAttribute(options.asset(name)));
 }
-module.exports = {renderPage, model: icons, defaultLayout: require("../data/layout.json")};
+module.exports = {renderPage, model: icons, variants: require("../assets/variants.js"), defaultLayout: require("../data/layout.json")};

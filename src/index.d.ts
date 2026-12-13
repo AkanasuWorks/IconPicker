@@ -10,3 +10,39 @@ export const model: {
 };
 
 export const defaultLayout: unknown;
+
+export type IconDirection = "center" | "up" | "up-right" | "right" | "down-right" |
+  "down" | "down-left" | "left" | "up-left";
+export interface IconAppearance {
+  id: string;
+  name: string;
+  ids: string[];
+  basicIcon?: string | null;
+}
+export interface IconFamily {
+  ids: string[];
+  representative?: string;
+  representativeKind?: "letter" | "number";
+  basicIcon?: string | null;
+  appearances?: IconAppearance[];
+}
+export interface IconLayout {
+  version: 1;
+  sections: Array<{id: string; name: string; category?: string; families: IconFamily[]}>;
+  matrix?: Record<string, unknown>;
+  iconDetails?: Record<string, {
+    direction?: IconDirection | "";
+    symbolKind?: "letter" | "number" | "none" | "";
+    symbolValue?: string;
+  }>;
+}
+export const variants: {
+  validate(layout: IconLayout): boolean;
+  appearances(family: IconFamily): IconAppearance[];
+  addAppearance(layout: IconLayout, familyId: string, id: string, name: string): IconLayout;
+  moveToAppearance(layout: IconLayout, familyId: string, ids: string[], targetId: string): IconLayout;
+  mergeAppearance(layout: IconLayout, familyId: string, sourceId: string, targetId: string): IconLayout;
+  bindModifier(layout: IconLayout, id: string, modifierId: string): IconLayout;
+  promoteModifier(layout: IconLayout, modifierId: string): IconLayout;
+  radialPositions<T extends {id: string; direction?: IconDirection}>(items: T[]): Array<T & {x: number; y: number}>;
+};

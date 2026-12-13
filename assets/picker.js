@@ -29,22 +29,123 @@ function iconButton(id, choose) {
 }
 function choose(id) {
   selected = id;
+  closeVariants();
   host.postMessage({type:"selected", id});
 }
-function openVariants(family) {
-  const panel = $("variants");
-  const heading = element("div");
-  heading.className = "variant-heading";
-  const close = element("button", "閉じる");
-  close.onclick = () => { panel.hidden = true; };
-  heading.append(element("strong", library.get(family.ids[0]).name), close);
-  const grid = element("div");
-  grid.className = "icons";
-  for (const id of family.ids) grid.append(iconButton(id, () => choose(id)));
-  panel.replaceChildren(heading, grid);
-  panel.hidden = false;
-  grid.querySelector("button")?.focus();
+let openFamily, activeAppearance, activeCharacterKind, menuAnchor, menuRadius;
+function closeVariants() {
+  $("variants").hidden=true;
+  openFamily=undefined;
 }
+function characterOrder() {
+  try { return localStorage.getItem("iconPickerLetterOrder")==="qwerty" ? "qwerty" : "abc"; }
+  catch { return "abc"; }
+}
+function openVariants(family, anchor) {
+  openFamily=family;
+  activeAppearance=IconPickerVariants.appearances(family)[0].id;
+  activeCharacterKind=undefined;
+  const rect=anchor.getBoundingClientRect();
+  menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+  menuRadius=112;
+  for (const look of IconPickerVariants.appearances(family)) {
+    const details=layout.iconDetails??{};
+    const points=IconPickerVariants.radialPositions([
+      ...look.ids.filter(id=>!IconPickerVariants.symbol(id,details[id])).map(id=>({id,direction:details[id]?.direction})),
+      ...["letter","number"].filter(kind=>look.ids.some(id=>IconPickerVariants.symbol(id,details[id])?.kind===kind)).map(id=>({id:"hub-"+id})),
+    ]);
+    menuRadius=Math.max(menuRadius,...points.map(point=>Math.max(Math.abs(point.x),Math.abs(point.y))+28));
+  }
+  renderVariants();
+}
+function renderVariants() {
+  const family=openFamily, panel=$("variants"), V=IconPickerVariants;
+  if(!family) return;
+  const looks=V.appearances(family);
+  const appearance=looks.find(a=>a.id===activeAppearance) ?? looks[0];
+  const heading=element("div");
+  heading.className="variant-heading";
+  heading.append(element("strong",family.label || library.get(V.representative(layout,family)).name));
+  const tabs=element("div");
+  tabs.className="appearance-tabs";
+  for(const look of looks) {
+    const tab=element("button",look.name);
+    tab.setAttribute("aria-pressed",String(look===appearance));
+    tab.onclick=()=>{activeAppearance=look.id;activeCharacterKind=undefined;renderVariants();};
+    tabs.append(tab);
+  }
+  if(looks.length>1) heading.append(tabs);
+  const details=layout.iconDetails ?? {};
+  const characters=appearance.ids.map(id=>({id,...V.symbol(id,details[id])})).filter(item=>item.kind);
+  const ordinary=appearance.ids.filter(id=>!characters.some(item=>item.id===id));
+  const directed=ordinary.some(id=>details[id]?.direction);
+  const defaultBasic=ordinary.includes(family.basicIcon)?family.basicIcon:ordinary[0];
+  const basic=appearance.basicIcon !== undefined ? appearance.basicIcon ?? undefined :
+    family.basicIcon === null ? undefined : defaultBasic;
+  const items=ordinary.filter(id=>directed || id!==basic).map(id=>({id,direction:details[id]?.direction}));
+  for(const kind of ["letter","number"]) if(characters.some(item=>item.kind===kind)) items.push({id:"hub-"+kind,kind});
+  if(!directed && basic) items.unshift({id:basic,direction:"center"});
+  const points=V.radialPositions(items);
+  // Reserve the same radius across style changes so the menu stays in place.
+  const radius=menuRadius;
+  const size=radius*2+24;
+  const stage=element("div");
+  stage.className="radial-stage";
+  stage.style.width=size+"px";stage.style.height=size+"px";
+  for(const point of points) {
+    const button=point.kind ? iconButton(library.get(point.kind==="letter"?"abc":"numbers").id,()=>{
+      activeCharacterKind=point.kind;renderVariants();
+    }) : iconButton(point.id,()=>choose(point.id));
+    if(point.kind) button.setAttribute("aria-label",point.kind==="letter"?"文字を選択":"数字を選択");
+    button.classList.add("radial-item");
+    button.style.left=size/2+point.x-22+"px";button.style.top=size/2+point.y-22+"px";
+    stage.append(button);
+  }
+  panel.replaceChildren(heading,stage);
+  if(activeCharacterKind) {
+    const keyboard=element("div");keyboard.className="character-panel";
+    const controls=element("div");controls.className="character-controls";
+    const back=element("button","差分に戻る");back.onclick=()=>{activeCharacterKind=undefined;renderVariants();};controls.append(back);
+    const order=characterOrder();
+    if(activeCharacterKind==="letter") for(const value of ["abc","qwerty"]) {
+      const button=element("button",value.toUpperCase());
+      button.setAttribute("aria-pressed",String(order===value));
+      button.onclick=()=>{
+        try {localStorage.setItem("iconPickerLetterOrder",value);} catch {}
+        renderVariants();
+      };
+      controls.append(button);
+    }
+    keyboard.append(controls);
+    const alphabet=order==="qwerty"?["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]:["ABCDEFGHI","JKLMNOPQR","STUVWXYZ"];
+    const tokens=characters.filter(item=>item.kind===activeCharacterKind);
+    const rows=activeCharacterKind==="letter" ? alphabet.map(row=>[...row]) :
+      [tokens.map(item=>item.value).filter((value,index,all)=>all.indexOf(value)===index).sort((a,b)=>Number(a)-Number(b))];
+    for(const row of rows) {
+      const keys=element("div");keys.className="character-keys";
+      for(const value of row) {
+        const matches=tokens.filter(item=>item.value.toUpperCase()===value);
+        if(!matches.length) continue;
+        for(const item of matches) {
+          const key=iconButton(item.id,()=>choose(item.id));
+          key.title=library.get(item.id).name;key.setAttribute("aria-label",value+" — "+library.get(item.id).name);
+          keys.append(key);
+        }
+      }
+      keyboard.append(keys);
+    }
+    stage.replaceChildren(keyboard);
+  }
+  panel.hidden=false;
+  panel.style.width=size+24+"px";
+  const width=size+24,height=size+80;
+  panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
+  panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
+}
+document.addEventListener("pointerdown",event=>{
+  if(!$("variants").hidden && !$("variants").contains(event.target) &&
+    !event.target.closest("#catalog .tile")) closeVariants();
+});
 function draw() {
   observers.forEach(observer => observer.disconnect());
   observers = [];
@@ -98,8 +199,9 @@ function draw() {
       for (const family of families.slice(cursor, cursor + 50)) {
         const tile = element("div");
         tile.className = "tile";
-        tile.append(iconButton(family.ids[0], () =>
-          family.ids.length > 1 ? openVariants(family) : choose(family.ids[0])));
+        const representative=IconPickerVariants.representative(layout,family);
+        const button=iconButton(representative,()=>family.ids.length>1 ? openVariants(family,button) : choose(family.ids[0]));
+        tile.append(button);
         if (family.ids.length > 1) {
           const count = element("span", String(family.ids.length));
           count.className = "count";
@@ -131,6 +233,7 @@ window.addEventListener("message", event => {
   try {
     const existing = message.layout ?? model.initial(library.icons, library.groups);
     model.validate(existing, library.icons);
+    IconPickerVariants.validate(existing);
     layout = model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification);
     selected = message.selected;
     history = [...new Set(message.history ?? [])].filter(id => library.get(id)).slice(0,14);
@@ -144,7 +247,7 @@ $("cancel").onclick = () => host.postMessage({type:"cancel"});
 $("organize").onclick = () => host.postMessage({type:"organize"});
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
-    if (!$("variants").hidden) $("variants").hidden = true;
+    if (!$("variants").hidden) closeVariants();
     else host.postMessage({type:"cancel"});
   }
 });

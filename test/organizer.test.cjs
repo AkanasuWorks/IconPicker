@@ -66,8 +66,8 @@ test("organizer renames and adds sections, persists edits, and supports Undo/Red
   for (const file of [
     "tabler-icons.js",
     "icon-classification.js",
-    "icon-organizer-model.js",
-    "icon-organizer.js",
+    "variants.js", "icon-organizer-model.js",
+    "organizer-editors.js", "icon-organizer.js",
   ])
     w.eval(fs.readFileSync("assets/" + file, "utf8"));
   w.dispatchEvent(new w.MessageEvent("message", { data: { type: "load" } }));
@@ -155,8 +155,8 @@ test("matrix renders a bounded visible window with separate base headers and two
   for (const file of [
     "tabler-icons.js",
     "icon-classification.js",
-    "icon-organizer-model.js",
-    "icon-organizer.js",
+    "variants.js", "icon-organizer-model.js",
+    "organizer-editors.js", "icon-organizer.js",
   ])
     w.eval(fs.readFileSync("assets/" + file, "utf8"));
   w.dispatchEvent(new w.MessageEvent("message", { data: { type: "load" } }));
@@ -341,8 +341,8 @@ test("outline edits categories and sections, selection moves multiple groups, an
   for (const file of [
     "tabler-icons.js",
     "icon-classification.js",
-    "icon-organizer-model.js",
-    "icon-organizer.js",
+    "variants.js", "icon-organizer-model.js",
+    "organizer-editors.js", "icon-organizer.js",
   ])
     w.eval(fs.readFileSync("assets/" + file, "utf8"));
   const d = w.document;
@@ -820,7 +820,7 @@ test("unclassified accepts groups and row sorting only happens on request", () =
   w.structuredClone=structuredClone;
   w.requestAnimationFrame=fn=>{frames.push(fn);return frames.length;};
   w.cancelAnimationFrame=()=>{};
-  for(const file of ["tabler-icons.js","icon-classification.js","icon-organizer-model.js","icon-organizer.js"]) w.eval(fs.readFileSync("assets/"+file,"utf8"));
+  for(const file of ["tabler-icons.js","icon-classification.js","variants.js", "icon-organizer-model.js","organizer-editors.js","icon-organizer.js"]) w.eval(fs.readFileSync("assets/"+file,"utf8"));
   w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load"}}));
   const d=w.document, source=d.querySelector("#sections .representative");
   const id=JSON.parse(source.dataset.selectIds)[0];
@@ -871,7 +871,7 @@ test("category deletion asks first and supports undo and redo through the organi
   const dom = new JSDOM(html,{runScripts:"outside-only"}), w=dom.window, sent=[];
   w.IconPickerHost={postMessage:m=>sent.push(m)};
   w.structuredClone=structuredClone;
-  for (const file of ["tabler-icons.js","icon-classification.js","icon-organizer-model.js","icon-organizer.js"])
+  for (const file of ["tabler-icons.js","icon-classification.js","variants.js", "icon-organizer-model.js","organizer-editors.js","icon-organizer.js"])
     w.eval(fs.readFileSync("assets/"+file,"utf8"));
   w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load"}}));
   const d=w.document;

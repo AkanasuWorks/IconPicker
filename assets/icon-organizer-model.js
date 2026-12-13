@@ -281,7 +281,7 @@
       allRows: rows,
       rows: (() => {
         const singles = rows.filter(
-          (r) => r.id !== "base" && (meta.hiddenColumns?.includes(r.id) || ((counts.get(r.id) === 1 || meta.smallRowMembers?.includes(r.id)) && !meta.visibleModifiers?.includes(r.id) && !r.id.startsWith("custom-"))),
+          (r) => r.id !== "base" && (r.inlineOnly || meta.hiddenColumns?.includes(r.id) || ((counts.get(r.id) === 1 || meta.smallRowMembers?.includes(r.id)) && !meta.visibleModifiers?.includes(r.id) && !r.id.startsWith("custom-"))),
         );
         const displayed = rows.filter((r) => !singles.includes(r));
         if (singles.length)

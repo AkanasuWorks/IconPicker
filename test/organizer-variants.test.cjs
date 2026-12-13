@@ -1,0 +1,44 @@
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const {JSDOM}=require("jsdom");
+function setup() {
+  const dom=new JSDOM(fs.readFileSync("assets/organizer.html","utf8"),{runScripts:"outside-only"}),w=dom.window,sent=[];
+  w.IconPickerHost={postMessage:message=>sent.push(message)};w.structuredClone=structuredClone;w.confirm=()=>true;
+  w.requestAnimationFrame=()=>1;w.cancelAnimationFrame=()=>{};
+  for(const file of ["tabler-icons.js","icon-classification.js","variants.js","icon-organizer-model.js","organizer-editors.js","icon-organizer.js"])w.eval(fs.readFileSync("assets/"+file,"utf8"));
+  w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load"}}));
+  return {dom,w,d:w.document,sent};
+}
+test("organizer adds child appearances, edits explicit metadata and promotes shared differences",()=>{
+  const t=setup();
+  const card=[...t.d.querySelectorAll(".family-card")].find(card=>JSON.parse(card.querySelector(".representative").dataset.selectIds).length>1);
+  const familyId=card.dataset.icon;
+  card.querySelector('[aria-label="同型を編集"]').click();
+  let input=t.d.querySelector('[aria-label="追加する系統名"]');
+  input.value="別形";input.dispatchEvent(new t.w.Event("input"));
+  [...t.d.querySelectorAll(".organizer-editor button")].find(b=>b.textContent==="系統を追加").click();
+  assert.equal(t.d.querySelectorAll(".appearance-editor").length,2);
+  assert.equal(t.sent.at(-1).layout.sections.flatMap(s=>s.families).find(f=>f.ids.includes(familyId)).appearances[1].name,"別形");
+  t.d.querySelector(".appearance-icon-list .editor-icon").click();
+  input=t.d.querySelector('[aria-label="新しい差分名"]');
+  input.value="テスト〈右下〉";input.dispatchEvent(new t.w.Event("input"));
+  [...t.d.querySelectorAll(".organizer-editor button")].find(b=>b.textContent==="差分を作成").click();
+  let layout=t.sent.at(-1).layout;
+  const modifier=layout.matrix.rows.find(r=>r.label==="テスト〈右下〉");
+  assert.equal(modifier.inlineOnly,true);
+  assert.ok(t.w.IconPickerOrganizer.matrix(layout).rows.find(r=>r.singleton).members.includes(modifier.id));
+  const direction=t.d.querySelector('[aria-label="方向"]');
+  direction.value="up-right";direction.dispatchEvent(new t.w.Event("change"));
+  assert.equal(t.sent.at(-1).layout.iconDetails[familyId].direction,"up-right");
+  [...t.d.querySelectorAll(".organizer-editor button")].find(b=>b.textContent==="同型に戻る").click();
+  t.d.querySelectorAll(".appearance-icon-list .editor-icon")[1].click();
+  const select=t.d.querySelector('[aria-label="差分"]');
+  select.value=modifier.id;select.dispatchEvent(new t.w.Event("change"));
+  const promote=[...t.d.querySelectorAll(".organizer-editor button")].find(b=>b.textContent==="列にする");
+  assert.equal(promote.disabled,false);promote.click();
+  layout=t.sent.at(-1).layout;
+  assert.ok(t.w.IconPickerOrganizer.matrix(layout).rows.some(row=>row.id===modifier.id));
+  t.d.getElementById("undo").click();
+  assert.equal(t.d.querySelector(".editor-overlay"),null);
+  assert.ok(t.w.IconPickerVariants.validate(t.sent.at(-1).layout));
+  t.dom.window.close();
+});

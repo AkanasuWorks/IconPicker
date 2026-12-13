@@ -5,9 +5,9 @@ const {JSDOM} = require("jsdom");
 const {renderPage,defaultLayout} = require("../src/index.cjs");
 function setup(layout=defaultLayout) {
   const html=renderPage("picker",{nonce:"test",cspSource:"'self'",asset:name=>name,bridgeAsset:"bridge.js"});
-  const dom=new JSDOM(html,{runScripts:"outside-only"}),w=dom.window,sent=[];
+  const dom=new JSDOM(html,{runScripts:"outside-only",url:"http://localhost/"}),w=dom.window,sent=[];
   w.IconPickerHost={postMessage:message=>sent.push(message)};
-  for(const file of ["tabler-icons.js","icon-classification.js","icon-organizer-model.js","picker.js"])
+  for(const file of ["tabler-icons.js","icon-classification.js","variants.js", "icon-organizer-model.js","picker.js"])
     w.eval(fs.readFileSync("assets/"+file,"utf8"));
   w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",layout}}));
   return {dom,w,d:w.document,sent};
@@ -38,4 +38,74 @@ test("HTML templates escape host-provided asset attributes",()=>{
  const html=renderPage("organizer",{nonce:'" unsafe',cspSource:"safe",asset:()=>'" injected',bridgeAsset:'" bridge'});
  assert.ok(html.includes('&quot;'));
  assert.ok(!html.includes('{{'));
+});
+function selectionFixture() {
+  const layout=JSON.parse(JSON.stringify(defaultLayout));
+  const circle=["circle","circle-plus","circle-dashed","circle-dashed-plus","circle-letter-a","circle-letter-x"].map(name=>"tabler:outline:"+name);
+  const numbers=["number-0","number-2","number-10","number-11"].map(name=>"tabler:outline:"+name);
+  const moved=new Set([...circle,...numbers]);
+  for(const section of layout.sections) {
+    for(const family of section.families) family.ids=family.ids.filter(id=>!moved.has(id));
+    section.families=section.families.filter(f=>f.ids.length);
+  }
+  layout.sections.unshift({id:"fixture",name:"テスト",category:layout.categories[0],families:[
+    {ids:circle,representative:circle[0],appearances:[
+      {id:"solid",name:"実線",ids:[circle[0],circle[1],circle[4],circle[5]],basicIcon:circle[0]},
+      {id:"dashed",name:"破線",ids:[circle[2],circle[3]],basicIcon:circle[2]},
+    ]},
+    {ids:numbers,basicIcon:null},
+  ]});
+  return layout;
+}
+test("appearance switches keep the menu open and central or radial clicks confirm selection",()=>{
+ const t=setup(selectionFixture());
+ const open=()=>t.d.querySelector('#catalog .icon[aria-label="circle"]').click();
+ open();
+ assert.equal(t.d.querySelectorAll(".appearance-tabs button").length,2);
+ const tabs=t.d.querySelectorAll(".appearance-tabs button");
+ tabs[1].click();
+ assert.equal(t.d.getElementById("variants").hidden,false);
+ t.d.querySelector('#variants [aria-label="circle-dashed-plus"]').click();
+ assert.equal(t.sent.at(-1).id,"tabler:outline:circle-dashed-plus");
+ assert.equal(t.d.getElementById("variants").hidden,true);
+ open();
+ t.d.querySelector('#variants [aria-label="circle"]').click();
+ assert.equal(t.sent.at(-1).id,"tabler:outline:circle");
+ t.dom.window.close();
+});
+test("letter hubs use click-only ABC/QWERTY layouts and remember the order",()=>{
+ const t=setup(selectionFixture());
+ t.d.querySelector('#catalog [aria-label="circle"]').click();
+ t.d.querySelector('#variants [aria-label="文字を選択"]').click();
+ assert.equal(t.d.querySelector("#variants input"),null);
+ [...t.d.querySelectorAll(".character-controls button")].find(b=>b.textContent==="QWERTY").click();
+ assert.equal(t.w.localStorage.getItem("iconPickerLetterOrder"),"qwerty");
+ const letter=t.d.querySelector('.character-keys [aria-label^="X —"]');
+ letter.click();
+ assert.equal(t.sent.at(-1).id,"tabler:outline:circle-letter-x");
+ t.d.querySelector('#catalog [aria-label="circle"]').click();
+ t.d.querySelector('#variants [aria-label="文字を選択"]').click();
+ assert.equal([...t.d.querySelectorAll(".character-controls button")].find(b=>b.textContent==="QWERTY").getAttribute("aria-pressed"),"true");
+ t.dom.window.close();
+});
+test("numbers are sorted numerically and outside clicks cancel only the open menu",()=>{
+ const t=setup(selectionFixture());
+ t.d.querySelector('#catalog [aria-label="numbers"]').click();
+ t.d.querySelector('#variants [aria-label="数字を選択"]').click();
+ const values=[...t.d.querySelectorAll(".character-keys button")].map(b=>b.getAttribute("aria-label").split(" —")[0]);
+ assert.deepEqual(values,["0","2","10","11"]);
+ const before=t.sent.length;
+ t.d.getElementById("search").dispatchEvent(new t.w.Event("pointerdown",{bubbles:true}));
+ assert.equal(t.d.getElementById("variants").hidden,true);
+ assert.equal(t.sent.length,before);
+ t.dom.window.close();
+});
+test("radial menu shifts into the viewport at its lower-right edge",()=>{
+ const t=setup(selectionFixture()),anchor=t.d.querySelector('#catalog [aria-label="circle"]');
+ anchor.getBoundingClientRect=()=>({left:1000,right:1044,top:730,bottom:774,width:44,height:44});
+ anchor.click();
+ const panel=t.d.getElementById("variants");
+ assert.ok(parseFloat(panel.style.left)>=0);
+ assert.ok(parseFloat(panel.style.left)+parseFloat(panel.style.width)<=t.w.innerWidth);
+ t.dom.window.close();
 });

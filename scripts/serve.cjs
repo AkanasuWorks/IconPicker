@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
+const variants = require("../assets/variants.js");
 const {renderPage, model} = require("../src/index.cjs");
 const context = {};
 vm.runInNewContext(fs.readFileSync(path.join(root,"assets/tabler-icons.js"),"utf8"),context);
@@ -33,6 +34,7 @@ const server = http.createServer(async (request,response) => {
       }
       const layout = JSON.parse(body);
       model.validate(layout,icons);
+      variants.validate(layout);
       const write = saves.then(async () => {
         await fs.promises.writeFile(layoutFile+".tmp",JSON.stringify(layout,null,2)+"\n");
         await fs.promises.rename(layoutFile+".tmp",layoutFile);
