@@ -1057,7 +1057,6 @@ function renderMatrixCells() {
     };
     input.value = column.label || (column.singleton ? "その他" : column.id === "base" ? "基本形" : column.id.startsWith("custom-") ? "" : column.id);
     input.dataset.modifier = column.id;
-    input.readOnly=!!column.fixedDirection;
     input.onchange = () => {
       const next = structuredClone(layout);
       next.matrix = {...next.matrix, labelsEditable:true, rows:matrixView.allRows.map(r => r.id===column.id?{...r,label:input.value}:r)};
@@ -1065,12 +1064,11 @@ function renderMatrixCells() {
     };
     const mark=button(column.symbol || "·",()=>openModifierPicker(column,mark));
     mark.className="matrix-symbol";
-    mark.disabled=!!column.fixedDirection;
     if(column.icon) mark.replaceChildren(svg(column.icon));
     const grip=el("span","⠿","column-grip");
     grip.title="ドラッグして列を並び替え";
     th.append(grip,mark,input);
-    if (!column.singleton && column.id !== "base" && !column.fixedDirection) {
+    if (!column.singleton && column.id !== "base") {
       const remove = button("×", () => {
         const next = structuredClone(layout);
         next.matrix = {...next.matrix, hiddenColumns:[...new Set([...(next.matrix?.hiddenColumns??[]),column.id])]};

@@ -223,7 +223,7 @@ test("automatic modifier names have no Japanese captions even when restored from
 });
 test("all default labels are blank; manually entered labels including base persist and may be cleared", () => {
   const data = M.initial(icons, groups);
-  assert.ok(M.matrix(data).rows.every((r) => r.fixedDirection || r.label === ""));
+  assert.ok(M.matrix(data).rows.every((r) => r.label === ""));
   const rows = M.matrix(data).rows;
   rows.find((r) => r.id === "base").label = "標準";
   rows.find((r) => r.id === "off").label = "斜線";
@@ -569,7 +569,7 @@ test("single-occurrence modifiers share the third row without losing their logic
   assert.ok(bucket.members.length > 1);
   assert.ok(bucket.members.every((id) => counts.get(id) === 1));
   assert.equal(view.rows.filter((r) => r.singleton).length, 1);
-  for (const row of view.rows.filter((r) => !r.singleton && r.id !== "base" && !r.fixedDirection))
+  for (const row of view.rows.filter((r) => !r.singleton && r.id !== "base"))
     assert.notEqual(counts.get(row.id), 1);
   for (const b of view.bases)
     for (const id of b.ids) {
@@ -691,7 +691,7 @@ test("small modifier rows are grouped and count-sorted once without reapplying a
   assert.ok(next.matrix.smallRowMembers.some(id => counts.get(id) > 1));
   assert.ok(next.matrix.smallRowMembers.every(id => (counts.get(id) ?? 0) <= 5));
   assert.deepEqual(view.rows[2].members, next.matrix.smallRowMembers);
-  const remaining = view.rows.filter(r => r.id !== 'base' && !r.singleton && !r.fixedDirection);
+  const remaining = view.rows.filter(r => r.id !== 'base' && !r.singleton);
   assert.ok(remaining.every(r => counts.get(r.id) > 5));
   for (let i = 1; i < remaining.length; i++) assert.ok(counts.get(remaining[i-1].id) >= counts.get(remaining[i].id));
   next.matrix.rowOrder.reverse();
@@ -905,12 +905,4 @@ test("matching modifier marks merge names and every assignment without losing ic
  assert.deepEqual(next.matrix.heldInOther,['b']);
  assert.deepEqual(next.sections,layout.sections);
  assert.equal(layout.matrix.rowByIcon.b,'second');
-});
-
-test("eight compass columns stay visible and immutable even without assignments",()=>{
- const data={sections:[],matrix:{hiddenColumns:['up'],smallRowMembers:['right']}};
- const rows=M.matrix(data).rows.filter(row=>row.fixedDirection);
- assert.equal(rows.length,8);
- assert.ok(rows.every(row=>row.icon.startsWith('tabler:outline:arrow-')));
- assert.equal(M.matrix({...data,sections:[{families:[{ids:['shape','shape-top-left']}]}]}).rowFor('shape-top-left','shape'),'up-left');
 });

@@ -91,13 +91,19 @@
       if(back)panel.append(button("同型に戻る",back));
       panel.append(iconButton(id,()=>{}));
       const rows=M.matrix(layout).allRows.filter(row=>row.id!=="base"&&row.id!=="other"&&!row.id.startsWith("single-"));
+      for(const [direction,label] of [["up","上"],["up-right","右上"],["right","右"],["down-right","右下"],["down","下"],["down-left","左下"],["left","左"],["up-left","左上"]]) {
+        if(!rows.some(row=>row.id===direction))rows.push({id:direction,label,icon:"tabler:outline:arrow-"+direction});
+      }
       const current=V.modifier(layout,id)??"";
       field(panel,"差分",select([["","未設定"],...rows.map(row=>[row.id,row.label||row.id])],current,value=>{
-        commit(V.bindModifier(getLayout(),id,value));iconEditor(id,back);
+        const next=V.bindModifier(getLayout(),id,value);
+        const chosen=rows.find(row=>row.id===value);
+        if(chosen && !(next.matrix.rows??[]).some(row=>row.id===value))next.matrix.rows=[...M.matrix(next).allRows.filter(row=>row.id!==value),chosen];
+        commit(next);iconEditor(id,back);
       }));
       if (current) {
         const row=rows.find(row=>row.id===current);
-        if(row && !row.fixedDirection) {
+        if(row) {
           const mark=button("差分のマークを選択",()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back)));
           if(row.icon)mark.prepend(iconButton(row.icon,()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back))).firstChild);
           panel.append(mark);

@@ -228,9 +228,8 @@
         x: "×",
         other: "…",
       };
-    const compass=["up","up-right","right","down-right","down","down-left","left","up-left"];
     const normalize=id=>({top:"up",bottom:"down","top-left":"up-left","top-right":"up-right","bottom-left":"down-left","bottom-right":"down-right"}[id]??id);
-    const found = new Set(["plus", "minus", "off", "check", "x",...compass]);
+    const found = new Set(["plus", "minus", "off", "check", "x"]);
     for (const b of bases)
       for (const id of b.ids)
         found.add(normalize(meta.rowByIcon?.[id] ?? suffix(id, b.id)));
@@ -249,10 +248,6 @@
           label: "",
           symbol: symbols[id] ?? "·",
         });
-    for(const direction of compass) {
-      const row=rows.find(row=>row.id===direction);
-      Object.assign(row,{fixedDirection:true,inlineOnly:false,icon:"tabler:outline:arrow-"+direction,symbol:"",label:({up:"上","up-right":"右上",right:"右","down-right":"右下",down:"下","down-left":"左下",left:"左","up-left":"左上"})[direction]});
-    }
     // Only columns with an actual non-base assignment belong in the comparison.
     bases = bases.filter((b) =>
       b.ids.some(
@@ -287,7 +282,7 @@
       allRows: rows,
       rows: (() => {
         const singles = rows.filter(
-          (r) => r.id !== "base" && !r.fixedDirection && (r.inlineOnly || meta.hiddenColumns?.includes(r.id) || ((counts.get(r.id) === 1 || meta.smallRowMembers?.includes(r.id)) && !meta.visibleModifiers?.includes(r.id) && !r.id.startsWith("custom-"))),
+          (r) => r.id !== "base" && (r.inlineOnly || meta.hiddenColumns?.includes(r.id) || ((counts.get(r.id) === 1 || meta.smallRowMembers?.includes(r.id)) && !meta.visibleModifiers?.includes(r.id) && !r.id.startsWith("custom-"))),
         );
         const displayed = rows.filter((r) => !singles.includes(r));
         if (singles.length)
@@ -357,7 +352,7 @@
       counts.set(row, (counts.get(row) ?? 0) + 1);
     }
     next.matrix = {...next.matrix, smallRowsApplied: 1,
-      smallRowMembers: view.allRows.filter(r => r.id !== "base" && !r.fixedDirection && (counts.get(r.id) ?? 0) <= 5).map(r => r.id),
+      smallRowMembers: view.allRows.filter(r => r.id !== "base" && (counts.get(r.id) ?? 0) <= 5).map(r => r.id),
       rowOrder: view.allRows.map(r => r.id)};
     return next;
   };
