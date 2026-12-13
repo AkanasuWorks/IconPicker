@@ -1112,14 +1112,9 @@ function renderMatrixCells() {
       }
       th.append(svg(IconPickerVariants.representative(layout,entry.family)),el("span",byId.get(base.id).name));
       const edit=button("⋯",()=>editors.family(base.id));edit.title="同型を編集";th.append(edit);
-    } else {
-      th.classList.add("appearance-family");th.style.left=left+140+"px";
-      th.dataset.appearance=entry.appearance.id;th.setAttribute("aria-label",entry.appearance.name);
-      const representative=entry.appearance.basicIcon??entry.appearance.ids[0];
-      if(representative){th.append(svg(representative));bindMatrixPreview(th,representative);}
-      th.onclick=()=>editors.family(base.id);
     }
-    tr.append(th);
+    if(!entry.appearance)tr.append(th);
+    else tr.dataset.appearance=entry.appearance.id;
     for (const column of visibleColumns) {
       const td=el("div"), content=el("div",null,"transposed-icons");
       td.className = "virtual-cell";
