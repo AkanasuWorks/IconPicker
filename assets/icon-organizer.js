@@ -466,7 +466,6 @@ let matrixView;
 function renderMatrix() {
   if (!$("matrixViewport")) return;
   matrixView = M.matrix(layout);
-  matrixView.rows.push({id:"__paired__", label:"対になる形"});
   const pairs = layout.matrix?.pairedIcons ?? {};
   const included = new Set(matrixView.bases.map(base=>base.id));
   for (const section of layout.sections) for (const family of section.families) {
@@ -478,6 +477,8 @@ function renderMatrix() {
     for (const id of column.members ?? [column.id]) columnFor.set(id, column.id);
   if ((layout.matrix?.heldInOther?.length ?? 0) && !matrixView.rows.some(row=>row.singleton))
     matrixView.rows.splice(2,0,{id:"__singletons__",singleton:true,members:[],label:"その他"});
+  const otherIndex=matrixView.rows.findIndex(row=>row.singleton || row.id==="other");
+  matrixView.rows.splice(otherIndex<0 ? matrixView.rows.length : otherIndex,0,{id:"__paired__",label:"対になる形"});
   const aggregate=matrixView.rows.find(row=>row.singleton)?.id;
   const held=new Set(layout.matrix?.heldInOther ?? []);
   const allFamilies=layout.sections.flatMap(section=>section.families);
