@@ -98,7 +98,32 @@ function renderVariants() {
     }) : iconButton(point.id,()=>choose(point.id));
     if(point.kind) button.setAttribute("aria-label",point.kind==="letter"?"文字を選択":"数字を選択");
     button.classList.add("radial-item");
-    button.style.left=size/2+point.x-22+"px";button.style.top=size/2+point.y-22+"px";
+    const distance=Math.hypot(point.x,point.y);
+    if(distance<1) {
+      button.classList.add("radial-center");
+      button.style.left=size/2-27+"px";button.style.top=size/2-27+"px";
+    } else {
+      const ring=Math.round((distance-70)/58);
+      const peers=points.filter(other=>Math.abs(Math.hypot(other.x,other.y)-distance)<1)
+        .map(other=>({point:other,angle:(Math.atan2(other.y,other.x)*180/Math.PI+360)%360})).sort((a,b)=>a.angle-b.angle);
+      const index=peers.findIndex(entry=>entry.point===point), angle=peers[index].angle;
+      const previous=peers[(index+peers.length-1)%peers.length].angle;
+      const next=peers[(index+1)%peers.length].angle;
+      const before=peers.length===1?180:Math.max(0,((angle-previous+360)%360)/2-0.6);
+      const after=peers.length===1?180:Math.max(0,((next-angle+360)%360)/2-0.6);
+      const inner=ring===0?(points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-29;
+      const outer=distance+29, polygon=[];
+      const coordinate=(r,a)=>{const radians=a*Math.PI/180;return (size/2+Math.cos(radians)*r)+"px "+(size/2+Math.sin(radians)*r)+"px";};
+      for(let a=angle-before;a<angle+after;a+=3)polygon.push(coordinate(outer,a));
+      polygon.push(coordinate(outer,angle+after));
+      for(let a=angle+after;a>angle-before;a-=3)polygon.push(coordinate(inner,a));
+      polygon.push(coordinate(inner,angle-before));
+      button.style.width=size+"px";button.style.height=size+"px";
+      button.style.left="0";button.style.top="0";
+      button.style.clipPath="polygon("+polygon.join(",")+")";
+      const icon=button.querySelector("svg");
+      icon.style.position="absolute";icon.style.left=size/2+point.x-12+"px";icon.style.top=size/2+point.y-12+"px";
+    }
     stage.append(button);
   }
   panel.replaceChildren(heading,stage);

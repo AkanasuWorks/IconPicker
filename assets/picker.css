@@ -36,3 +36,9 @@ svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;strok
 .character-controls button:first-child {margin-right:auto;}
 .character-keys {display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
 #variants .variant-heading {height:48px;margin-bottom:8px;align-items:flex-start;}
+
+.radial-stage {isolation:isolate;}
+.radial-item {display:block;padding:0;border:0;border-radius:0;background:var(--vscode-list-inactiveSelectionBackground,#414141);}
+.radial-item:hover {background:var(--vscode-list-hoverBackground,#606060);}
+.radial-item:focus-visible {background:var(--vscode-list-activeSelectionBackground,#365f86);outline:none;}
+.radial-center {width:54px;height:54px;border-radius:50%;display:grid;place-items:center;z-index:1;}

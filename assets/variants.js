@@ -122,6 +122,19 @@
     return next;
   }
   function radialPositions(items) {
+    if (!items.some(item => item.direction && item.direction !== "center")) {
+      const result = items.filter(item => item.direction === "center").slice(0,1).map(item => ({...item,x:0,y:0}));
+      const remaining = items.filter(item => item.direction !== "center");
+      for(let offset=0,ring=0;offset<remaining.length;ring++) {
+        const count=Math.min(8+ring*8,remaining.length-offset), radius=70+ring*58;
+        for(let index=0;index<count;index++) {
+          const angle=(-90+index*360/count)*Math.PI/180;
+          result.push({...remaining[offset+index],x:Math.cos(angle)*radius,y:Math.sin(angle)*radius});
+        }
+        offset+=count;
+      }
+      return result;
+    }
     const placed = [];
     const fits = (x,y) => placed.every(point => Math.hypot(point.x-x,point.y-y) >= 48);
     for (const item of items) {
