@@ -1,0 +1,26 @@
+{
+  "name": "@akanasuworks/icon-picker",
+  "version": "0.1.0",
+  "description": "Reusable icon catalog, organizer and picker",
+  "license": "UNLICENSED",
+  "main": "src/index.cjs",
+  "types": "src/index.d.ts",
+  "files": [
+    "src",
+    "assets",
+    "licenses",
+    "data"
+  ],
+  "scripts": {
+    "build": "node scripts/build-icons.cjs && node scripts/build-templates.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "devDependencies": {
+    "@tabler/icons": "3.55.0",
+    "jsdom": "^31.0.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AkanasuWorks/IconPicker.git"
+  }
+}

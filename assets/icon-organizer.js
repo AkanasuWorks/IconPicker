@@ -1,0 +1,1078 @@
+const host = window.IconPickerHost,
+  M = IconPickerOrganizer,
+  icons = IconPickerIcons.icons;
+const $ = (id) => document.getElementById(id),
+  byId = new Map(icons.map((i) => [i.id, i]));
+let layout,
+  undo = [],
+  redo = [],
+  expanded = new Set(),
+  drag,
+  revision = 0,
+  selectedIds = new Set(),
+  modifierPicker,
+  selectionAnchor;
+const el = (tag, text, cls) => {
+  const n = document.createElement(tag);
+  if (text) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+};
+function svg(id) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  n.setAttribute("viewBox", "0 0 24 24");
+  n.setAttribute("aria-hidden", "true");
+  for (const [tag, attrs] of byId.get(id).nodes) {
+    const p = document.createElementNS(n.namespaceURI, tag);
+    for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v);
+    n.append(p);
+  }
+  return n;
+}
+function save() {
+  revision++;
+  $("status").textContent = "保存中…";
+  host.postMessage({ type: "save", layout, revision });
+}
+function commit(next) {
+  M.validate(next, icons);
+  if (JSON.stringify(next) === JSON.stringify(layout)) return;
+  undo.push(layout);
+  if (undo.length > 80) undo.shift();
+  redo = [];
+  layout = next;
+  save();
+  render();
+}
+function button(text, fn) {
+  const n = el("button", text);
+  n.onclick = fn;
+  return n;
+}
+function draggable(node, source) {
+  node.draggable = true;
+  node.ondragstart = (e) => {
+    if (e.target !== node && e.target.closest?.('[draggable="true"]') !== node)
+      return;
+    if (source.id && node.dataset.selectIds && !selectedIds.has(source.id)) {
+      selectedIds = new Set(JSON.parse(node.dataset.selectIds));
+      updateSelection();
+    }
+    hideMatrixPreview();
+    drag = { ...source };
+    if (source.id && selectedIds.has(source.id))
+      drag.selected = [...selectedIds];
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", source.id ?? source.section);
+    node.classList.add("dragging");
+    e.stopPropagation();
+  };
+  node.ondragend = () => {
+    drag = undefined;
+    document
+      .querySelectorAll(
+        ".drop-before,.drop-after,.drop-merge,.drop-section,.dragging,.drop-category-before,.drop-category-after",
+      )
+      .forEach((n) =>
+        n.classList.remove(
+          "drop-before",
+          "drop-after",
+          "drop-merge",
+          "drop-section",
+          "dragging",
+          "drop-category-before",
+          "drop-category-after",
+        ),
+      );
+  };
+}
+function droppable(node, target, card = false) {
+  node.ondragover = (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    e.stopPropagation();
+    node.classList.remove("drop-before", "drop-after", "drop-merge");
+    if (card) {
+      const r = node.getBoundingClientRect(),
+        x = (e.clientX - r.left) / r.width;
+      node.classList.add(
+        x < 0.22 ? "drop-before" : x > 0.78 ? "drop-after" : "drop-merge",
+      );
+    } else node.classList.add("drop-section");
+  };
+  node.ondragleave = (e) => {
+    if (!node.contains(e.relatedTarget))
+      node.classList.remove(
+        "drop-before",
+        "drop-after",
+        "drop-merge",
+        "drop-section",
+      );
+  };
+  node.ondrop = (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    e.stopPropagation();
+    let destination = { ...target };
+    if (drag.kind === "section") {
+      const r = node.getBoundingClientRect();
+      destination.after = e.clientY > r.top + r.height / 2;
+    }
+    if (card) {
+      const r = node.getBoundingClientRect(),
+        x = (e.clientX - r.left) / r.width;
+      destination.merge = x >= 0.22 && x <= 0.78;
+      destination.after = x > 0.78;
+    }
+    commit(moveIcons(layout, drag, destination));
+    drag = undefined;
+  };
+}
+let activeScreen = "sections";
+function switchScreen(screen) {
+  activeScreen = screen;
+  document.body.dataset.organizerScreen = screen;
+  $("showSections")?.setAttribute("aria-pressed", String(screen === "sections"));
+  $("showMatrix")?.setAttribute("aria-pressed", String(screen === "matrix"));
+  hideMatrixPreview();
+  if (screen === "sections") $("matrixCanvas")?.replaceChildren();
+  if (layout) render();
+}
+if ($("showSections")) {
+  $("showSections").onclick = () => switchScreen("sections");
+  $("showMatrix").onclick = () => switchScreen("matrix");
+  document.body.dataset.organizerScreen = activeScreen;
+}
+function render() {
+  if (activeScreen === "matrix" && $("showMatrix")) {
+    $("sections").replaceChildren();
+    renderMatrix();
+    $("undo").disabled = !undo.length;
+    $("redo").disabled = !redo.length;
+    return;
+  }
+  const root = $("sections");
+  root.replaceChildren();
+  $("unclassifiedPanel")?.replaceChildren();
+  renderOutline();
+  const q = $("search").value.trim().toLowerCase();
+  const visibleFamilies = M.familyViews(layout);
+  const owners = new Map(layout.sections.flatMap(s => s.families.map(f => [f,s.id])));
+  for (const section of [...sectionsInOutlineOrder(), ...($("unclassifiedPanel") ? layout.sections.filter(s => s.id === "unclassified") : [])]) {
+    const listed = visibleFamilies.get(section.id);
+    const families = listed.filter(
+      (f) =>
+        !q ||
+        section.name.toLowerCase().includes(q) ||
+        f.ids.some((id) => byId.get(id).search.includes(q)),
+    );
+    if (q && !families.length) continue;
+    const block = el("section", null, "organizer-section"),
+      head = el("div", null, "section-head");
+    block.dataset.section = section.id;
+    const grip = el("span", "⠿", "section-grip");
+    grip.title = "セクションをドラッグして並べ替え";
+    draggable(grip, { kind: "section", section: section.id });
+    const name = el("input");
+    name.value = section.name;
+    if (section.id === "unclassified") name.readOnly = true;
+    name.setAttribute("aria-label", "セクション名");
+    name.onchange = () => {
+      if (!name.value.trim()) {
+        name.value = section.name;
+        return;
+      }
+      const next = structuredClone(layout);
+      next.sections.find((s) => s.id === section.id).name = name.value.trim();
+      commit(next);
+    };
+    const category = el(
+      "span",
+      section.category || "追加セクション",
+      "category",
+    );
+    head.append(
+      grip,
+      name,
+      category,
+      el(
+        "span",
+        listed.reduce((n, f) => n + f.ids.length, 0) + "個",
+        "count",
+      ),
+    );
+    if (!listed.length && section.id !== "unclassified")
+      head.append(
+        button("削除", () =>
+          commit({
+            ...layout,
+            sections: layout.sections.filter((s) => s.id !== section.id),
+          }),
+        ),
+      );
+    droppable(head, { section: section.id });
+    head.ondrop = (e) => {
+      if (!drag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      commit(
+        moveIcons(layout, drag, {
+          section: section.id,
+          after:
+            drag.kind === "section" &&
+            e.clientY >
+              head.getBoundingClientRect().top +
+                head.getBoundingClientRect().height / 2,
+        }),
+      );
+      drag = undefined;
+    };
+    const grid = el("div", null, "families");
+    droppable(grid, { section: section.id });
+    for (const family of families) {
+      const id = family.ids[0],
+        icon = byId.get(id),
+        card = el("article", null, "family-card");
+      const owner = owners.get(family);
+      card.dataset.icon = id;
+      const representative = el("div", null, "representative");
+      representative.append(svg(id), el("span", icon.name, "icon-name"));
+      bindIconSelection(representative, family.ids);
+      draggable(representative, { kind: "family", section: owner, id });
+      if (family.ids.length > 1) {
+        const toggle = button(
+          (expanded.has(id) ? "▾ " : "▸ ") + family.ids.length,
+          () => {
+            expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+            render();
+          },
+        );
+        toggle.setAttribute("aria-label", icon.name + "の同型を展開");
+        representative.append(toggle);
+      }
+      card.append(representative);
+      droppable(card, { section: owner, id }, true);
+      if (expanded.has(id) && family.ids.length > 1) {
+        const members = el("div", null, "members");
+        for (const member of family.ids) {
+          const item = el("div", null, "member");
+          item.dataset.memberIcon = member;
+          item.append(svg(member), el("span", byId.get(member).name));
+          bindIconSelection(item, [member]);
+          draggable(item, { kind: "member", section: owner, id: member });
+          item.ondragover = (e) => {
+            if (!drag) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const r = card.getBoundingClientRect(),
+              x = (e.clientX - r.left) / r.width;
+            if (x < 0.22 || x > 0.78) card.ondragover(e);
+            else item.classList.add("drop-section");
+          };
+          item.ondragleave = () => {
+            item.classList.remove("drop-section");
+            card.classList.remove("drop-before", "drop-after", "drop-merge");
+          };
+          item.ondrop = (e) => {
+            if (!drag) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const cardRect = card.getBoundingClientRect(),
+              x = (e.clientX - cardRect.left) / cardRect.width;
+            commit(
+              moveIcons(
+                layout,
+                drag,
+                x < 0.22 || x > 0.78
+                  ? { section: owner, id, after: x > 0.78, merge: false }
+                  : {
+                      section: owner,
+                      id: member,
+                      member: true,
+                      after:
+                        e.clientY >
+                        item.getBoundingClientRect().top +
+                          item.getBoundingClientRect().height / 2,
+                    },
+              ),
+            );
+            drag = undefined;
+          };
+
+          const separate = button("↗", () =>
+            commit(
+              moveIcons(
+                layout,
+                { kind: "member", section: owner, id: member },
+                { section: owner },
+              ),
+            ),
+          );
+          separate.title = "同型から外して独立させる";
+          item.append(separate);
+          members.append(item);
+        }
+        card.append(members);
+      }
+      grid.append(card);
+    }
+    const zone = el(
+      "div",
+      "ここへドロップ：独立したグループとして配置",
+      "section-drop",
+    );
+    droppable(zone, { section: section.id });
+    grid.append(zone);
+    block.append(head, grid);
+    (section.id === "unclassified" && $("unclassifiedPanel") ? $("unclassifiedPanel") : root).append(block);
+  }
+  if (!$("showMatrix")) renderMatrix();
+  updateSelection();
+  $("undo").disabled = !undo.length;
+  $("redo").disabled = !redo.length;
+}
+$("search").oninput = render;
+$("add").onclick = () => {
+  const id = "section-" + crypto.randomUUID();
+  commit({
+    ...layout,
+    sections: [
+      { id, name: "新しいセクション", category: "", families: [] },
+      ...layout.sections,
+    ],
+  });
+  const input = document.querySelector(
+    `#sections [data-section="${id}"] input`,
+  );
+  input.focus();
+  input.select();
+};
+$("undo").onclick = () => {
+  if (!undo.length) return;
+  redo.push(layout);
+  layout = undo.pop();
+  save();
+  render();
+};
+$("redo").onclick = () => {
+  if (!redo.length) return;
+  undo.push(layout);
+  layout = redo.pop();
+  save();
+  render();
+};
+$("expand").onclick = () => {
+  const open = expanded.size === 0;
+  expanded = new Set(
+    open
+      ? layout.sections.flatMap((s) =>
+          s.families.filter((f) => f.ids.length > 1).map((f) => f.ids[0]),
+        )
+      : [],
+  );
+  $("expand").textContent = open ? "すべて折りたたむ" : "すべて展開";
+  render();
+};
+$("export").onclick = () => host.postMessage({ type: "export", layout });
+function prepareLayout(existing) {
+  return M.prepareLayout(existing, icons, IconPickerIcons.groups, IconPickerClassification);
+}
+$("reset").onclick = () => {
+  if (confirm("整理内容を初期分類に戻しますか？ 元に戻すこともできます。"))
+    commit(prepareLayout(M.initial(icons, IconPickerIcons.groups)));
+};
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input,textarea")) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    $(e.shiftKey ? "redo" : "undo").click();
+  }
+});
+window.addEventListener("message", (e) => {
+  const m = e.data;
+  if (m.type === "load") {
+    try {
+      layout = m.layout ?? M.initial(icons, IconPickerIcons.groups);
+      M.validate(layout, icons);
+      const ordered = prepareLayout(layout);
+      const reordered = ordered !== layout;
+      if (m.layout && reordered) undo.push(layout);
+      layout = ordered;
+      render();
+      $("status").textContent = m.layout
+        ? "整理内容を復元しました"
+        : "初期分類";
+      if (reordered) save();
+    } catch (err) {
+      $("status").textContent = String(err);
+    }
+  }
+  if (m.type === "saved" && m.revision === revision)
+    $("status").textContent = "保存済み";
+  if (m.type === "error") $("status").textContent = m.message;
+  if (m.type === "exported") $("status").textContent = "JSONを書き出しました";
+});
+if ($("matrixViewport")) {
+  let frame;
+  $("matrixViewport").onscroll = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = undefined; renderMatrixCells(); });
+  };
+  if ($("sortMatrixRows")) $("sortMatrixRows").onclick = () => {
+    if (!matrixView) renderMatrix();
+    const next = structuredClone(layout);
+    next.matrix = {...next.matrix, baseRowOrder:[...matrixView.entries]
+      .sort((a,b) => b.score - a.score).map(entry => entry.base.id)};
+    commit(next);
+  };
+  $("addModifier").onclick = () => {
+    const next = structuredClone(layout),
+      view = M.matrix(next),
+      id = "custom-" + crypto.randomUUID();
+    next.matrix = {
+      ...next.matrix,
+      rows: [{ id, label: "", symbol: "·" }, ...view.allRows],
+      rowOrder: [id, ...view.allRows.map((r) => r.id)],
+    };
+    commit(next);
+    $("matrixViewport").scrollLeft = 0;
+    renderMatrixCells();
+    const input = document.querySelector(`[data-modifier="${id}"]`);
+    if (input) {
+      input.focus();
+      input.select();
+    }
+  };
+  if (typeof ResizeObserver !== "undefined")
+    new ResizeObserver(() => renderMatrixCells()).observe($("matrixViewport"));
+}
+host.postMessage({ type: "ready" });
+
+let matrixView;
+function renderMatrix() {
+  if (!$("matrixViewport")) return;
+  matrixView = M.matrix(layout);
+  const columnFor = new Map();
+  for (const column of matrixView.rows)
+    for (const id of column.members ?? [column.id]) columnFor.set(id, column.id);
+  matrixView.entries = matrixView.bases.map(base => {
+    const cells = new Map();
+    let score = 0;
+    for (const id of base.ids) {
+      const raw = matrixView.rowFor(id, base.id);
+      const column = columnFor.get(raw);
+      if (!cells.has(column)) cells.set(column, []);
+      cells.get(column).push(id);
+      if (raw !== "base" && raw !== "other" && column !== "__singletons__") score++;
+    }
+    const maximum = Math.max(1, ...[...cells.values()].map(ids => ids.length));
+    return {base, cells, score, height: Math.max(48, Math.ceil(maximum / 2) * 24 + 12)};
+  });
+  const order = layout.matrix?.baseRowOrder ?? [];
+  const rank = entry => {
+    const index = order.findIndex(id => entry.base.ids.includes(id));
+    return index < 0 ? order.length : index;
+  };
+  matrixView.entries.sort((a,b) => rank(a) - rank(b));
+  let top = 56;
+  for (const entry of matrixView.entries) { entry.top = top; top += entry.height; }
+  matrixView.totalHeight = top;
+  renderMatrixCells();
+}
+function moveIcons(data, source, target) {
+  return source.selected?.length
+    ? M.moveSelected(data, source.selected, target)
+    : M.move(data, source, target);
+}
+function bindIconSelection(node, ids) {
+  node.classList.add("selectable-icon");
+  node.dataset.selectIds = JSON.stringify(ids);
+  node.tabIndex = 0;
+  node.onmousedown = (e) => {
+    if (e.shiftKey) e.preventDefault();
+  };
+  node.onclick = (e) => {
+    if (e.target.closest("button,input")) return;
+    e.stopPropagation();
+    const scope = node.closest("#matrixViewport")
+      ? "#matrixViewport"
+      : "#sections";
+    if (e.shiftKey && selectionAnchor?.scope === scope) {
+      const nodes = [...document.querySelectorAll(scope + " .selectable-icon")],
+        a = nodes.findIndex(
+          (n) =>
+            n === selectionAnchor.node ||
+            (!selectionAnchor.node.isConnected &&
+              n.dataset.selectIds === selectionAnchor.ids),
+        ),
+        b = nodes.indexOf(node);
+      if (!e.metaKey && !e.ctrlKey) selectedIds.clear();
+      if (a >= 0)
+        for (const n of nodes.slice(Math.min(a, b), Math.max(a, b) + 1))
+          for (const id of JSON.parse(n.dataset.selectIds)) selectedIds.add(id);
+      else for (const id of ids) selectedIds.add(id);
+    } else {
+      if (e.metaKey || e.ctrlKey) {
+        const remove = ids.every((id) => selectedIds.has(id));
+        for (const id of ids)
+          remove ? selectedIds.delete(id) : selectedIds.add(id);
+      } else selectedIds = new Set(ids);
+      selectionAnchor = { node, ids: node.dataset.selectIds, scope };
+    }
+    updateSelection();
+  };
+  node.onkeydown = (e) => {
+    if (e.target === node && (e.key === " " || e.key === "Enter")) {
+      e.preventDefault();
+      node.onclick(e);
+    }
+  };
+  node.classList.toggle(
+    "selected-icon",
+    ids.some((id) => selectedIds.has(id)),
+  );
+}
+function updateSelection() {
+  if ($("selectionStatus"))
+    $("selectionStatus").textContent = selectedIds.size
+      ? selectedIds.size + "個選択中"
+      : "";
+  if ($("clearSelection")) $("clearSelection").disabled = !selectedIds.size;
+  document.querySelectorAll(".selectable-icon").forEach((node) => {
+    const ids = JSON.parse(node.dataset.selectIds),
+      selected = ids.some((id) => selectedIds.has(id));
+    node.classList.toggle("selected-icon", selected);
+    node.setAttribute("aria-selected", String(selected));
+  });
+}
+if ($("clearSelection"))
+  $("clearSelection").onclick = () => {
+    selectedIds.clear();
+    selectionAnchor = undefined;
+    updateSelection();
+  };
+function renameCategory(old, name) {
+  name = name.trim();
+  if (!name || name === old) return;
+  const next = structuredClone(layout);
+  next.categories = categoryNames().map((n) => (n === old ? name : n));
+  for (const s of next.sections)
+    if ((s.category || "未分類") === old) s.category = name;
+  commit(next);
+}
+function categoryNames() {
+  return [
+    ...new Set([
+      ...(layout.categories ?? []),
+      ...layout.sections.filter(s => s.id !== "unclassified").map((s) => s.category || "未分類"),
+    ]),
+  ];
+}
+function jumpToSection(id) {
+  if (!id) return;
+  if ($("search").value) {
+    $("search").value = "";
+    render();
+  }
+  const pane = $("sections"),
+    target = [...pane.querySelectorAll("[data-section]")].find(
+      (n) => n.dataset.section === id,
+    );
+  if (!target) return;
+  pane.scrollTop +=
+    target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+  document
+    .querySelectorAll(".outline-section")
+    .forEach((n) =>
+      n.classList.toggle("active-outline", n.dataset.section === id),
+    );
+}
+function bindOutlineNavigation(input, jump) {
+  input.readOnly = true;
+  input.title = "クリックで移動・ダブルクリックで名前を編集";
+  input.onclick = () => {
+    if (input.readOnly) jump();
+  };
+  const edit = () => {
+    input.readOnly = false;
+    input.focus();
+    input.select();
+  };
+  input.ondblclick = (e) => {
+    e.stopPropagation();
+    edit();
+  };
+  input.onblur = () => {
+    input.readOnly = true;
+  };
+  input.onkeydown = (e) => {
+    if (e.key === "F2") {
+      e.preventDefault();
+      edit();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      input.readOnly ? jump() : input.blur();
+    } else if (e.key === "Escape") {
+      input.value = input.defaultValue;
+      input.readOnly = true;
+      input.blur();
+    }
+  };
+  input.defaultValue = input.value;
+}
+function sectionsInOutlineOrder() {
+  return categoryNames().flatMap((category) =>
+    layout.sections.filter((s) => s.id !== "unclassified" && (s.category || "未分類") === category),
+  );
+}
+function renderOutline() {
+  const outline = $("organizerOutline");
+  if (!outline) return;
+  outline.replaceChildren();
+  for (const category of categoryNames()) {
+    const group = el("div", null, "outline-group"),
+      head = el("div", null, "outline-category"),
+      name = el("input");
+    name.value = category;
+    name.setAttribute("aria-label", "大セクション名");
+    name.onchange = () => renameCategory(category, name.value);
+    const jumpCategory = () =>
+      jumpToSection(
+        layout.sections.find((s) => (s.category || "未分類") === category)?.id,
+      );
+    bindOutlineNavigation(name, jumpCategory);
+    head.onclick = (e) => {
+      if (e.target === head) jumpCategory();
+    };
+    const grip = el("span", "⠿", "category-grip");
+    grip.title = "大セクションを並べ替え";
+    grip.setAttribute("aria-label", "大セクションを並べ替え");
+    draggable(grip, { kind: "category", id: category });
+    const remove = button("×", event => {
+      event.stopPropagation();
+      const count = layout.sections.filter(section =>
+        section.id !== "unclassified" && (section.category || "未分類") === category).length;
+      const message = count
+        ? "「" + category + "」と中の小セクションを削除しますか？ アイコンは同型ごと無分類へ移します。"
+        : "「" + category + "」を削除しますか？";
+      if (confirm(message)) commit(M.removeCategory(layout, category));
+    });
+    remove.className = "category-remove";
+    remove.title = "大セクションを削除";
+    remove.setAttribute("aria-label", category + "を削除");
+    head.append(grip, name, remove);
+    group.dataset.category = category;
+    const afterAt = (e) =>
+      e.clientY >
+      group.getBoundingClientRect().top +
+        group.getBoundingClientRect().height / 2;
+    group.addEventListener(
+      "dragover",
+      (e) => {
+        if (drag?.kind === "section" && !e.target.closest(".outline-section")) {
+          e.preventDefault();
+          e.stopPropagation();
+          group.classList.add("drop-section");
+          return;
+        }
+        if (drag?.kind !== "category") return;
+        e.preventDefault();
+        e.stopPropagation();
+        group.classList.toggle("drop-category-after", afterAt(e));
+        group.classList.toggle("drop-category-before", !afterAt(e));
+      },
+      true,
+    );
+    group.addEventListener(
+      "drop",
+      (e) => {
+        if (drag?.kind === "section" && !e.target.closest(".outline-section")) {
+          e.preventDefault();
+          e.stopPropagation();
+          commit(M.moveSectionToCategory(layout, drag.section, category));
+          drag = undefined;
+          return;
+        }
+        if (drag?.kind !== "category") return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (drag.id !== category) {
+          const order = categoryNames().filter((n) => n !== drag.id);
+          order.splice(
+            order.indexOf(category) + (afterAt(e) ? 1 : 0),
+            0,
+            drag.id,
+          );
+          commit({ ...layout, categories: order });
+        }
+        drag = undefined;
+      },
+      true,
+    );
+    group.ondragleave = (e) => {
+      if (!group.contains(e.relatedTarget))
+        group.classList.remove(
+          "drop-category-before",
+          "drop-category-after",
+          "drop-section",
+        );
+    };
+    group.append(head);
+    for (const section of layout.sections.filter(
+      (s) => s.id !== "unclassified" && (s.category || "未分類") === category,
+    )) {
+      const row = el("div", null, "outline-section"),
+        jump = button("↳", () => jumpToSection(section.id)),
+        input = el("input");
+      input.value = section.name;
+      input.setAttribute("aria-label", "目次の小セクション名");
+      row.dataset.section = section.id;
+      bindOutlineNavigation(input, () => jumpToSection(section.id));
+      row.onclick = (e) => {
+        if (e.target === row) jumpToSection(section.id);
+      };
+      input.onchange = () => {
+        if (!input.value.trim()) return;
+        const next = structuredClone(layout);
+        next.sections.find((s) => s.id === section.id).name =
+          input.value.trim();
+        commit(next);
+      };
+      row.append(jump, input);
+      draggable(row, { kind: "section", section: section.id });
+      draggable(jump, { kind: "section", section: section.id });
+      droppable(row, { section: section.id });
+      group.append(row);
+    }
+    outline.append(group);
+  }
+}
+if ($("addCategory"))
+  $("addCategory").onclick = () => {
+    let name = "新しい大セクション",
+      n = 2;
+    while (categoryNames().includes(name)) name = "新しい大セクション " + n++;
+    commit({ ...layout, categories: [...categoryNames(), name] });
+    const input = [
+      ...document.querySelectorAll(
+        '#organizerOutline input[aria-label="大セクション名"]',
+      ),
+    ].at(-1);
+    if (input) input.readOnly = false;
+    input?.focus();
+    input?.select();
+  };
+let dragScrollFrame, dragPoint;
+function scrollDrag() {
+  if (!drag || !dragPoint) {
+    dragScrollFrame = undefined;
+    return;
+  }
+  for (const pane of [
+    $("sections"),
+    $("matrixViewport"),
+    $("organizerOutline"),
+    $("unclassifiedPanel"),
+  ].filter(Boolean)) {
+    const r = pane.getBoundingClientRect(),
+      [x, y] = dragPoint;
+    if (x < r.left || x > r.right || y < r.top - 48 || y > r.bottom + 48)
+      continue;
+    const edge = 48,
+      dy =
+        y < r.top + edge
+          ? -Math.ceil((r.top + edge - y) / 4)
+          : y > r.bottom - edge
+            ? Math.ceil((y - r.bottom + edge) / 4)
+            : 0;
+    if (drag.kind !== "matrix-column") pane.scrollTop += dy;
+    if (pane.id === "matrixViewport")
+      pane.scrollLeft += x < r.left + 36 ? -12 : x > r.right - 36 ? 12 : 0;
+  }
+  dragScrollFrame = requestAnimationFrame(scrollDrag);
+}
+document.addEventListener(
+  "dragover",
+  (e) => {
+    if (!drag) return;
+    dragPoint = [e.clientX, e.clientY];
+    if (!dragScrollFrame) dragScrollFrame = requestAnimationFrame(scrollDrag);
+  },
+  true,
+);
+for (const event of ["drop", "dragend"])
+  document.addEventListener(
+    event,
+    () => {
+      dragPoint = undefined;
+      if (dragScrollFrame) cancelAnimationFrame(dragScrollFrame);
+      dragScrollFrame = undefined;
+    },
+    true,
+  );
+
+function closeModifierPicker() {
+  if (!modifierPicker) return;
+  modifierPicker.cleanup();
+  modifierPicker.node.remove();
+  modifierPicker = undefined;
+}
+function openModifierPicker(row, anchor) {
+  closeModifierPicker();
+  const panel = el("section", null, "modifier-icon-picker"),
+    search = el("input"),
+    list = el("div", null, "modifier-icon-list");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "差分マークを選択");
+  search.type = "search";
+  search.placeholder = "検索…";
+  search.setAttribute("aria-label", "マークを検索");
+  function choose(id) {
+    const view = M.matrix(layout),
+      next = structuredClone(layout);
+    next.matrix = {
+      ...next.matrix,
+      ...(row.singleton
+        ? {
+            singletonStyle: {
+              ...next.matrix?.singletonStyle,
+              icon: id,
+              symbol: "",
+            },
+          }
+        : {
+            rows: view.allRows.map((r) =>
+              r.id === row.id ? { ...r, icon: id, symbol: "" } : r,
+            ),
+          }),
+    };
+    closeModifierPicker();
+    commit(next);
+  }
+  panel.append(
+    search,
+    button("なし", () => choose(undefined)),
+    list,
+  );
+  let matches = [],
+    cursor = 0;
+  function append() {
+    for (const icon of matches.slice(cursor, cursor + 70)) {
+      const choice = button("", () => choose(icon.id));
+      choice.title = icon.name;
+      choice.setAttribute("aria-label", icon.name);
+      choice.setAttribute("aria-pressed", String(row.icon === icon.id));
+      choice.append(svg(icon.id));
+      list.append(choice);
+    }
+    cursor += 70;
+  }
+  function draw() {
+    const words = search.value
+      .toLowerCase()
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    matches = icons.filter((i) => words.every((w) => i.search.includes(w)));
+    cursor = 0;
+    list.replaceChildren();
+    list.scrollTop = 0;
+    append();
+  }
+  search.oninput = draw;
+  list.onscroll = () => {
+    if (
+      list.scrollTop + list.clientHeight >= list.scrollHeight - 30 &&
+      cursor < matches.length
+    )
+      append();
+  };
+  document.body.append(panel);
+  const r = anchor.getBoundingClientRect();
+  panel.style.left =
+    Math.max(8, Math.min(r.right + 5, window.innerWidth - 308)) + "px";
+  panel.style.top =
+    Math.max(8, Math.min(r.top, window.innerHeight - 368)) + "px";
+  const outside = (e) => {
+      if (!panel.contains(e.target) && e.target !== anchor)
+        closeModifierPicker();
+    },
+    escape = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModifierPicker();
+      }
+    };
+  document.addEventListener("pointerdown", outside, true);
+  document.addEventListener("keydown", escape, true);
+  modifierPicker = {
+    node: panel,
+    cleanup: () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", escape, true);
+    },
+  };
+  draw();
+  search.focus();
+}
+
+let matrixPreview;
+function hideMatrixPreview() {
+  matrixPreview?.remove();
+  matrixPreview = undefined;
+}
+function bindMatrixPreview(node, id) {
+  node.onmouseenter = () => {
+    hideMatrixPreview();
+    const box = el("div", null, "matrix-icon-preview");
+    box.setAttribute("role", "tooltip");
+    box.append(svg(id), el("span", byId.get(id).name));
+    document.body.append(box);
+    const r = node.getBoundingClientRect(), b = box.getBoundingClientRect();
+    box.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2)) + "px";
+    box.style.top = Math.max(8, r.top - b.height - 8) + "px";
+    matrixPreview = box;
+  };
+  node.onmouseleave = hideMatrixPreview;
+
+}
+function revealIcon(id) {
+  if ($("showSections")) switchScreen("sections");
+  hideMatrixPreview();
+  const section = layout.sections.find(s => s.families.some(f => f.ids.includes(id)));
+  if (!section) return;
+  const family = section.families.find(f => f.ids.includes(id));
+  expanded.add(family.ids[0]);
+  $("search").value = "";
+  render();
+  const pane = $("sections"), target = [...pane.querySelectorAll("[data-member-icon]")].find(n => n.dataset.memberIcon === id)
+    ?? [...pane.querySelectorAll(".family-card")].find(n => n.dataset.icon === id);
+  if (!target) return;
+  pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top - 24;
+  target.classList.add("revealed-icon");
+}
+
+function renderMatrixCells() {
+  if (!matrixView || ($("showMatrix") && activeScreen !== "matrix")) return;
+  hideMatrixPreview();
+  const viewport = $("matrixViewport"), canvas = $("matrixCanvas");
+  const columns = matrixView.rows;
+  const left = Math.min(viewport.scrollLeft, Math.max(0, 180 + columns.length * 72 - (viewport.clientWidth || 900)));
+  const top = Math.min(viewport.scrollTop, Math.max(0, matrixView.totalHeight - (viewport.clientHeight || 600)));
+  const firstColumn = Math.max(0, Math.floor((left - 180) / 72) - 1);
+  const lastColumn = Math.min(columns.length, Math.ceil((left + (viewport.clientWidth || 900)) / 72) + 1);
+  const fixedCount = Math.max(1, columns.findIndex(c => c.singleton) + 1);
+  const visibleColumns = columns.filter((column, index) =>
+    index < fixedCount || (index >= firstColumn && index < lastColumn));
+  const columnLeft = column => {
+    const index = columns.indexOf(column);
+    return 180 + index * 72 + (index < fixedCount ? left : 0);
+  };
+  const entries = matrixView.entries.filter(entry =>
+    entry.top + entry.height >= top && entry.top <= top + (viewport.clientHeight || 600) + 80);
+  canvas.replaceChildren();
+  canvas.style.width = 180 + columns.length * 72 + "px";
+  canvas.style.height = matrixView.totalHeight + "px";
+  const table = el("div", null, "transposed-matrix");
+  const header = el("div"), corner = el("div");
+  header.className="virtual-header";
+  header.style.top = top + "px";
+  corner.className = "virtual-corner";
+  corner.style.left = left + "px";
+  header.append(corner);
+  for (const column of visibleColumns) {
+    const th = el("div"), input = el("input");
+    th.className = "virtual-column";
+    th.style.left = columnLeft(column) + "px";
+    if (columns.indexOf(column) < fixedCount) th.classList.add("fixed-column");
+    th.dataset.column = column.id;
+    th.draggable = true;
+    th.ondragstart = event => {
+      if (event.target.closest("input,button")) { event.preventDefault(); return; }
+      drag = {kind:"matrix-column", id:column.id};
+      event.dataTransfer.setData("text/plain", column.id);
+      event.stopPropagation();
+    };
+    th.ondragover = event => {
+      if (drag?.kind !== "matrix-column") return;
+      event.preventDefault();
+      th.classList.add("drop-before");
+    };
+    th.ondragleave = () => th.classList.remove("drop-before");
+    th.ondragend = () => { drag=undefined; th.classList.remove("drop-before"); };
+    th.ondrop = event => {
+      if (drag?.kind !== "matrix-column") return;
+      event.preventDefault(); event.stopPropagation();
+      if (drag.id === column.id) { drag=undefined; return; }
+      const order = columns.map(c=>c.id).filter(id=>id!==drag.id);
+      const rect = th.getBoundingClientRect();
+      order.splice(order.indexOf(column.id)+(event.clientX>rect.left+rect.width/2?1:0),0,drag.id);
+      const next=structuredClone(layout);
+      next.matrix={...next.matrix,columnOrder:order};
+      drag=undefined;
+      commit(next);
+    };
+    input.value = column.label || (column.singleton ? "その他" : column.id === "base" ? "基本形" : column.id.startsWith("custom-") ? "" : column.id);
+    input.dataset.modifier = column.id;
+    input.onchange = () => {
+      const next = structuredClone(layout);
+      next.matrix = {...next.matrix, labelsEditable:true, rows:matrixView.allRows.map(r => r.id===column.id?{...r,label:input.value}:r)};
+      commit(next);
+    };
+    const mark=button(column.symbol || "·",()=>openModifierPicker(column,mark));
+    mark.className="matrix-symbol";
+    if(column.icon) mark.replaceChildren(svg(column.icon));
+    const grip=el("span","⠿","column-grip");
+    grip.title="ドラッグして列を並び替え";
+    th.append(grip,mark,input);
+    if (!column.singleton && column.id !== "base") {
+      const remove = button("×", () => {
+        const next = structuredClone(layout);
+        next.matrix = {...next.matrix, hiddenColumns:[...new Set([...(next.matrix?.hiddenColumns??[]),column.id])]};
+        commit(next);
+      });
+      remove.title = "列を削除（アイコンはその他へ移動）";
+      th.append(remove);
+    }
+    header.append(th);
+  }
+  table.append(header);
+  for (const entry of entries) {
+    const {base, cells} = entry;
+    const tr=el("div"), th=el("div");
+    tr.className = "virtual-row";
+    tr.style.top = entry.top + "px";
+    tr.style.height = entry.height + "px";
+    th.className = "virtual-family";
+    th.style.left = left + "px";
+    th.append(svg(base.id),el("span",byId.get(base.id).name));
+    tr.append(th);
+    for (const column of visibleColumns) {
+      const td=el("div"), content=el("div",null,"transposed-icons");
+      td.className = "virtual-cell";
+      td.style.left = columnLeft(column) + "px";
+      if (columns.indexOf(column) < fixedCount) td.classList.add("fixed-column");
+      for(const id of cells.get(column.id) ?? []) {
+        const icon=el("div",null,"matrix-icon");
+        icon.append(svg(id)); icon.setAttribute("aria-label",byId.get(id).name);
+        bindMatrixPreview(icon,id); bindIconSelection(icon,[id]);
+        const select=icon.onclick;
+        icon.onclick=e=>{select(e);if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey)revealIcon(id);};
+        draggable(icon,{kind:"member",section:base.section,id});
+        content.append(icon);
+      }
+      td.append(content);
+      td.ondragover=e=>{if(drag?.section){e.preventDefault();}};
+      td.ondrop=e=>{
+        if(!drag?.section)return;e.preventDefault();
+        let next=layout;
+        for(const id of drag.selected??[drag.id]) next=M.placeInMatrix(next,{...drag,id},base.id,column.singleton?"other":column.id);
+        commit(next);drag=undefined;
+      };
+      tr.append(td);
+    }
+    table.append(tr);
+  }
+  canvas.append(table);
+}

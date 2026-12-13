@@ -1,0 +1,28 @@
+:root {color-scheme:light dark;}
+* {box-sizing:border-box;}
+body {margin:0; height:100vh; display:flex; flex-direction:column; color:var(--vscode-foreground,#ccc);background:var(--vscode-editor-background,#222);font-family:var(--vscode-font-family,system-ui);font-size:var(--vscode-font-size,13px);}
+header {display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--vscode-panel-border,#555);flex-shrink:0;}
+input,button {font:inherit;color:inherit;}
+input {background:var(--vscode-input-background,#333);border:1px solid var(--vscode-input-border,#777);padding:7px;}
+button {background:transparent;border:1px solid transparent;border-radius:4px;padding:6px;cursor:pointer;}
+button:hover {background:var(--vscode-toolbar-hoverBackground,#5555);}
+button:focus-visible,input:focus-visible {outline:2px solid var(--vscode-focusBorder,#58f);}
+header input {flex:1;min-width:0;}
+.workspace {display:grid;grid-template-columns:190px minmax(0,1fr);min-height:0;flex:1;}
+nav,main {overflow:auto;min-height:0;padding:12px;}
+nav {border-right:1px solid var(--vscode-panel-border,#555);}
+nav details {margin:0 0 8px;}
+nav summary {cursor:pointer;padding:5px;}
+nav button {display:block;text-align:left;width:100%;padding:5px 5px 5px 20px;}
+main section {margin:0 0 24px;}
+h2 {font-size:14px;}
+.icons {display:grid;grid-template-columns:repeat(auto-fill,44px);gap:6px;align-items:start;}
+.tile {position:relative;}
+.icon {width:44px;height:44px;display:grid;place-items:center;}
+.icon[aria-pressed="true"] {border-color:var(--vscode-focusBorder,#58f);}
+svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+.count {position:absolute;right:0;bottom:0;font-size:9px;pointer-events:none;}
+#variants {position:fixed;right:16px;bottom:16px;width:min(420px,90vw);max-height:65vh;overflow:auto;padding:12px;background:var(--vscode-editorWidget-background,#333);border:1px solid var(--vscode-widget-border,#777);box-shadow:0 4px 20px #0005;border-radius:8px;}
+#variants[hidden] {display:none;}
+.variant-heading {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;}
+#status {align-self:center;}
