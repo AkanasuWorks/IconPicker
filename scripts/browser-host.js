@@ -1,0 +1,30 @@
+window.IconPickerHost = {
+  async postMessage(message) {
+    try {
+      if (message.type === "ready") {
+        const response = await fetch("/layout");
+        if (!response.ok) throw new Error(await response.text());
+        window.dispatchEvent(new MessageEvent("message",{data:{type:"load",layout:await response.json()}}));
+      } else if (message.type === "save") {
+        const response = await fetch("/layout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(message.layout)});
+        if (!response.ok) throw new Error(await response.text());
+        window.dispatchEvent(new MessageEvent("message",{data:{type:"saved",revision:message.revision}}));
+      } else if (message.type === "export") {
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(new Blob([JSON.stringify(message.layout,null,2)],{type:"application/json"}));
+        link.href = url; link.download = "icon-classification.json"; link.click();
+        URL.revokeObjectURL(url);
+        window.dispatchEvent(new MessageEvent("message",{data:{type:"exported"}}));
+      } else if (message.type === "organize") {
+        location.href="/organizer";
+      } else if (message.type === "selected") {
+        document.getElementById("status").textContent=message.id;
+      } else if (message.type === "cancel") {
+        location.href="/organizer";
+      }
+    } catch (error) {
+      window.dispatchEvent(new MessageEvent("message",{data:{type:"error",message:String(error)}}));
+      document.getElementById("status").textContent=String(error);
+    }
+  }
+};

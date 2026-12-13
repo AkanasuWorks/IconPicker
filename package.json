@@ -13,7 +13,8 @@
   ],
   "scripts": {
     "build": "node scripts/build-icons.cjs && node scripts/build-templates.cjs",
-    "test": "node --test test/*.test.cjs"
+    "test": "node --test test/*.test.cjs",
+    "start": "node scripts/serve.cjs"
   },
   "devDependencies": {
     "@tabler/icons": "3.55.0",
