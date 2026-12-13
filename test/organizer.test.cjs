@@ -906,3 +906,10 @@ test("matching modifier marks merge names and every assignment without losing ic
  assert.deepEqual(next.sections,layout.sections);
  assert.equal(layout.matrix.rowByIcon.b,'second');
 });
+test("merging into a displayed modifier moves held icons into its actual column",()=>{
+ const data={sections:[{families:[{ids:['base','a','b']}]}],matrix:{rows:[{id:'plus',icon:'plus-mark'},{id:'custom-test',icon:'old',inlineOnly:true}],visibleModifiers:['plus'],rowByIcon:{a:'plus',b:'custom-test'},heldInOther:['b']}};
+ const next=M.assignModifierIcon(data,'custom-test','plus-mark');
+ assert.equal(next.matrix.rowByIcon.b,'plus');
+ assert.equal(next.matrix.heldInOther.includes('b'),false);
+ assert.ok(M.matrix(next).rows.some(row=>row.id==='plus'));
+});

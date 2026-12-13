@@ -96,7 +96,7 @@
       }
       const current=V.modifier(layout,id)??"";
       field(panel,"差分",select([["","未設定"],...rows.map(row=>[row.id,row.label||row.id])],current,value=>{
-        const next=V.bindModifier(getLayout(),id,value);
+        const next=V.bindModifier(getLayout(),id,value,!M.matrix(getLayout()).rows.some(row=>row.id===value&&!row.singleton));
         const chosen=rows.find(row=>row.id===value);
         if(chosen && !(next.matrix.rows??[]).some(row=>row.id===value))next.matrix.rows=[...M.matrix(next).allRows.filter(row=>row.id!==value),chosen];
         commit(next);iconEditor(id,back);
@@ -104,6 +104,13 @@
       if (current) {
         const row=rows.find(row=>row.id===current);
         if(row) {
+          const label=el("input");label.value=row.label??"";
+          label.onchange=()=>{
+            const next=structuredClone(getLayout());
+            next.matrix={...next.matrix,labelsEditable:true,rows:M.matrix(next).allRows.map(item=>item.id===current?{...item,label:label.value}:item)};
+            commit(next);iconEditor(id,back);
+          };
+          field(panel,"差分名",label);
           const mark=button("差分のマークを選択",()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back)));
           if(row.icon)mark.prepend(iconButton(row.icon,()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back))).firstChild);
           panel.append(mark);
@@ -124,7 +131,7 @@
         const existing=draftIcon && view.allRows.find(row=>row.id!=="base"&&row.icon===draftIcon);
         const modifierId=existing?.id??"custom-"+crypto.randomUUID();
         next.matrix={...next.matrix,rows:existing?view.allRows.map(row=>row.id===modifierId?{...row,label:row.label||name.value.trim()}:row):[...view.allRows,{id:modifierId,label:name.value.trim(),icon:draftIcon,symbol:draftIcon?"":"·",inlineOnly:true}]};
-        commit(V.bindModifier(next,id,modifierId));iconEditor(id,back);
+        commit(V.bindModifier(next,id,modifierId,!existing || !view.rows.some(row=>row.id===modifierId&&!row.singleton)));iconEditor(id,back);
       });
       create.disabled=true;name.oninput=()=>{create.disabled=!draftIcon&&!name.value.trim();};createRow.append(mark,name,create);panel.append(createRow);
       const assigned=Object.values(layout.matrix?.rowByIcon??{}).filter(value=>value===current).length;

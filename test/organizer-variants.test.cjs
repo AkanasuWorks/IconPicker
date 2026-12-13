@@ -57,5 +57,8 @@ test("other differences can be created from an icon without a name",()=>{
  const row=t.sent.at(-1).layout.matrix.rows.find(row=>row.id.startsWith('custom-'));
  assert.ok(row.icon);assert.equal(row.label,'');assert.equal(row.inlineOnly,true);
  assert.ok(chosen);
+ const label=t.d.querySelector('[aria-label="差分名"]');
+ assert.ok(label);label.value='名前を変更';label.dispatchEvent(new t.w.Event('change'));
+ assert.equal(t.sent.at(-1).layout.matrix.rows.find(item=>item.id===row.id).label,'名前を変更');
  t.dom.window.close();
 });

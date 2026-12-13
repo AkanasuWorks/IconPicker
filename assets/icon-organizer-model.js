@@ -312,9 +312,10 @@
     next.matrix={...next.matrix, rows:view.allRows.filter(row=>row.id!==removed).map(row=>
       row.id===(target?.id??rowId)?{...row,icon,symbol:"",label:row.label||source.label}:row)};
     if(target) {
-      const assignments={...next.matrix.rowByIcon};
+      const assignments={...next.matrix.rowByIcon},moving=new Set();
       for(const section of next.sections)for(const family of section.families)for(const id of family.ids)
-        if((assignments[id]??view.rowFor(id,family.ids[0]))===rowId)assignments[id]=target.id;
+        if((assignments[id]??view.rowFor(id,family.ids[0]))===rowId){assignments[id]=target.id;moving.add(id);}
+      if(view.rows.some(row=>row.id===target.id&&!row.singleton))next.matrix.heldInOther=(next.matrix.heldInOther??[]).filter(id=>!moving.has(id));
       next.matrix.rowByIcon=assignments;
       for(const key of ["rowOrder","columnOrder","hiddenColumns","smallRowMembers","visibleModifiers"])
         if(next.matrix[key])next.matrix[key]=next.matrix[key].filter(id=>id!==removed);

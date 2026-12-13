@@ -79,3 +79,11 @@ svg {width:18px;height:18px;}
 .character-keys {gap:2px;}
 .character-keys .icon {width:26px;height:26px;padding:2px;}
 @media (max-width:380px) {.workspace {grid-template-columns:92px minmax(0,1fr);}header #organize {font-size:0;}header #organize::after {content:"整理";font-size:11px;}}
+
+#variants {background:transparent;border:0;box-shadow:none;pointer-events:none;}
+#variants .variant-heading[hidden] {display:none;}
+#variants .variant-heading {justify-content:center;}
+#variants .appearance-tabs {pointer-events:auto;background:var(--vscode-editorWidget-background,#333);border-radius:5px;padding:2px;}
+.radial-stage {pointer-events:none;}
+.radial-item {pointer-events:auto;}
+#variants.character-open .character-panel {pointer-events:auto;background:var(--vscode-editorWidget-background,#333);border:1px solid var(--vscode-widget-border,#777);border-radius:6px;padding:8px;}

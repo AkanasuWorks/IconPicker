@@ -85,7 +85,7 @@ function renderVariants() {
   const appearance=looks.find(a=>a.id===activeAppearance) ?? looks[0];
   const heading=element("div");
   heading.className="variant-heading";
-  heading.append(element("strong",family.label || library.get(V.representative(layout,family)).name));
+
   const tabs=element("div");
   tabs.className="appearance-tabs";
   for(const look of looks) {
@@ -95,6 +95,7 @@ function renderVariants() {
     tabs.append(tab);
   }
   if(looks.length>1) heading.append(tabs);
+  else heading.hidden=true;
   const details=layout.iconDetails ?? {};
   const characters=appearance.ids.map(id=>({id,...V.symbol(id,details[id])})).filter(item=>item.kind);
   const ordinary=appearance.ids.filter(id=>!characters.some(item=>item.id===id));
@@ -157,6 +158,7 @@ function renderVariants() {
     stage.append(line);
   }
   panel.replaceChildren(heading,stage);
+  panel.classList.toggle("character-open",!!activeCharacterKind);
   if(activeCharacterKind) {
     const keyboard=element("div");keyboard.className="character-panel";
     const controls=element("div");controls.className="character-controls";
@@ -194,7 +196,7 @@ function renderVariants() {
     stage.style.height=Math.max(size,180)+"px";
   }
   panel.hidden=false;
-  const width=parseFloat(stage.style.width)+16,height=parseFloat(stage.style.height)+52;
+  const width=parseFloat(stage.style.width)+16,height=parseFloat(stage.style.height)+(looks.length>1?52:16);
   panel.style.width=width+"px";
   panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
   panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";

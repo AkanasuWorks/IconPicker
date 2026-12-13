@@ -113,11 +113,11 @@
     const row = layout.matrix?.rowByIcon?.[id];
     return row && row !== "other" && !row.startsWith("single-") ? row : undefined;
   }
-  function bindModifier(layout, id, modifierId) {
+  function bindModifier(layout, id, modifierId, keepInOther=true) {
     const next = clone(layout);
     next.matrix ??= {};
     next.matrix.rowByIcon = {...next.matrix.rowByIcon, [id]:modifierId || "other"};
-    next.matrix.heldInOther = [...new Set([...(next.matrix.heldInOther ?? []), id])];
+    next.matrix.heldInOther = keepInOther ? [...new Set([...(next.matrix.heldInOther ?? []), id])] : (next.matrix.heldInOther ?? []).filter(value=>value!==id);
     return next;
   }
   function promoteModifier(layout, modifierId) {
