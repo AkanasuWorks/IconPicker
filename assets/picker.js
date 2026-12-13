@@ -108,7 +108,7 @@ function renderVariants() {
   const points=V.radialPositions(items);
   // Reserve the same radius across style changes so the menu stays in place.
   const radius=menuRadius;
-  const scale=0.72;
+  const scale=0.64;
   const size=(radius*2+8)*scale;
   const stage=element("div");
   stage.className="radial-stage";
@@ -143,7 +143,7 @@ function renderVariants() {
       button.style.left="0";button.style.top="0";
       button.style.clipPath="polygon("+polygon.join(",")+")";
       const icon=button.querySelector("svg");
-      icon.style.position="absolute";icon.style.left=size/2+point.x*scale-10+"px";icon.style.top=size/2+point.y*scale-10+"px";
+      icon.style.position="absolute";icon.style.left=size/2+point.x*scale-9+"px";icon.style.top=size/2+point.y*scale-9+"px";
     }
     stage.append(button);
   }
@@ -190,10 +190,12 @@ function renderVariants() {
       keyboard.append(keys);
     }
     stage.replaceChildren(keyboard);
+    stage.style.width=Math.max(size,280)+"px";
+    stage.style.height=Math.max(size,180)+"px";
   }
   panel.hidden=false;
-  panel.style.width=size+16+"px";
-  const width=size+16,height=size+52;
+  const width=parseFloat(stage.style.width)+16,height=parseFloat(stage.style.height)+52;
+  panel.style.width=width+"px";
   panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
   panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
 }

@@ -51,3 +51,31 @@ svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;strok
 
 .icon-name-tooltip {position:fixed;z-index:100;pointer-events:none;padding:5px 8px;border:1px solid var(--vscode-widget-border,#777);border-radius:4px;background:var(--vscode-editorHoverWidget-background,#252525);color:var(--vscode-editorHoverWidget-foreground,#eee);font-size:12px;box-shadow:0 2px 8px #0005;max-width:calc(100vw - 12px);overflow-wrap:anywhere;}
 .icon-name-tooltip[hidden] {display:none;}
+
+/* The picker fills its host's compact popup, not the whole application. */
+body {font-size:12px;overflow:hidden;}
+header {gap:4px;padding:6px;align-items:center;min-height:36px;}
+header input {padding:4px 6px;height:26px;}
+header button {padding:4px;font-size:11px;white-space:nowrap;}
+#status:empty {display:none;}
+#status {max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;}
+.workspace {grid-template-columns:112px minmax(0,1fr);}
+nav,main {padding:6px;}
+nav details {margin-bottom:4px;}
+nav summary {padding:4px 2px;}
+nav button {padding:3px 2px 3px 14px;font-size:11px;}
+main section {margin-bottom:14px;}
+h2 {font-size:12px;margin:6px 0;}
+.icons {grid-template-columns:repeat(auto-fill,30px);gap:3px;}
+.icon {width:30px;height:30px;padding:4px;}
+svg {width:18px;height:18px;}
+.count {font-size:8px;right:0;bottom:-1px;}
+.radial-item {padding:0;}
+.radial-item svg {width:18px;height:18px;}
+.radial-center {width:34.56px;height:34.56px;padding:0;}
+.character-controls {gap:2px;font-size:10px;}
+.character-controls button {padding:3px;}
+.character-panel {gap:6px;}
+.character-keys {gap:2px;}
+.character-keys .icon {width:26px;height:26px;padding:2px;}
+@media (max-width:380px) {.workspace {grid-template-columns:92px minmax(0,1fr);}header #organize {font-size:0;}header #organize::after {content:"整理";font-size:11px;}}

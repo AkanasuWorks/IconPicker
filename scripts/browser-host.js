@@ -16,13 +16,16 @@ window.IconPickerHost = {
         URL.revokeObjectURL(url);
         window.dispatchEvent(new MessageEvent("message",{data:{type:"exported"}}));
       } else if (message.type === "organize") {
-        location.href="/organizer";
+        if(window.parent!==window && new URLSearchParams(location.search).has("embedded"))window.open("/organizer","_blank","noopener");
+        else location.href="/organizer";
       } else if (message.type === "selected") {
         const recent=JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]");
         localStorage.setItem("iconPickerHistory",JSON.stringify([message.id,...recent.filter(id=>id!==message.id)].slice(0,14)));
-        document.getElementById("status").textContent=message.id;
+        if(window.parent!==window && new URLSearchParams(location.search).has("embedded"))window.parent.postMessage({type:"icon-picker-selected",id:message.id},location.origin);
+        else document.getElementById("status").textContent=message.id;
       } else if (message.type === "cancel") {
-        location.href="/organizer";
+        if(window.parent!==window && new URLSearchParams(location.search).has("embedded"))window.parent.postMessage({type:"icon-picker-cancel"},location.origin);
+        else location.href="/organizer";
       }
     } catch (error) {
       window.dispatchEvent(new MessageEvent("message",{data:{type:"error",message:String(error)}}));

@@ -13,6 +13,10 @@ let saves = Promise.resolve();
 const server = http.createServer(async (request,response) => {
   try {
     const address = new URL(request.url,"http://localhost");
+    const previewAssets={"/preview":["preview.html","text/html; charset=utf-8"],"/preview.js":["preview.js","application/javascript"],"/preview.css":["preview.css","text/css"]};
+    if(previewAssets[address.pathname]) {
+      const [file,type]=previewAssets[address.pathname];response.setHeader("Content-Type",type);response.end(fs.readFileSync(path.join(__dirname,file)));return;
+    }
     if (address.pathname === "/layout" && request.method === "GET") {
       await saves;
       response.setHeader("Content-Type","application/json");
@@ -67,5 +71,5 @@ const server = http.createServer(async (request,response) => {
 });
 server.listen(Number(process.env.PORT ?? 4173),"127.0.0.1",() => {
   console.log("Organizer: http://127.0.0.1:"+server.address().port+"/organizer");
-  console.log("Picker: http://127.0.0.1:"+server.address().port+"/picker");
+  console.log("Picker preview: http://127.0.0.1:"+server.address().port+"/preview");
 });
