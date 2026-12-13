@@ -60,5 +60,11 @@ test("other differences can be created from an icon without a name",()=>{
  const label=t.d.querySelector('[aria-label="差分名"]');
  assert.ok(label);label.value='名前を変更';label.dispatchEvent(new t.w.Event('change'));
  assert.equal(t.sent.at(-1).layout.matrix.rows.find(item=>item.id===row.id).label,'名前を変更');
+ const remove=[...t.d.querySelectorAll('.organizer-editor button')].find(button=>button.textContent==='差分を削除');
+ const before=t.sent.length;t.w.confirm=()=>false;remove.click();assert.equal(t.sent.length,before);
+ t.w.confirm=()=>true;remove.click();
+ assert.equal(t.sent.at(-1).layout.matrix.rows.some(item=>item.id===row.id),false);
+ t.d.getElementById('undo').click();
+ assert.equal(t.sent.at(-1).layout.matrix.rows.find(item=>item.id===row.id).label,'名前を変更');
  t.dom.window.close();
 });

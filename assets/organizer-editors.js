@@ -114,6 +114,11 @@
           const mark=button("差分のマークを選択",()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back)));
           if(row.icon)mark.prepend(iconButton(row.icon,()=>chooseModifierIcon(row,mark,()=>iconEditor(id,back))).firstChild);
           panel.append(mark);
+          const remove=button("差分を削除",()=>{
+            if(!confirm("この差分を削除しますか？ 紐づいているすべてのアイコンは未設定の「その他」に戻ります。"))return;
+            commit(M.deleteModifier(getLayout(),current));iconEditor(id,back);
+          });
+          remove.className="delete-modifier";panel.append(remove);
         }
       }
       const createRow=el("div"),name=el("input");createRow.className="editor-row";name.placeholder="差分名（任意）";name.setAttribute("aria-label","新しい差分名");

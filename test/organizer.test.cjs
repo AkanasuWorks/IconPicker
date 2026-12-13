@@ -913,3 +913,14 @@ test("merging into a displayed modifier moves held icons into its actual column"
  assert.equal(next.matrix.heldInOther.includes('b'),false);
  assert.ok(M.matrix(next).rows.some(row=>row.id==='plus'));
 });
+
+test("deleting a shared other modifier clears all assignments and preserves icons",()=>{
+ const data={sections:[{families:[{ids:['base','a','b']}]}],matrix:{rows:[{id:'custom-test',label:'名前',icon:'mark',inlineOnly:true}],rowByIcon:{a:'custom-test',b:'custom-test'},columnOrder:['custom-test'],visibleModifiers:['custom-test']}};
+ const next=M.deleteModifier(data,'custom-test');
+ assert.deepEqual(next.sections,data.sections);
+ assert.equal(next.matrix.rows.some(row=>row.id==='custom-test'),false);
+ assert.equal(next.matrix.rowByIcon.a,'other');assert.equal(next.matrix.rowByIcon.b,'other');
+ assert.deepEqual(next.matrix.heldInOther,['a','b']);
+ assert.deepEqual(next.matrix.columnOrder,[]);
+ assert.equal(data.matrix.rowByIcon.a,'custom-test');
+});

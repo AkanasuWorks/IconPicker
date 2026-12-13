@@ -303,6 +303,18 @@
       rowFor,
     };
   };
+  api.deleteModifier = function(layout, rowId) {
+    if(!rowId || rowId==="base" || rowId==="other")return layout;
+    const next=JSON.parse(JSON.stringify(layout)),view=api.matrix(layout),affected=[];
+    const assignments={...next.matrix?.rowByIcon};
+    for(const section of layout.sections)for(const family of section.families)for(const id of family.ids)
+      if(view.rowFor(id,family.ids[0])===rowId){assignments[id]="other";affected.push(id);}
+    next.matrix={...next.matrix,rowByIcon:assignments,rows:view.allRows.filter(row=>row.id!==rowId),
+      heldInOther:[...new Set([...(next.matrix?.heldInOther??[]),...affected])]};
+    for(const key of ["rowOrder","columnOrder","hiddenColumns","smallRowMembers","visibleModifiers"])
+      if(next.matrix[key])next.matrix[key]=next.matrix[key].filter(id=>id!==rowId);
+    return next;
+  };
   api.assignModifierIcon = function(layout, rowId, icon) {
     const next=JSON.parse(JSON.stringify(layout)), view=api.matrix(next);
     const source=view.allRows.find(row=>row.id===rowId);
