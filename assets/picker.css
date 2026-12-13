@@ -48,3 +48,6 @@ svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;strok
 .radial-item svg {width:20px;height:20px;}
 .radial-center {width:38.88px;height:38.88px;}
 .radial-boundary {position:absolute;border:1px solid var(--vscode-widget-border,#858585);border-radius:50%;pointer-events:none;z-index:2;}
+
+.icon-name-tooltip {position:fixed;z-index:100;pointer-events:none;padding:5px 8px;border:1px solid var(--vscode-widget-border,#777);border-radius:4px;background:var(--vscode-editorHoverWidget-background,#252525);color:var(--vscode-editorHoverWidget-foreground,#eee);font-size:12px;box-shadow:0 2px 8px #0005;max-width:calc(100vw - 12px);overflow-wrap:anywhere;}
+.icon-name-tooltip[hidden] {display:none;}

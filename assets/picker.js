@@ -8,11 +8,29 @@ function element(tag, text) {
   if (text) node.textContent = text;
   return node;
 }
+let nameTooltip;
+function hideIconName() { if(nameTooltip)nameTooltip.hidden=true; }
+function showIconName(button) {
+  if(!nameTooltip) {
+    nameTooltip=element("div");nameTooltip.className="icon-name-tooltip";
+    nameTooltip.setAttribute("role","tooltip");document.body.append(nameTooltip);
+  }
+  nameTooltip.textContent=button.dataset.iconName;
+  nameTooltip.hidden=false;
+  const rect=(button.querySelector("svg")??button).getBoundingClientRect();
+  const box=nameTooltip.getBoundingClientRect();
+  nameTooltip.style.left=Math.max(6,Math.min(rect.left+rect.width/2-box.width/2,innerWidth-box.width-6))+"px";
+  nameTooltip.style.top=(rect.bottom+8+box.height<=innerHeight?rect.bottom+8:Math.max(6,rect.top-box.height-8))+"px";
+}
 function iconButton(id, choose) {
   const icon = library.get(id);
   const button = element("button");
   button.className = "icon";
-  button.title = icon.name;
+  button.dataset.iconName = icon.name;
+  button.addEventListener("pointerenter",()=>showIconName(button));
+  button.addEventListener("pointerleave",hideIconName);
+  button.addEventListener("focus",()=>showIconName(button));
+  button.addEventListener("blur",hideIconName);
   button.setAttribute("aria-label", icon.name);
   button.setAttribute("aria-pressed", String(id === selected));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -34,6 +52,7 @@ function choose(id) {
 }
 let openFamily, activeAppearance, activeCharacterKind, menuAnchor, menuRadius;
 function closeVariants() {
+  hideIconName();
   $("variants").hidden=true;
   openFamily=undefined;
 }
@@ -51,7 +70,7 @@ function openVariants(family, anchor) {
   for (const look of IconPickerVariants.appearances(family)) {
     const details=layout.iconDetails??{};
     const points=IconPickerVariants.radialPositions([
-      ...look.ids.filter(id=>!IconPickerVariants.symbol(id,details[id])).map(id=>({id,direction:details[id]?.direction})),
+      ...look.ids.filter(id=>!IconPickerVariants.symbol(id,details[id])).map(id=>({id,direction:IconPickerVariants.direction(layout,id)})),
       ...["letter","number"].filter(kind=>look.ids.some(id=>IconPickerVariants.symbol(id,details[id])?.kind===kind)).map(id=>({id:"hub-"+id})),
     ]);
     menuRadius=Math.max(menuRadius,...points.map(point=>Math.hypot(point.x,point.y)+29));
@@ -59,6 +78,7 @@ function openVariants(family, anchor) {
   renderVariants();
 }
 function renderVariants() {
+  hideIconName();
   const family=openFamily, panel=$("variants"), V=IconPickerVariants;
   if(!family) return;
   const looks=V.appearances(family);
@@ -78,11 +98,11 @@ function renderVariants() {
   const details=layout.iconDetails ?? {};
   const characters=appearance.ids.map(id=>({id,...V.symbol(id,details[id])})).filter(item=>item.kind);
   const ordinary=appearance.ids.filter(id=>!characters.some(item=>item.id===id));
-  const directed=ordinary.some(id=>details[id]?.direction);
+  const directed=ordinary.some(id=>V.direction(layout,id));
   const defaultBasic=ordinary.includes(family.basicIcon)?family.basicIcon:ordinary[0];
   const basic=appearance.basicIcon !== undefined ? appearance.basicIcon ?? undefined :
     family.basicIcon === null ? undefined : defaultBasic;
-  const items=ordinary.filter(id=>directed || id!==basic).map(id=>({id,direction:details[id]?.direction}));
+  const items=ordinary.filter(id=>directed || id!==basic).map(id=>({id,direction:IconPickerVariants.direction(layout,id)}));
   for(const kind of ["letter","number"]) if(characters.some(item=>item.kind===kind)) items.push({id:"hub-"+kind,kind});
   if(!directed && basic) items.unshift({id:basic,direction:"center"});
   const points=V.radialPositions(items);
@@ -163,7 +183,7 @@ function renderVariants() {
         if(!matches.length) continue;
         for(const item of matches) {
           const key=iconButton(item.id,()=>choose(item.id));
-          key.title=library.get(item.id).name;key.setAttribute("aria-label",value+" — "+library.get(item.id).name);
+          key.setAttribute("aria-label",value+" — "+library.get(item.id).name);
           keys.append(key);
         }
       }

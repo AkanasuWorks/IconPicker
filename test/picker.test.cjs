@@ -109,3 +109,14 @@ test("radial menu shifts into the viewport at its lower-right edge",()=>{
  assert.ok(parseFloat(panel.style.left)+parseFloat(panel.style.width)<=t.w.innerWidth);
  t.dom.window.close();
 });
+test("icon name remains visible on hover and hides on departure and menu close",()=>{
+ const t=setup(selectionFixture());
+ const anchor=t.d.querySelector('#catalog [aria-label="circle"]');anchor.click();
+ const icon=t.d.querySelector('#variants [aria-label="circle-dashed"]')??t.d.querySelector('#variants .radial-item');
+ icon.dispatchEvent(new t.w.Event('pointerenter'));
+ const tooltip=t.d.querySelector('[role="tooltip"]');
+ assert.equal(tooltip.hidden,false);assert.equal(tooltip.textContent,icon.dataset.iconName);
+ icon.dispatchEvent(new t.w.Event('pointerleave'));assert.equal(tooltip.hidden,true);
+ icon.dispatchEvent(new t.w.Event('pointerenter'));icon.click();assert.equal(tooltip.hidden,true);
+ t.dom.window.close();
+});

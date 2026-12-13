@@ -132,9 +132,9 @@
         next.iconDetails={...next.iconDetails,[id]:{...next.iconDetails?.[id],...values}};
         commit(next);iconEditor(id,back);
       };
-      field(panel,"方向",select([["","未設定"],["center","中央"],["up","上"],["up-right","右上"],["right","右"],["down-right","右下"],["down","下"],["down-left","左下"],["left","左"],["up-left","左上"]],detail.direction??"",value=>change({direction:value})));
+      field(panel,"方向",select([["","未設定"],["center","中央"],["up","上"],["up-right","右上"],["right","右"],["down-right","右下"],["down","下"],["down-left","左下"],["left","左"],["up-left","左上"]],V.direction(layout,id),value=>change({direction:value})));
       const suggestion=V.suggestDirection(id);
-      if(suggestion && !detail.direction)panel.append(button("方向の候補を使う（"+suggestion+"）",()=>change({direction:suggestion})));
+      if(suggestion && !V.direction(layout,id))panel.append(button("方向の候補を使う（"+suggestion+"）",()=>change({direction:suggestion})));
       const token=V.symbol(id,detail);
       field(panel,"文字・数字",select([["","名前から候補"],["none","対象外"],["letter","アルファベット"],["number","数字"]],detail.symbolKind??"",value=>change({symbolKind:value,symbolValue:token?.value??""})));
       if(token){

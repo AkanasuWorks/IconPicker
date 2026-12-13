@@ -21,8 +21,16 @@
     return undefined;
   }
   function suggestDirection(id) {
-    return id.split(":").at(-1).match(/(?:^|-)(up-left|up-right|down-left|down-right|up|down|left|right|top|bottom|center)(?:-|$)/)?.[1]
-      ?.replace("top","up").replace("bottom","down") ?? "";
+    const name=id.split(":").at(-1);
+    const matches=[...name.matchAll(/(?:^|-)(up-left|up-right|down-left|down-right|top-left|top-right|bottom-left|bottom-right|up|down|left|right|top|bottom|center)(?=-|$)/g)]
+      .map(match=>match[1].replace("top","up").replace("bottom","down"));
+    const unique=[...new Set(matches)];
+    return unique.length===1?unique[0]:"";
+  }
+  function direction(layout,id) {
+    const detail=layout.iconDetails?.[id];
+    if(detail && Object.prototype.hasOwnProperty.call(detail,"direction"))return detail.direction;
+    return suggestDirection(layout.matrix?.rowByIcon?.[id]??"") || suggestDirection(id);
   }
   function representative(layout, family) {
     if (family.representativeKind === "letter") return "tabler:outline:abc";
@@ -30,7 +38,7 @@
     if (family.ids.includes(family.representative)) return family.representative;
     if (family.ids.every(id => symbol(id,layout.iconDetails?.[id])?.kind === "letter")) return "tabler:outline:abc";
     if (family.ids.every(id => symbol(id,layout.iconDetails?.[id])?.kind === "number")) return "tabler:outline:numbers";
-    return family.ids.find(id => layout.iconDetails?.[id]?.direction === "right") ?? family.ids[0];
+    return family.ids.find(id => direction(layout,id) === "right") ?? family.ids[0];
   }
   function reconcile(previous, next) {
     const prior = new Map();
@@ -184,7 +192,7 @@
     }
     return true;
   }
-  const api = {validate,appearances,symbol,suggestDirection,representative,reconcile,editFamily,
+  const api = {validate,appearances,symbol,suggestDirection,direction,representative,reconcile,editFamily,
     addAppearance,moveToAppearance,mergeAppearance,modifier,bindModifier,promoteModifier,radialPositions};
   if (typeof module !== "undefined" && module.exports) module.exports=api;
   else root.IconPickerVariants=api;

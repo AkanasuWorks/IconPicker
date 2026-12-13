@@ -52,3 +52,10 @@ test("invalid appearance partitions and direction assignments are rejected",()=>
   layout.iconDetails={[id("circle")]:{direction:"sideways"}};
   assert.throws(()=>V.validate(layout),/方向/);
 });
+test("directions resolve automatically with diagonal and explicit override handling",()=>{
+ assert.equal(V.direction({},'tabler:outline:arrow-top-left'),'up-left');
+ assert.equal(V.direction({},'tabler:outline:arrow-left-right'),'');
+ assert.equal(V.direction({matrix:{rowByIcon:{shape:'down-right'}}},'shape'),'down-right');
+ assert.equal(V.direction({iconDetails:{shape:{direction:'left'}}},'shape'),'left');
+ assert.equal(V.direction({iconDetails:{'arrow-up':{direction:''}}},'arrow-up'),'');
+});
