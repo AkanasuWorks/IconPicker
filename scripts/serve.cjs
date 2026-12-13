@@ -46,7 +46,7 @@ const server = http.createServer(async (request,response) => {
       response.setHeader("Content-Type","text/html; charset=utf-8");
       response.end(renderPage(address.pathname === "/picker" ? "picker" : "organizer",{
         nonce:"local-development",cspSource:"'self'",asset:name=>"/assets/"+name,bridgeAsset:"/browser-host.js",
-      }));
+      }).replace("default-src 'none';", "default-src 'none'; connect-src 'self';"));
       return;
     }
     const name = path.basename(address.pathname);

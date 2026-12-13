@@ -2,7 +2,7 @@ const host = window.IconPickerHost;
 const library = IconPickerIcons;
 const model = IconPickerOrganizer;
 const $ = id => document.getElementById(id);
-let layout, selected, observers = [];
+let layout, selected, history = [], observers = [];
 function element(tag, text) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -57,6 +57,16 @@ function draw() {
   const sections = categories.flatMap(category =>
     layout.sections.filter(section => section.id !== "unclassified" && (section.category || "未分類") === category));
   sections.push(...layout.sections.filter(section => section.id === "unclassified"));
+  if (!query.length && history.length) {
+    const recent = element("div");
+    recent.className = "history";
+    recent.append(element("h2", "履歴"));
+    const grid = element("div");
+    grid.className = "icons";
+    for (const id of history) grid.append(iconButton(id, () => choose(id)));
+    recent.append(grid);
+    $("catalog").append(recent);
+  }
   const categoryNodes = new Map();
   for (const section of sections) {
     const families = section.families.filter(family =>
@@ -123,6 +133,7 @@ window.addEventListener("message", event => {
     model.validate(existing, library.icons);
     layout = model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification);
     selected = message.selected;
+    history = [...new Set(message.history ?? [])].filter(id => library.get(id)).slice(0,14);
     draw();
   } catch (error) {
     $("status").textContent = String(error);

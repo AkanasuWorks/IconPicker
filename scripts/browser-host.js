@@ -4,7 +4,7 @@ window.IconPickerHost = {
       if (message.type === "ready") {
         const response = await fetch("/layout");
         if (!response.ok) throw new Error(await response.text());
-        window.dispatchEvent(new MessageEvent("message",{data:{type:"load",layout:await response.json()}}));
+        window.dispatchEvent(new MessageEvent("message",{data:{type:"load",layout:await response.json(),history:JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]")}}));
       } else if (message.type === "save") {
         const response = await fetch("/layout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(message.layout)});
         if (!response.ok) throw new Error(await response.text());
@@ -18,6 +18,8 @@ window.IconPickerHost = {
       } else if (message.type === "organize") {
         location.href="/organizer";
       } else if (message.type === "selected") {
+        const recent=JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]");
+        localStorage.setItem("iconPickerHistory",JSON.stringify([message.id,...recent.filter(id=>id!==message.id)].slice(0,14)));
         document.getElementById("status").textContent=message.id;
       } else if (message.type === "cancel") {
         location.href="/organizer";
