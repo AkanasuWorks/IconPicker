@@ -124,7 +124,8 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 .variant-content {position:relative;}
 
 .variant-heading-docked {position:relative;z-index:5;pointer-events:none;}
-.variant-inner-disk {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;overflow:auto;border-radius:50%;z-index:3;background:var(--vscode-editorWidget-background,#333);}
-.variant-inner-disk .icon {width:19px;height:19px;padding:1px;}
-.variant-inner-disk .icon svg {width:15px;height:15px;}
 #variant-icon-name {background:var(--vscode-editor-background,#222);border:1px solid var(--vscode-widget-border,#777);text-shadow:none;}
+
+.variant-inner-disk {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);overflow:hidden;border-radius:50%;z-index:3;background:var(--vscode-list-inactiveSelectionBackground,#414141);border:1px solid var(--radial-line,#777);}
+.variant-inner-disk .icon {position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;}
+.variant-inner-disk .icon svg {position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);}

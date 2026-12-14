@@ -216,7 +216,13 @@ function appearanceChoices(family, appearance) {
     if(original)core.unshift(original.id);
   }
   const outerItems=items.filter(item=>!core.includes(item.id));
-  return {characters,directKind,items:outerItems,core,binary,grid:compareShapes || items.length>44};
+  const surrounding=outerItems.filter(item=>item.direction!=="center");
+  if((core.length || outerItems.some(item=>item.direction==="center")) &&
+     surrounding.length===2 && surrounding.every(item=>!item.direction && !item.outer)) {
+    surrounding[0].direction="left";
+    surrounding[1].direction="right";
+  }
+  return {characters,directKind,items:outerItems,core,coreOriginal:basic,coreOff:off?.id,binary,grid:compareShapes || items.length>44 || core.length>8};
 }
 function openVariants(family, anchor) {
   openFamily=family;
@@ -257,20 +263,26 @@ function renderVariants() {
     tabs.append(tab);
   }
   cancelRadialClose();
-  const {characters,directKind,items,core,binary,grid}=appearancePlans[looks.indexOf(appearance)];
+  const {characters,directKind,items,core,coreOriginal,coreOff,binary,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
   const list=grid || Boolean(characterKind);
   if(looks.length>1)heading.append(tabs);
   const hasHeading=heading.childElementCount>0;
   heading.hidden=!hasHeading;
-  const points=grid || characterKind ? [] : V.radialPositions(items);
+  const coreRadius=core.length>4 ? 58 : core.length>1 ? 40 : core.length ? 28 : 0;
+  const radialOffset=Math.max(0,coreRadius-40);
+  const points=grid || characterKind ? [] : V.radialPositions(items).map(point=>{
+    const distance=Math.hypot(point.x,point.y);
+    if(!distance || !radialOffset)return point;
+    const multiplier=(distance+radialOffset)/distance;
+    return {...point,x:point.x*multiplier,y:point.y*multiplier};
+  });
   const frame=element("div");
   frame.className="variant-frame";
-  const radius=Math.max(looks.length>1 && points.length===1?50:30,...points.map(point=>Math.hypot(point.x,point.y)+29));
+  const radius=Math.max(coreRadius,looks.length>1 && points.length===1?50:30,...points.map(point=>Math.hypot(point.x,point.y)+29));
   const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
   const scale=Math.min(binary?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
-  const coreRadius=core.length>1 ? 40 : core.length ? 28 : 0;
   const stage=element("div");
   stage.className="radial-stage";
   stage.style.width=size+"px";stage.style.height=size+"px";
@@ -283,7 +295,7 @@ function renderVariants() {
       button.style.left=size/2-27*scale+"px";button.style.top=size/2-27*scale+"px";
       button.style.width=54*scale+"px";button.style.height=54*scale+"px";
     } else {
-      const ring=Math.round((distance-70)/58);
+      const ring=Math.round((distance-70-radialOffset)/58);
       const peers=points.filter(other=>Math.abs(Math.hypot(other.x,other.y)-distance)<1)
         .map(other=>({point:other,angle:(Math.atan2(other.y,other.x)*180/Math.PI+360)%360})).sort((a,b)=>a.angle-b.angle);
       const index=peers.findIndex(entry=>entry.point===point), angle=peers[index].angle;
@@ -331,7 +343,7 @@ function renderVariants() {
   tabs.onpointerenter=cancelRadialClose;
   tabs.onpointerleave=scheduleRadialClose;
   if(!list) {
-    const circleRadius=points.length ? Math.max(looks.length>1 && points.length===1?50:0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+29))*scale : size/2;
+    const circleRadius=points.length ? Math.max(coreRadius,looks.length>1 && points.length===1?50:0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+29))*scale : size/2;
     stage.style.clipPath="circle("+circleRadius+"px)";
     stage.style.pointerEvents="auto";
   }
@@ -360,7 +372,49 @@ function renderVariants() {
     disk.className="variant-inner-disk";
     disk.style.width=coreRadius*2*scale+"px";
     disk.style.height=coreRadius*2*scale+"px";
-    for(const id of core)disk.append(iconButton(id,()=>choose(id)));
+    const pinAngles=new Map();
+    if(core.includes(coreOriginal))pinAngles.set(coreOriginal,180);
+    if(core.includes(coreOff))pinAngles.set(coreOff,315);
+    const ranked=core.map((id,index)=>({
+      id,angle:pinAngles.get(id) ?? (index*360/core.length),
+      fixed:pinAngles.has(id),
+    }));
+    for(const piece of ranked.filter(piece=>!piece.fixed)) {
+      const used=ranked.filter(other=>other!==piece && (other.fixed || other.placed)).map(other=>other.angle).sort((a,b)=>a-b);
+      if(used.length){
+        const gaps=used.map((start,index)=>({start,size:(used[index+1]??used[0]+360)-start}));
+        const widest=gaps.reduce((a,b)=>a.size>=b.size?a:b);
+        piece.angle=(widest.start+widest.size/2)%360;
+      }
+      piece.placed=true;
+    }
+    ranked.sort((a,b)=>a.angle-b.angle);
+    for(const [index,piece] of ranked.entries()) {
+      const button=iconButton(piece.id,()=>choose(piece.id));
+      if(ranked.length>1){
+        const previous=ranked[(index+ranked.length-1)%ranked.length].angle;
+        const next=ranked[(index+1)%ranked.length].angle;
+        const start=piece.angle-((piece.angle-previous+360)%360)/2;
+        const end=piece.angle+((next-piece.angle+360)%360)/2;
+        const polygon=["50% 50%"];
+        const edge=angle=>{
+          const radians=angle*Math.PI/180;
+          return (50+50*Math.cos(radians))+"% "+(50+50*Math.sin(radians))+"%";
+        };
+        for(let angle=start;angle<end;angle+=3)polygon.push(edge(angle));
+        polygon.push(edge(end));
+        button.style.clipPath="polygon("+polygon.join(",")+")";
+        const separator=element("div");
+        separator.className="radial-separator";
+        separator.style.cssText="left:50%;top:50%;width:50%;transform:rotate("+start+"deg)";
+        disk.append(separator);
+      }
+      const radians=piece.angle*Math.PI/180, reach=ranked.length===1?0:0.56;
+      const icon=button.querySelector("svg");
+      icon.style.left=(50+50*reach*Math.cos(radians))+"%";
+      icon.style.top=(50+50*reach*Math.sin(radians))+"%";
+      disk.append(button);
+    }
     stage.append(disk);
   }
   frame.append(content);
@@ -439,7 +493,7 @@ function renderVariants() {
   if(looks.length>1) {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
-      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29));
+      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29+(plan.core.length>4?18:0)));
       const binary=plan.binary;
       return Math.min(available,(radius*2+8)*(binary ? 0.44 : 0.64));
     }));

@@ -326,3 +326,18 @@ test("finger and gaze variants preserve direction and wink uses a compact pair",
  assert.equal(panel.querySelector(".radial-center"),null);
  t.dom.window.close();
 });
+
+test("the two tongue variants sit on opposite sides of the original",()=>{
+ const t=setup();
+ const search=t.d.getElementById("search");
+ search.value="mood-tongue";
+ search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="mood-tongue"]').click();
+ const menu=t.d.getElementById("variants");
+ assert.ok(menu.querySelector('.radial-center[data-icon-name="mood-tongue"]'));
+ const variants=[...menu.querySelectorAll('.radial-item:not(.radial-center) svg')];
+ assert.equal(variants.length,2);
+ assert.ok(Math.abs(parseFloat(variants[0].style.top)-parseFloat(variants[1].style.top))<.01);
+ assert.notEqual(variants[0].style.left,variants[1].style.left);
+ t.dom.window.close();
+});
