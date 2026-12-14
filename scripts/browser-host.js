@@ -15,9 +15,6 @@ window.IconPickerHost = {
         link.href = url; link.download = "icon-classification.json"; link.click();
         URL.revokeObjectURL(url);
         window.dispatchEvent(new MessageEvent("message",{data:{type:"exported"}}));
-      } else if (message.type === "organize") {
-        if(window.parent!==window && new URLSearchParams(location.search).has("embedded"))window.open("/organizer","_blank","noopener");
-        else location.href="/organizer";
       } else if (message.type === "selected") {
         const recent=JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]");
         localStorage.setItem("iconPickerHistory",JSON.stringify([message.id,...recent.filter(id=>id!==message.id)].slice(0,14)));

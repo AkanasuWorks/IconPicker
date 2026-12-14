@@ -78,7 +78,7 @@ svg {width:18px;height:18px;}
 .character-panel {gap:6px;}
 .character-keys {gap:2px;}
 .character-keys .icon {width:26px;height:26px;padding:2px;}
-@media (max-width:380px) {.workspace {grid-template-columns:92px minmax(0,1fr);}header #organize {font-size:0;}header #organize::after {content:"整理";font-size:11px;}}
+@media (max-width:380px) {.workspace {grid-template-columns:92px minmax(0,1fr);}}
 
 #variants {background:transparent;border:0;box-shadow:none;pointer-events:none;}
 #variants .variant-heading[hidden] {display:none;}
@@ -110,3 +110,12 @@ svg {width:18px;height:18px;}
 .variant-control-label {flex:none;font-size:10px;color:var(--vscode-descriptionForeground,#aaa);align-self:center;}
 .variant-footer {gap:5px;}
 #variants .variant-footer .appearance-tabs {min-width:0;max-width:calc(100% - 28px);}
+#selection-preview {display:flex;align-items:center;gap:4px;min-width:0;max-width:25%;font-size:10px;color:var(--vscode-descriptionForeground,#bbb);}
+#selection-preview svg {flex:none;width:16px;height:16px;}
+#selection-preview span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#confirm-selection {background:var(--vscode-button-background,#365f86);color:var(--vscode-button-foreground,#fff);}
+#confirm-selection:disabled {opacity:.45;cursor:default;}
+.character-hub {position:relative;}
+.radial-item.character-hub {position:absolute;}
+.character-hub-indicator {position:absolute;right:1px;bottom:0;font-size:9px;line-height:1;pointer-events:none;}
+.radial-item .character-hub-indicator {right:auto;bottom:auto;}

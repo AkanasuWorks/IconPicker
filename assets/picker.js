@@ -28,6 +28,7 @@ function iconButton(id, choose) {
   const button = element("button");
   button.className = "icon";
   button.dataset.iconName = icon.name;
+  button.dataset.iconId = id;
   button.addEventListener("pointerenter",()=>showIconName(button));
   button.addEventListener("pointerleave",hideIconName);
   button.addEventListener("focus",()=>showIconName(button));
@@ -46,10 +47,47 @@ function iconButton(id, choose) {
   button.onclick = choose;
   return button;
 }
+function updateSelectionPreview() {
+  const preview=$("selection-preview");
+  preview.replaceChildren();
+  $("confirm-selection").disabled=!selected;
+  if(!selected) {
+    preview.textContent="未選択";
+    return;
+  }
+  const icon=library.get(selected);
+  preview.append(iconButton(selected,()=>{}).firstChild,element("span",icon.name));
+  preview.title=icon.name;
+}
 function choose(id) {
-  selected = id;
+  selected=id;
+  hideIconName();
+  updateSelectionPreview();
+  for(const button of document.querySelectorAll("button[data-icon-id]:not(.character-hub):not(.appearance-tabs button)")) {
+    button.setAttribute("aria-pressed",String(button.dataset.iconId===selected));
+  }
+}
+function confirmSelection() {
+  if(!selected)return;
   closeVariants();
-  host.postMessage({type:"selected", id});
+  host.postMessage({type:"selected",id:selected});
+}
+function characterHub(kind,characters) {
+  const candidates=characters.filter(item=>item.kind===kind);
+  const sample=candidates.find(item=>item.value.toUpperCase()===(kind==="letter"?"A":"0")) ?? candidates[0];
+  const button=iconButton(sample.id,()=>{
+    activeCharacterKind=kind;
+    renderVariants();
+  });
+  button.classList.add("character-hub");
+  button.removeAttribute("aria-pressed");
+  button.setAttribute("aria-label",kind==="letter"?"文字を選択":"数字を選択");
+  button.setAttribute("aria-haspopup","dialog");
+  const indicator=element("span","▾");
+  indicator.className="character-hub-indicator";
+  indicator.setAttribute("aria-hidden","true");
+  button.append(indicator);
+  return button;
 }
 let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer, appearancePlans, openLooks;
 let approachingAppearance=false;
@@ -230,10 +268,7 @@ function renderVariants() {
     frame.append(path);
   }
   for(const point of points) {
-    const button=point.kind ? iconButton(library.get(point.kind==="letter"?"abc":"numbers").id,()=>{
-      activeCharacterKind=point.kind;renderVariants();
-    }) : iconButton(point.id,()=>choose(point.id));
-    if(point.kind) button.setAttribute("aria-label",point.kind==="letter"?"文字を選択":"数字を選択");
+    const button=point.kind ? characterHub(point.kind,characters) : iconButton(point.id,()=>choose(point.id));
     button.classList.add("radial-item");
     const distance=Math.hypot(point.x,point.y);
     if(distance<1) {
@@ -270,7 +305,13 @@ function renderVariants() {
       button.style.left="0";button.style.top="0";
       button.style.clipPath="polygon("+polygon.join(",")+")";
       const icon=button.querySelector("svg");
-      icon.style.position="absolute";icon.style.left=size/2+point.x*scale-9+"px";icon.style.top=size/2+point.y*scale-9+"px";
+      const x=size/2+point.x*scale, y=size/2+point.y*scale;
+      icon.style.position="absolute";icon.style.left=x-9+"px";icon.style.top=y-9+"px";
+      if(point.kind) {
+        const indicator=button.querySelector(".character-hub-indicator");
+        indicator.style.left=x+7+"px";
+        indicator.style.top=y+5+"px";
+      }
     }
     stage.append(button);
   }
@@ -352,12 +393,7 @@ function renderVariants() {
     const choices=element("div");
     choices.className="character-panel variant-grid";
     for(const item of items) {
-      const button=iconButton(item.kind==="letter" ? "tabler:outline:abc" :
-        item.kind==="number" ? "tabler:outline:numbers" : item.id,()=>{
-        if(item.kind){activeCharacterKind=item.kind;renderVariants();}
-        else choose(item.id);
-      });
-      if(item.kind)button.setAttribute("aria-label",item.kind==="letter"?"文字を選択":"数字を選択");
+      const button=item.kind ? characterHub(item.kind,characters) : iconButton(item.id,()=>choose(item.id));
       choices.append(button);
     }
     stage.replaceChildren(choices);
@@ -496,7 +532,8 @@ window.addEventListener("message", event => {
     IconPickerVariants.validate(existing);
     layout = model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification);
     pickerColumns=model.matrix(layout).rows;
-    selected = message.selected;
+    selected = message.selected && library.get(message.selected) ? message.selected : undefined;
+    updateSelectionPreview();
     history = [...new Set(message.history ?? [])].filter(id => library.get(id)).slice(0,14);
     draw();
   } catch (error) {
@@ -505,7 +542,7 @@ window.addEventListener("message", event => {
 });
 $("search").oninput = () => { if (layout) draw(); };
 $("cancel").onclick = () => host.postMessage({type:"cancel"});
-$("organize").onclick = () => host.postMessage({type:"organize"});
+$("confirm-selection").onclick = confirmSelection;
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     if (activeCharacterKind && !$("variants").hidden) {activeCharacterKind=undefined;renderVariants();}

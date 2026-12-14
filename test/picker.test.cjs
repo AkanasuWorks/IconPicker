@@ -20,17 +20,21 @@ test("dedicated picker uses saved section and family order and returns a stable 
  const source=defaultLayout.sections.find(section=>section.id===first);
  assert.equal(sections[0].querySelector("button").getAttribute("aria-label"),t.w.IconPickerIcons.get(source.families[0].ids[0]).name);
  t.d.querySelector("#catalog button").click();
+ assert.ok(t.d.getElementById("confirm-selection").disabled===false);
  const variants=t.d.getElementById("variants");
- if(!variants.hidden)variants.querySelector(".icons button").click();
+ if(!variants.hidden)variants.querySelector(".radial-item").click();
+ assert.notEqual(t.sent.at(-1).type,"selected");
+ assert.ok(t.d.querySelector("#selection-preview svg"));
+ t.d.getElementById("confirm-selection").click();
  assert.equal(t.sent.at(-1).type,"selected");
  assert.ok(t.w.IconPickerIcons.get(t.sent.at(-1).id));
  t.dom.window.close();
 });
-test("search, cancel and editor opening are host messages",()=>{
+test("search and cancel are available from the picker",()=>{
  const t=setup();
  const search=t.d.getElementById("search");search.value="zzzzzz-no-match";search.dispatchEvent(new t.w.Event("input"));
  assert.equal(t.d.querySelectorAll("#catalog section").length,0);
- t.d.getElementById("organize").click();assert.equal(t.sent.at(-1).type,"organize");
+ assert.equal(t.d.getElementById("organize"),null);
  t.d.getElementById("cancel").click();assert.equal(t.sent.at(-1).type,"cancel");
  t.dom.window.close();
 });
@@ -74,22 +78,28 @@ test("appearance switches keep the menu open and central or radial clicks confir
  tabs[1].click();
  assert.equal(t.d.getElementById("variants").hidden,false);
  t.d.querySelector('#variants [aria-label="circle-dashed-plus"]').click();
+ t.d.getElementById("confirm-selection").click();
  assert.equal(t.sent.at(-1).id,"tabler:outline:circle-dashed-plus");
  assert.equal(t.d.getElementById("variants").hidden,true);
  open();
  t.d.querySelector('#variants [aria-label="circle"]').click();
+ t.d.getElementById("confirm-selection").click();
  assert.equal(t.sent.at(-1).id,"tabler:outline:circle");
  t.dom.window.close();
 });
 test("letter hubs use click-only ABC/QWERTY layouts and remember the order",()=>{
  const t=setup(selectionFixture());
  t.d.querySelector('#catalog [aria-label="circle"]').click();
- t.d.querySelector('#variants [aria-label="文字を選択"]').click();
+ const hub=t.d.querySelector('#variants [aria-label="文字を選択"]');
+ assert.equal(hub.dataset.iconName,"circle-letter-a");
+ assert.ok(hub.querySelector(".character-hub-indicator"));
+ hub.click();
  assert.equal(t.d.querySelector("#variants input"),null);
  [...t.d.querySelectorAll(".character-controls button")].find(b=>b.textContent==="QWERTY").click();
  assert.equal(t.w.localStorage.getItem("iconPickerLetterOrder"),"qwerty");
  const letter=t.d.querySelector('.character-keys [aria-label^="X —"]');
  letter.click();
+ t.d.getElementById("confirm-selection").click();
  assert.equal(t.sent.at(-1).id,"tabler:outline:circle-letter-x");
  t.d.querySelector('#catalog [aria-label="circle"]').click();
  t.d.querySelector('#variants [aria-label="文字を選択"]').click();
@@ -148,6 +158,7 @@ test("the small-number series opens a direct numeric grid and switches decades",
    const choices=[...t.d.querySelectorAll(".character-keys button")];
    assert.equal(choices[0].getAttribute("aria-label"),"10 — number-10-small");
    choices.at(-1).click();
+   t.d.getElementById("confirm-selection").click();
    assert.equal(t.sent.at(-1).id,prefix+"19-small");
    t.dom.window.close();
    return;
@@ -244,5 +255,22 @@ test("Apple and Google product variants appear directly in the radial menu",()=>
    assert.ok(t.d.querySelector(`.radial-item[data-icon-name="${product}"]`));
    assert.equal(t.d.querySelector("#variants .radial-alt"),null);
  }
+ t.dom.window.close();
+});
+
+
+test("a mistaken selection can be replaced without notifying the host",()=>{
+ const t=setup(selectionFixture());
+ const confirm=t.d.getElementById("confirm-selection");
+ assert.equal(confirm.disabled,true);
+ t.d.querySelector('#catalog [aria-label="circle"]').click();
+ t.d.querySelector('#variants .radial-item[data-icon-name="circle-plus"]').click();
+ assert.equal(t.d.getElementById("selection-preview").textContent,"circle-plus");
+ assert.equal(t.d.getElementById("variants").hidden,false);
+ t.d.querySelector('#variants .radial-item[data-icon-name="circle"]').click();
+ assert.equal(t.d.getElementById("selection-preview").textContent,"circle");
+ assert.equal(t.sent.filter(message=>message.type==="selected").length,0);
+ confirm.click();
+ assert.deepEqual(t.sent.filter(message=>message.type==="selected").map(message=>message.id),["tabler:outline:circle"]);
  t.dom.window.close();
 });
