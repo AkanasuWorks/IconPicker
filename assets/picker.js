@@ -219,6 +219,10 @@ function appearanceChoices(family, appearance) {
     if(original)core.unshift(original.id);
   }
   const outerItems=items.filter(item=>!core.includes(item.id));
+  if(core.length && outerItems.length===1) {
+    const lone=outerItems[0];
+    if(!lone.direction && !lone.outer && !lone.kind)core.push(outerItems.pop().id);
+  }
   const surrounding=outerItems.filter(item=>item.direction!=="center");
   if((core.length || outerItems.some(item=>item.direction==="center")) &&
      surrounding.length===2 && surrounding.every(item=>!item.direction && !item.outer)) {
@@ -239,7 +243,7 @@ function openVariants(family, anchor) {
   renderVariants();
 }
 function innerRingRadius(count) {
-  return count<2 ? (count?28:0) : Math.max(44,Math.ceil(23/(0.64*1.24*Math.sin(Math.PI/count))));
+  return count<2 ? (count?28:0) : Math.max(44,Math.ceil(21/(0.64*Math.sin(Math.PI/count))));
 }
 function renderVariants() {
   hideIconName();
@@ -330,7 +334,9 @@ function renderVariants() {
       button.style.left="0";button.style.top="0";
       button.style.clipPath="polygon("+polygon.join(",")+")";
       const icon=button.querySelector("svg");
-      const x=size/2+point.x*scale*(binary?0.62:1), y=size/2+point.y*scale;
+      const midpoint=(inner+outer)/2;
+      const x=size/2+point.x/distance*midpoint*scale;
+      const y=size/2+point.y/distance*midpoint*scale;
       icon.style.position="absolute";icon.style.left=x-9+"px";icon.style.top=y-9+"px";
       if(point.kind) {
         const indicator=button.querySelector(".character-hub-indicator");
@@ -413,7 +419,7 @@ function renderVariants() {
         separator.style.cssText="left:50%;top:50%;width:50%;transform:rotate("+start+"deg)";
         disk.append(separator);
       }
-      const radians=piece.angle*Math.PI/180, reach=ranked.length===1?0:0.62;
+      const radians=piece.angle*Math.PI/180, reach=ranked.length===1?0:0.5;
       const icon=button.querySelector("svg");
       icon.style.left=(50+50*reach*Math.cos(radians))+"%";
       icon.style.top=(50+50*reach*Math.sin(radians))+"%";

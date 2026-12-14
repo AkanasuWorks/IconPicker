@@ -350,3 +350,14 @@ test("the annoyed Alt and original share the inner circle",()=>{
  assert.ok(disk.querySelector('[data-icon-name="mood-annoyed-2"]'));
  t.dom.window.close();
 });
+
+test("a single ordinary brain variant joins the other choices inside",()=>{
+ const t=setup();
+ const search=t.d.getElementById("search");
+ search.value="brain";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="brain"]').click();
+ const choices=[...t.d.querySelectorAll(".variant-inner-disk button")].map(button=>button.dataset.iconName).sort();
+ assert.deepEqual(choices,["brain","brain-ai","brain-circuit"]);
+ assert.equal(t.d.querySelectorAll("#variants .radial-item").length,0);
+ t.dom.window.close();
+});
