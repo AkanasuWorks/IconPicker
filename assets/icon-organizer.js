@@ -485,8 +485,8 @@ function renderMatrix() {
   function entryFor(base,ids,appearance) {
     const cells=new Map();let score=0;
     for(const id of ids) {
-      const raw=matrixView.rowFor(id,base.id);
-      const column=held.has(id)?aggregate:columnFor.get(raw);
+      const raw=appearance?.basicIcon===id ? "base" : matrixView.rowFor(id,base.id);
+      const column=raw!=="base" && held.has(id)?aggregate:columnFor.get(raw);
       const movedToPair=M.pairedWith(layout,id).includes(layout.matrix?.movedToPair?.[id]);
       if(movedToPair && (column===aggregate || column==="other"))continue;
       if(!cells.has(column))cells.set(column,[]);
