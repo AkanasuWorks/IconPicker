@@ -41,7 +41,7 @@ test("radial rings preserve direction, avoid overlap and expand outwards",()=>{
   assert.equal(points[0].x,0);assert.equal(points[0].y,0);
   assert.ok(points[1].y<0);assert.ok(Math.abs(points[1].x)<0.001);
   assert.ok(points[2].x>0);assert.ok(Math.abs(points[2].y)<0.001);
-  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++)assert.ok(Math.hypot(points[i].x-points[j].x,points[i].y-points[j].y)>=47.99);
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++)assert.ok(Math.hypot(points[i].x-points[j].x,points[i].y-points[j].y)>=39.99);
   assert.ok(points.some(point=>Math.hypot(point.x,point.y)>128));
 });
 test("invalid appearance partitions and direction assignments are rejected",()=>{
@@ -61,10 +61,10 @@ test("directions resolve automatically with diagonal and explicit override handl
 });
 
 test("undirected rings allocate more choices to the outer circumference",()=>{
- const items=Array.from({length:9},(_,index)=>({id:String(index),off:index===8}));
+ const items=Array.from({length:11},(_,index)=>({id:String(index),off:index===10}));
  const points=V.radialPositions(items);
- assert.equal(points.filter(point=>Math.hypot(point.x,point.y)<100).length,3);
- assert.equal(points.filter(point=>Math.hypot(point.x,point.y)>100).length,6);
+ assert.equal(points.filter(point=>Math.hypot(point.x,point.y)<100).length,4);
+ assert.equal(points.filter(point=>Math.hypot(point.x,point.y)>100).length,7);
  const off=points.find(point=>point.off);
  assert.ok(off.x>0 && Math.abs(off.y)<0.001);
 });

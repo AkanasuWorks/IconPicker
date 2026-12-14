@@ -341,3 +341,12 @@ test("the two tongue variants sit on opposite sides of the original",()=>{
  assert.notEqual(variants[0].style.left,variants[1].style.left);
  t.dom.window.close();
 });
+
+test("the annoyed Alt and original share the inner circle",()=>{
+ const t=setup();
+ t.d.querySelector('#catalog [data-icon-name="mood-annoyed"]').click();
+ const disk=t.d.querySelector(".variant-inner-disk");
+ assert.ok(disk.querySelector('[data-icon-name="mood-annoyed"]'));
+ assert.ok(disk.querySelector('[data-icon-name="mood-annoyed-2"]'));
+ t.dom.window.close();
+});

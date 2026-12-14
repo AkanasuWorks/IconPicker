@@ -143,7 +143,10 @@ function appearanceChoices(family, appearance) {
   };
   const brandFamily=family.ids[0].split(":").at(-1).startsWith("brand-");
   const hasOrdinaryDifference=ordinary.some(id=>rowFor(id)!=="base" && !isAlt(id));
-  const alternatives=!brandFamily && hasOrdinaryDifference ? ordinary.filter(isAlt) : [];
+  const altChoices=ordinary.filter(isAlt);
+  const originalWithOneAlt=ordinary.length===2 && altChoices.length===1 &&
+    ordinary.some(id=>rowFor(id)==="base");
+  const alternatives=!brandFamily && (hasOrdinaryDifference || originalWithOneAlt) ? altChoices : [];
   const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
     const row=rowFor(id);
     const name=id.split(":").at(-1);
@@ -282,7 +285,7 @@ function renderVariants() {
   });
   const frame=element("div");
   frame.className="variant-frame";
-  const radius=Math.max(coreRadius,looks.length>1 && points.length===1?50:30,...points.map(point=>Math.hypot(point.x,point.y)+29));
+  const radius=Math.max(coreRadius,looks.length>1 && points.length===1?50:30,...points.map(point=>Math.hypot(point.x,point.y)+23));
   const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
   const scale=Math.min(binary?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
@@ -298,7 +301,7 @@ function renderVariants() {
       button.style.left=size/2-27*scale+"px";button.style.top=size/2-27*scale+"px";
       button.style.width=54*scale+"px";button.style.height=54*scale+"px";
     } else {
-      const ring=Math.round((distance-70-radialOffset)/58);
+      const ring=Math.round((distance-70-radialOffset)/46);
       const peers=points.filter(other=>Math.abs(Math.hypot(other.x,other.y)-distance)<1)
         .map(other=>({point:other,angle:(Math.atan2(other.y,other.x)*180/Math.PI+360)%360})).sort((a,b)=>a.angle-b.angle);
       const index=peers.findIndex(entry=>entry.point===point), angle=peers[index].angle;
@@ -306,8 +309,8 @@ function renderVariants() {
       const next=peers[(index+1)%peers.length].angle;
       const before=peers.length===1?180:((angle-previous+360)%360)/2;
       const after=peers.length===1?180:((next-angle+360)%360)/2;
-      const inner=ring===0?Math.max(coreRadius,points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-29;
-      const outer=distance+29, polygon=[];
+      const inner=ring===0?Math.max(coreRadius,points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-23;
+      const outer=distance+23, polygon=[];
       if(peers.length>1){
         const separator=element("div");
         separator.className="radial-separator";
@@ -346,11 +349,11 @@ function renderVariants() {
   tabs.onpointerenter=cancelRadialClose;
   tabs.onpointerleave=scheduleRadialClose;
   if(!list) {
-    const circleRadius=points.length ? Math.max(coreRadius,looks.length>1 && points.length===1?50:0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+29))*scale : size/2;
+    const circleRadius=points.length ? Math.max(coreRadius,looks.length>1 && points.length===1?50:0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+23))*scale : size/2;
     stage.style.clipPath="circle("+circleRadius+"px)";
     stage.style.pointerEvents="auto";
   }
-  const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+29));
+  const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+23));
   if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
   if(coreRadius)boundaries.add(coreRadius);
   for(const boundary of boundaries) {
@@ -494,7 +497,7 @@ function renderVariants() {
   if(looks.length>1) {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
-      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29+Math.max(0,innerRingRadius(plan.core.length)-40)));
+      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+23+Math.max(0,innerRingRadius(plan.core.length)-40)));
       const binary=plan.binary;
       return Math.min(available,(radius*2+8)*(binary ? 0.44 : 0.64));
     }));

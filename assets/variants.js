@@ -152,7 +152,8 @@
       const capacities=[];
       let total=0;
       while(total<remaining.length) {
-        const capacity=8+capacities.length*8;
+        const radius=70+capacities.length*46;
+        const capacity=Math.floor(Math.PI/Math.asin(20/radius));
         capacities.push(capacity);
         total+=capacity;
       }
@@ -160,7 +161,7 @@
       for(const [ring,capacity] of capacities.entries()) {
         cumulative+=capacity;
         const end=Math.round(remaining.length*cumulative/total);
-        const count=end-offset, radius=70+ring*58;
+        const count=end-offset, radius=70+ring*46;
         const fixed=remaining.slice(offset,end).findIndex(item=>item.off);
         const start=fixed<0 ? -90 : -fixed*360/count;
         for(let index=0;index<count;index++) {
@@ -172,7 +173,7 @@
       return result;
     }
     const placed = [];
-    const fits = (x,y) => placed.every(point => Math.hypot(point.x-x,point.y-y) >= 48);
+    const fits = (x,y) => placed.every(point => Math.hypot(point.x-x,point.y-y) >= 40);
     const ordered=[...items.filter(item=>item.direction && !item.outer),
       ...items.filter(item=>!item.direction && !item.outer),...items.filter(item=>item.outer)];
     for (const item of ordered) {
@@ -182,7 +183,7 @@
       const directed = directions[item.direction];
       let found;
       for (let ring = item.outer ? 1 : 0; !found; ring++) {
-        const radius = 70 + ring * 58;
+        const radius = 70 + ring * 46;
         const anchors=placed.filter(point=>Math.abs(Math.hypot(point.x,point.y)-radius)<1)
           .map(point=>(Math.atan2(point.y,point.x)*180/Math.PI+360)%360).sort((a,b)=>a-b);
         const gaps=anchors.map((start,index)=>({start,size:(anchors[index+1]??anchors[0]+360)-start}));
@@ -236,7 +237,7 @@
             return {...point,x:Math.cos(angle)*radius,y:Math.sin(angle)*radius};
           })];
         });
-        if(updated.every((point,index)=>updated.slice(index+1).every(other=>Math.hypot(point.x-other.x,point.y-other.y)>=48)))
+        if(updated.every((point,index)=>updated.slice(index+1).every(other=>Math.hypot(point.x-other.x,point.y-other.y)>=40)))
           return [...placed.filter(point=>point.x===0 && point.y===0),...updated];
       }
     }
