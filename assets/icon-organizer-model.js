@@ -317,7 +317,9 @@
       pairedIcons[source] = target;
       pairedIcons[target] = source;
     }
-    return {...layout, matrix:{...layout.matrix, pairedIcons}};
+    const movedToPair=Object.fromEntries(Object.entries(layout.matrix?.movedToPair ?? {})
+      .filter(([id, partner])=>pairedIcons[id]===partner));
+    return {...layout, matrix:{...layout.matrix, pairedIcons, movedToPair}};
   };
   api.deleteModifier = function(layout, rowId) {
     if(!rowId || rowId==="base" || rowId==="other")return layout;

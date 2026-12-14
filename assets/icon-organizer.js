@@ -487,6 +487,8 @@ function renderMatrix() {
     for(const id of ids) {
       const raw=matrixView.rowFor(id,base.id);
       const column=held.has(id)?aggregate:columnFor.get(raw);
+      const movedToPair=layout.matrix?.movedToPair?.[id]===pairs[id] && Boolean(pairs[id]);
+      if(movedToPair && (column===aggregate || column==="other"))continue;
       if(!cells.has(column))cells.set(column,[]);
       cells.get(column).push(id);
       if(raw!=="base" && raw!=="other" && column!=="__singletons__")score++;
@@ -1174,7 +1176,9 @@ function renderMatrixCells() {
         td.ondrop=event=>{
           if(!drag?.section || !source || drag.id===source || (drag.selected?.length??0)>1)return;
           event.preventDefault();
-          commit(M.setPairedIcon(layout,source,drag.id));
+          const next=M.setPairedIcon(layout,source,drag.id);
+          next.matrix.movedToPair={...next.matrix.movedToPair,[drag.id]:source};
+          commit(next);
           drag=undefined;
         };
         td.append(content);
