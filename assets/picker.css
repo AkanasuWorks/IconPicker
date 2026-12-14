@@ -34,7 +34,7 @@ svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;strok
 .character-panel {display:flex;flex-direction:column;justify-content:center;height:100%;gap:12px;}
 .character-controls {display:flex;justify-content:flex-end;gap:4px;}
 .character-controls button:first-child {margin-right:auto;}
-.character-keys {display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
+.character-keys {display:flex;flex-wrap:nowrap;justify-content:center;gap:4px;}
 #variants .variant-heading {height:48px;margin-bottom:8px;align-items:flex-start;}
 
 .radial-stage {isolation:isolate;}
@@ -77,7 +77,9 @@ svg {width:18px;height:18px;}
 .character-controls button {padding:3px;}
 .character-panel {gap:6px;}
 .character-keys {gap:2px;}
-.character-keys .icon {width:26px;height:26px;padding:2px;}
+.character-key-slot {display:flex;flex:0 1 26px;min-width:0;flex-direction:column;}
+.character-keys .icon {width:100%;height:26px;padding:2px;min-width:0;}
+.character-keys svg {max-width:100%;}
 @media (max-width:380px) {.workspace {grid-template-columns:92px minmax(0,1fr);}}
 
 #variants {background:transparent;border:0;box-shadow:none;pointer-events:none;}

@@ -359,7 +359,7 @@ function renderVariants() {
   if(characterKind) {
     const keyboard=element("div");keyboard.className="character-panel";
     const controls=element("div");controls.className="character-controls";
-    const back=element("button","差分に戻る");back.onclick=()=>{activeCharacterKind=undefined;renderVariants();};if(!directKind)controls.append(back);
+    const back=element("button","戻る");back.onclick=()=>{activeCharacterKind=undefined;renderVariants();};if(!directKind)controls.append(back);
     const order=characterOrder();
     if(characterKind==="letter") for(const value of ["abc","qwerty"]) {
       const button=element("button",value.toUpperCase());
@@ -373,20 +373,35 @@ function renderVariants() {
     if(controls.childElementCount)keyboard.append(controls);
     const alphabet=order==="qwerty"?["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]:["ABCDEFGHI","JKLMNOPQR","STUVWXYZ"];
     const tokens=characters.filter(item=>item.kind===characterKind);
-    const rows=characterKind==="letter" ? alphabet.map(row=>[...row]) :
-      [tokens.map(item=>item.value).filter((value,index,all)=>all.indexOf(value)===index).sort((a,b)=>Number(a)-Number(b))];
+    const tokensByValue=new Map();
+    for(const token of tokens) {
+      const value=token.value.toUpperCase();
+      if(!tokensByValue.has(value))tokensByValue.set(value,[]);
+      tokensByValue.get(value).push(token);
+    }
+    const numericRows=new Map();
+    if(characterKind==="number") {
+      for(const value of [...tokensByValue.keys()].sort((a,b)=>Number(a)-Number(b))) {
+        const decade=Math.floor(Number(value)/10);
+        if(!numericRows.has(decade))numericRows.set(decade,[]);
+        numericRows.get(decade).push(value);
+      }
+    }
+    const rows=characterKind==="letter" ? alphabet.map(row=>[...row]) : [...numericRows.values()];
     for(const row of rows) {
       const keys=element("div");keys.className="character-keys";
       for(const value of row) {
-        const matches=tokens.filter(item=>item.value.toUpperCase()===value);
-        if(!matches.length) continue;
+        const matches=tokensByValue.get(value);
+        if(!matches)continue;
+        const slot=element("div");slot.className="character-key-slot";
         for(const item of matches) {
           const key=iconButton(item.id,()=>choose(item.id));
           key.setAttribute("aria-label",value+" — "+library.get(item.id).name);
-          keys.append(key);
+          slot.append(key);
         }
+        keys.append(slot);
       }
-      keyboard.append(keys);
+      if(keys.childElementCount)keyboard.append(keys);
     }
     stage.replaceChildren(keyboard);
   } else if(grid) {
