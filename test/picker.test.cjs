@@ -211,3 +211,26 @@ test("stack appearances distinguish the original from the middle-position varian
  assert.ok(item("stack-3").classList.contains("radial-center"));
  t.dom.window.close();
 });
+
+test("pointer travel from a tab to a smaller appearance stays open until it leaves the ring",()=>{
+ const t=setup();
+ const pending=new Map();
+ let timer=0;
+ t.w.setTimeout=callback=>{pending.set(++timer,callback);return timer;};
+ t.w.clearTimeout=id=>pending.delete(id);
+ t.d.querySelector('#catalog [aria-label="stack"]').click();
+ const panel=t.d.getElementById("variants");
+ const event=name=>new t.w.Event(name);
+ t.d.querySelectorAll(".appearance-tabs button")[2].dispatchEvent(new t.w.MouseEvent("click",{detail:1}));
+ assert.ok(panel.classList.contains("approaching-appearance"));
+ panel.querySelector(".appearance-tabs").dispatchEvent(event("pointerleave"));
+ assert.equal(pending.size,0);
+ const circle=panel.querySelector(".radial-stage");
+ circle.dispatchEvent(event("pointerenter"));
+ assert.equal(panel.classList.contains("approaching-appearance"),false);
+ circle.dispatchEvent(event("pointerleave"));
+ assert.equal(pending.size,1);
+ for(const callback of pending.values())callback();
+ assert.equal(panel.hidden,true);
+ t.dom.window.close();
+});
