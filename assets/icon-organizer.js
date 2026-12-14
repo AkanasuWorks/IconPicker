@@ -144,6 +144,10 @@ function switchScreen(screen) {
   document.body.dataset.organizerScreen = screen;
   $("showSections")?.setAttribute("aria-pressed", String(screen === "sections"));
   $("showMatrix")?.setAttribute("aria-pressed", String(screen === "matrix"));
+  const search=$("search");
+  const label=screen==="matrix" ? "差分表を検索" : "分類一覧を検索";
+  search.placeholder=label+"…";
+  search.setAttribute("aria-label",label);
   hideMatrixPreview();
   if (screen === "sections") $("matrixCanvas")?.replaceChildren();
   if (layout) render();
@@ -344,7 +348,18 @@ function render() {
   $("undo").disabled = !undo.length;
   $("redo").disabled = !redo.length;
 }
-$("search").oninput = render;
+$("search").oninput = () => {
+  if (!layout) return;
+  if (activeScreen==="matrix") $("matrixViewport").scrollTop=0;
+  render();
+};
+document.addEventListener("keydown",event=>{
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==="f" && !modifierPicker && !document.querySelector(".editor-overlay")) {
+    event.preventDefault();
+    $("search").focus();
+    $("search").select();
+  }
+});
 $("add").onclick = () => {
   const id = "section-" + crypto.randomUUID();
   commit({
@@ -436,8 +451,8 @@ if ($("matrixViewport")) {
   if ($("sortMatrixRows")) $("sortMatrixRows").onclick = () => {
     if (!matrixView) renderMatrix();
     const next = structuredClone(layout);
-    next.matrix = {...next.matrix, baseRowOrder:[...matrixView.entries]
-      .filter(entry=>!entry.appearance).sort((a,b) => b.score - a.score).map(entry => entry.base.id)};
+    next.matrix = {...next.matrix, baseRowOrder:[...matrixView.groups]
+      .sort((a,b) => b.score - a.score).map(entry => entry.base.id)};
     commit(next);
   };
   $("addModifier").onclick = () => {
@@ -516,8 +531,14 @@ function renderMatrix() {
     return index<0?order.length:index;
   };
   groups.sort((a,b)=>rank(a)-rank(b));
+  matrixView.groups=groups;
+  const words=$("search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const visibleGroups=words.length ? groups.filter(({base})=>{
+    const ids=base.ids.flatMap(id=>[id,...M.pairedWith(layout,id)]);
+    return ids.some(id=>words.every(word=>byId.get(id)?.search.includes(word)));
+  }) : groups;
   matrixView.entries=[];
-  for(const parent of groups) {
+  for(const parent of visibleGroups) {
     const looks=IconPickerVariants.appearances(parent.family);
     const open=looks.length>1 && !collapsedLooks.has(parent.base.id);
     parent.groupHeader=open;
@@ -530,7 +551,7 @@ function renderMatrix() {
   }
   let top = 56;
   for (const entry of matrixView.entries) { entry.top = top; top += entry.height; }
-  matrixView.groupHeaders=groups.filter(group=>group.groupHeader).map(group=>{
+  matrixView.groupHeaders=visibleGroups.filter(group=>group.groupHeader).map(group=>{
     const children=matrixView.entries.filter(entry=>entry.group===group);
     return {...group,top:children[0].top,height:children.reduce((sum,entry)=>sum+entry.height,0)};
   });
@@ -1156,6 +1177,11 @@ function renderMatrixCells() {
     header.append(th);
   }
   table.append(header);
+  if (!matrixView.entries.length && $("search").value.trim()) {
+    const empty=el("p","一致するアイコンがありません","matrix-search-empty");
+    empty.style.left=left+"px";
+    table.append(empty);
+  }
   for(const group of matrixView.groupHeaders??[]) {
     if(group.top+group.height<top || group.top>top+(viewport.clientHeight||600)+80)continue;
     const merged=el("div",null,"virtual-family merged-family");

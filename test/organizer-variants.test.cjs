@@ -85,3 +85,17 @@ test("appearance families are split into visible matrix rows by default",()=>{
  assert.equal(t.d.querySelectorAll('.merged-family').length,1);
  t.dom.window.close();
 });
+
+test("matrix search finds families by the name of an individual variant",()=>{
+ const t=setup();
+ t.d.getElementById("showMatrix").click();
+ const search=t.d.getElementById("search");
+ const query=value=>{search.value=value;search.dispatchEvent(new t.w.Event("input"));};
+ query("ear-off");
+ assert.ok(t.d.querySelector('#matrixCanvas [aria-label="ear-off"]'));
+ assert.ok(t.d.querySelectorAll("#matrixCanvas .virtual-row").length<5);
+ query("no-such-icon-zzzz");
+ assert.equal(t.d.querySelectorAll("#matrixCanvas .virtual-row").length,0);
+ assert.ok(t.d.querySelector(".matrix-search-empty"));
+ t.dom.window.close();
+});

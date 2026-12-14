@@ -632,3 +632,5 @@ body[data-organizer-screen="matrix"] .organizer-left { display: none; }
 
 
 #matrixPanel .pair-mark svg {width:10px;height:10px;vertical-align:bottom;}
+body[data-organizer-screen="matrix"] :is(#add,#addCategory,#expand,.catalog-instructions,header .notice) {display:none;}
+.matrix-search-empty {position:absolute;top:56px;margin:0;padding:12px;color:var(--vscode-descriptionForeground,#aaa);}
