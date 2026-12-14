@@ -47,6 +47,13 @@
     const original=family.basicIcon ?? family.ids.find(id=>layout.matrix?.rowByIcon?.[id]==="base");
     return original ?? family.ids.find(id => direction(layout,id) === "right") ?? family.ids[0];
   }
+  function catalogRepresentative(layout,family) {
+    if(family.ids.includes(family.representative))return family.representative;
+    if(family.representativeKind || family.ids.every(id=>symbol(id,layout.iconDetails?.[id])?.kind)) {
+      return family.basicIcon ?? family.ids[0];
+    }
+    return representative(layout,family);
+  }
   function reconcile(previous, next) {
     const prior = new Map();
     for (const section of previous.sections) for (const family of section.families)
@@ -264,7 +271,7 @@
     }
     return true;
   }
-  const api = {validate,appearances,symbol,suggestDirection,assignedDirection,direction,representative,reconcile,editFamily,
+  const api = {validate,appearances,symbol,suggestDirection,assignedDirection,direction,representative,catalogRepresentative,reconcile,editFamily,
     addAppearance,moveToAppearance,mergeAppearance,modifier,bindModifier,promoteModifier,radialPositions};
   if (typeof module !== "undefined" && module.exports) module.exports=api;
   else root.IconPickerVariants=api;

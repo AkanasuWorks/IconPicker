@@ -98,7 +98,7 @@ test("letter hubs use click-only ABC/QWERTY layouts and remember the order",()=>
 });
 test("a small set of numbers is directly selectable and outside clicks cancel the menu",()=>{
  const t=setup(selectionFixture());
- t.d.querySelector('#catalog [aria-label="numbers"]').click();
+ t.d.querySelector('#catalog [aria-label="number-0"]').click();
  assert.equal(t.d.querySelector('#variants [aria-label="数字を選択"]'),null);
  const values=[...t.d.querySelectorAll("#variants .radial-item")].map(b=>b.getAttribute("aria-label"));
  assert.deepEqual(values,["number-0","number-2","number-10","number-11"]);
@@ -232,5 +232,17 @@ test("pointer travel from a tab to a smaller appearance stays open until it leav
  assert.equal(pending.size,1);
  for(const callback of pending.values())callback();
  assert.equal(panel.hidden,true);
+ t.dom.window.close();
+});
+
+test("Apple and Google product variants appear directly in the radial menu",()=>{
+ const t=setup();
+ const search=t.d.getElementById("search");
+ for(const [brand,product] of [["brand-apple","brand-apple-arcade"],["brand-google","brand-google-drive"]]){
+   search.value=brand;search.dispatchEvent(new t.w.Event("input"));
+   t.d.querySelector(`#catalog [aria-label="${brand}"]`).click();
+   assert.ok(t.d.querySelector(`.radial-item[data-icon-name="${product}"]`));
+   assert.equal(t.d.querySelector("#variants .radial-alt"),null);
+ }
  t.dom.window.close();
 });

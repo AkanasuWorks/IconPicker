@@ -92,7 +92,9 @@ function appearanceChoices(family, appearance) {
     const label=rowLabels.get(row);
     return /^(?:alt|alternative)(?:-|$)/i.test(label || row);
   };
-  const alternatives=ordinary.some(id=>!isAlt(id)) ? ordinary.filter(isAlt) : [];
+  const brandFamily=family.ids[0].split(":").at(-1).startsWith("brand-");
+  const hasOrdinaryDifference=ordinary.some(id=>rowFor(id)!=="base" && !isAlt(id));
+  const alternatives=!brandFamily && hasOrdinaryDifference ? ordinary.filter(isAlt) : [];
   const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
     const row=rowFor(id);
     const name=id.split(":").at(-1);
@@ -190,8 +192,11 @@ function renderVariants() {
     };
     tabs.append(tab);
   }
-  if(looks.length>1) heading.append(tabs);
-  else heading.hidden=true;
+  if(looks.length>1) {
+    const label=element("span","系統");
+    label.className="variant-control-label";
+    heading.append(label,tabs);
+  } else heading.hidden=true;
   cancelRadialClose();
   const {characters,directKind,items,alternatives,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
@@ -200,17 +205,16 @@ function renderVariants() {
   extra.setAttribute("aria-label","Alt");
   if(alternatives.length && !characterKind) {
     for(const id of alternatives)extra.append(iconButton(id,()=>choose(id)));
-    heading.hidden=false;
-    if(looks.length===1)heading.append(extra);
     extra.onpointerenter=cancelRadialClose;
     extra.onpointerleave=scheduleRadialClose;
   }
   const hasHeading=!heading.hidden;
+  const hasFooter=looks.length>1 ? appearancePlans.some(plan=>plan.alternatives.length) : alternatives.length>0 && !characterKind;
   const points=grid || characterKind ? [] : V.radialPositions(items);
   const frame=element("div");
   frame.className="variant-frame";
   const radius=Math.max(30,...points.map(point=>Math.hypot(point.x,point.y)+29));
-  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)-(looks.length>1 && appearancePlans.some(plan=>plan.alternatives.length)?32:0)));
+  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)-(hasFooter?32:0)));
   const compactPair=items.length===2 && items.some(item=>item.off);
   const scale=Math.min(compactPair?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
@@ -218,6 +222,13 @@ function renderVariants() {
   const stage=element("div");
   stage.className="radial-stage";
   stage.style.width=size+"px";stage.style.height=size+"px";
+  if(looks.length>1 && !list) {
+    const path=element("div",null);
+    path.className="variant-tab-path";
+    path.onpointerenter=cancelRadialClose;
+    path.onpointerleave=scheduleRadialClose;
+    frame.append(path);
+  }
   for(const point of points) {
     const button=point.kind ? iconButton(library.get(point.kind==="letter"?"abc":"numbers").id,()=>{
       activeCharacterKind=point.kind;renderVariants();
@@ -236,10 +247,20 @@ function renderVariants() {
       const index=peers.findIndex(entry=>entry.point===point), angle=peers[index].angle;
       const previous=peers[(index+peers.length-1)%peers.length].angle;
       const next=peers[(index+1)%peers.length].angle;
-      const before=peers.length===1?180:Math.max(0,((angle-previous+360)%360)/2-0.6);
-      const after=peers.length===1?180:Math.max(0,((next-angle+360)%360)/2-0.6);
+      const before=peers.length===1?180:((angle-previous+360)%360)/2;
+      const after=peers.length===1?180:((next-angle+360)%360)/2;
       const inner=ring===0?(points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-29;
       const outer=distance+29, polygon=[];
+      if(peers.length>1){
+        const separator=element("div");
+        separator.className="radial-separator";
+        const radians=(angle-before)*Math.PI/180;
+        separator.style.left=size/2+Math.cos(radians)*inner*scale+"px";
+        separator.style.top=size/2+Math.sin(radians)*inner*scale+"px";
+        separator.style.width=(outer-inner)*scale+"px";
+        separator.style.transform="rotate("+(angle-before)+"deg)";
+        stage.append(separator);
+      }
       const coordinate=(r,a)=>{const radians=a*Math.PI/180;return (size/2+Math.cos(radians)*r*scale)+"px "+(size/2+Math.sin(radians)*r*scale)+"px";};
       for(let a=angle-before;a<angle+after;a+=3)polygon.push(coordinate(outer,a));
       polygon.push(coordinate(outer,angle+after));
@@ -277,10 +298,14 @@ function renderVariants() {
   }
   frame.append(stage);
   panel.replaceChildren(heading,frame);
-  if(looks.length>1 && appearancePlans.some(plan=>plan.alternatives.length)) {
+  if(hasFooter) {
     const footer=element("div");
     footer.className="variant-footer";
-    if(alternatives.length && !characterKind)footer.append(extra);
+    if(alternatives.length && !characterKind) {
+      const label=element("span","Alt");
+      label.className="variant-control-label";
+      footer.append(label,extra);
+    }
     panel.append(footer);
   }
   panel.classList.toggle("character-open",list);
@@ -348,9 +373,10 @@ function renderVariants() {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
       const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29));
-      return Math.min(available,(radius*2+8)*0.64);
+      const binary=plan.items.length===2 && plan.items.some(item=>item.off);
+      return Math.min(available,(radius*2+8)*(binary ? 0.44 : 0.64));
     }));
-    frameSize=Math.max(largest,Math.min(240,available));
+    frameSize=largest;
     frame.style.width=frameSize+"px";
     frame.style.height=frameSize+"px";
     if(list) {
@@ -358,7 +384,7 @@ function renderVariants() {
       stage.style.maxHeight=frameSize+"px";
     }
   }
-  const width=Math.max(parseFloat(stage.style.width),frameSize)+16;
+  const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,looks.length>1?Math.min(240,innerWidth-16):0);
   const height=(looks.length>1 ? frameSize : list ? stage.offsetHeight : size)
     +(hasHeading?52:16)+(panel.querySelector(".variant-footer")?32:0);
   panel.style.width=width+"px";
@@ -433,7 +459,7 @@ function draw() {
       for (const family of families.slice(cursor, cursor + 50)) {
         const tile = element("div");
         tile.className = "tile";
-        const representative=IconPickerVariants.representative(layout,family);
+        const representative=IconPickerVariants.catalogRepresentative(layout,family);
         const button=iconButton(representative,()=>family.ids.length>1 ? openVariants(family,button) : choose(family.ids[0]));
         tile.append(button);
         if (family.ids.length > 1) {
