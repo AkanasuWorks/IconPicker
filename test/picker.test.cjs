@@ -191,7 +191,11 @@ test("stack appearances distinguish the original from the middle-position varian
  const t=setup();
  t.d.querySelector('#catalog [aria-label="stack"]').click();
  const tabs=()=>[...t.d.querySelectorAll(".appearance-tabs button")];
+ const panel=t.d.getElementById("variants");
+ const placement=()=>[panel.style.left,panel.style.top,panel.style.width,panel.querySelector(".variant-frame").style.height];
+ const originalPlacement=placement();
  tabs()[1].click();
+ assert.deepEqual(placement(),originalPlacement);
  const item=name=>t.d.querySelector(`#variants .radial-item[data-icon-name="${name}"]`);
  assert.ok(item("stack-2").classList.contains("radial-center"));
  const point=name=>{
@@ -202,6 +206,7 @@ test("stack appearances distinguish the original from the middle-position varian
  assert.ok(point("stack-back")[0]>point("stack-middle")[0]);
  assert.ok(point("stack-middle")[1]<point("stack-front")[1]);
  tabs()[2].click();
+ assert.deepEqual(placement(),originalPlacement);
  assert.equal(t.d.querySelectorAll("#variants .radial-item").length,1);
  assert.ok(item("stack-3").classList.contains("radial-center"));
  t.dom.window.close();

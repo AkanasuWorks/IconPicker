@@ -51,7 +51,7 @@ function choose(id) {
   closeVariants();
   host.postMessage({type:"selected", id});
 }
-let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer;
+let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer, appearancePlans, openLooks;
 let outlineCategory;
 function cancelRadialClose() { clearTimeout(closeTimer); }
 function scheduleRadialClose(event) {
@@ -148,11 +148,13 @@ function appearanceChoices(family, appearance) {
     }
   }
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
-  return {characters,directKind,items,alternatives,grid:compareShapes};
+  return {characters,directKind,items,alternatives,grid:compareShapes || items.length>44};
 }
 function openVariants(family, anchor) {
   openFamily=family;
-  activeAppearance=IconPickerVariants.appearances(family)[0].id;
+  openLooks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
+  appearancePlans=openLooks.map(look=>appearanceChoices(family,look));
+  activeAppearance=openLooks[0].id;
   activeCharacterKind=undefined;
   const rect=anchor.getBoundingClientRect();
   menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
@@ -162,8 +164,9 @@ function renderVariants() {
   hideIconName();
   const family=openFamily, panel=$("variants"), V=IconPickerVariants;
   if(!family) return;
-  const looks=V.appearances(family);
+  const looks=openLooks;
   const appearance=looks.find(a=>a.id===activeAppearance) ?? looks[0];
+  const tabScroll=panel.querySelector(".variant-heading > .appearance-tabs")?.scrollLeft ?? 0;
   const heading=element("div");
   heading.className="variant-heading";
 
@@ -180,7 +183,7 @@ function renderVariants() {
   if(looks.length>1) heading.append(tabs);
   else heading.hidden=true;
   cancelRadialClose();
-  const {characters,directKind,items,alternatives,grid}=appearanceChoices(family,appearance);
+  const {characters,directKind,items,alternatives,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
   const extra=element("div");
   extra.className="appearance-tabs radial-alt";
@@ -188,14 +191,16 @@ function renderVariants() {
   if(alternatives.length && !characterKind) {
     for(const id of alternatives)extra.append(iconButton(id,()=>choose(id)));
     heading.hidden=false;
-    heading.append(extra);
+    if(looks.length===1)heading.append(extra);
     extra.onpointerenter=cancelRadialClose;
     extra.onpointerleave=scheduleRadialClose;
   }
   const hasHeading=!heading.hidden;
   const points=grid || characterKind ? [] : V.radialPositions(items);
+  const frame=element("div");
+  frame.className="variant-frame";
   const radius=Math.max(30,...points.map(point=>Math.hypot(point.x,point.y)+29));
-  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)));
+  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)-(looks.length>1 && appearancePlans.some(plan=>plan.alternatives.length)?32:0)));
   const compactPair=items.length===2 && items.some(item=>item.off);
   const scale=Math.min(compactPair?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
@@ -256,7 +261,14 @@ function renderVariants() {
     line.style.left=(size-diameter)/2+"px";line.style.top=(size-diameter)/2+"px";
     stage.append(line);
   }
-  panel.replaceChildren(heading,stage);
+  frame.append(stage);
+  panel.replaceChildren(heading,frame);
+  if(looks.length>1 && appearancePlans.some(plan=>plan.alternatives.length)) {
+    const footer=element("div");
+    footer.className="variant-footer";
+    if(alternatives.length && !characterKind)footer.append(extra);
+    panel.append(footer);
+  }
   panel.classList.toggle("character-open",list);
   if(characterKind) {
     const keyboard=element("div");keyboard.className="character-panel";
@@ -311,10 +323,27 @@ function renderVariants() {
     stage.style.maxHeight=Math.max(40,innerHeight-80)+"px";
   }
   panel.hidden=false;
-  const width=Math.max(parseFloat(stage.style.width)+16,hasHeading?Math.min(240,innerWidth-16):0),height=(list ? stage.offsetHeight : parseFloat(stage.style.height))+(hasHeading?52:16);
+  let frameSize=size;
+  if(looks.length>1) {
+    const largest=Math.max(...appearancePlans.map(plan=>{
+      if(plan.grid || plan.directKind)return Math.min(308,available);
+      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29));
+      return Math.min(available,(radius*2+8)*0.64);
+    }));
+    frameSize=Math.max(largest,Math.min(240,available));
+    frame.style.width=frameSize+"px";
+    frame.style.height=frameSize+"px";
+    if(list) {
+      stage.style.width=frameSize+"px";
+      stage.style.maxHeight=frameSize+"px";
+    }
+  }
+  const width=Math.max(parseFloat(stage.style.width),frameSize)+16;
+  const height=(looks.length>1 ? frameSize : list ? stage.offsetHeight : size)
+    +(hasHeading?52:16)+(panel.querySelector(".variant-footer")?32:0);
   panel.style.width=width+"px";
   stage.style.marginInline="auto";
-  tabs.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({block:"nearest",inline:"nearest"});
+  tabs.scrollLeft=tabScroll;
   panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
   panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
 }

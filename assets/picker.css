@@ -97,3 +97,5 @@ svg {width:18px;height:18px;}
 #variants .radial-alt {border:1px solid var(--vscode-widget-border,#777);border-radius:18px;padding:2px 5px;}
 #variants .variant-heading {gap:5px;}
 #variants .variant-heading > .appearance-tabs {min-width:0;}
+.variant-frame {display:grid;place-items:center;margin-inline:auto;}
+.variant-footer {height:32px;display:flex;align-items:center;justify-content:center;}
