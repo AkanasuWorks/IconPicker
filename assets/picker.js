@@ -81,17 +81,25 @@ function appearanceChoices(family, appearance) {
   const columnRank=new Map(pickerColumns.map((row,index)=>[row.id,index]));
   ordinary.sort((a,b)=>(columnRank.get(rowFor(a))??Infinity)-(columnRank.get(rowFor(b))??Infinity));
   const axis=/(?:^|[-:])(?:both|horizontal|vertical|up-down|down-up|left-right|right-left)(?=-|$)/;
+  const directionFamilies=/^(?:arrows?|chevrons?|caret|corner|u-turn|s-turn|trending|direction)(?:-|$)|^(?:circle|square|square-rounded)-(?:open-)?(?:arrow|chevrons?|caret)(?:-|$)/;
+  const directionalFamily=directionFamilies.test(family.ids[0].split(":").at(-1));
+  const rowLabels=new Map((layout.matrix?.rows ?? []).map(row=>[row.id,row.label?.trim().toLowerCase()]));
   const isAlt=id=>{
     const row=rowFor(id);
-    const label=layout.matrix?.rows?.find(item=>item.id===row)?.label;
+    const label=rowLabels.get(row);
     return /^(?:alt|alternative)(?:-|$)/i.test(label || row);
   };
   const alternatives=ordinary.some(id=>!isAlt(id)) ? ordinary.filter(isAlt) : [];
   const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
     const row=rowFor(id);
-    const assigned=V.assignedDirection(layout,id);
-    const outer=!assigned && (axis.test(row) || axis.test(id));
-    return {id,outer,assigned,off:row==="off" || /-off$/.test(id),direction:outer ? undefined : V.direction(layout,id)};
+    const name=id.split(":").at(-1);
+    const placement=/^(top|bottom|left|right)-side$/;
+    const manual=layout.iconDetails?.[id]?.direction;
+    const usePosition=manual!==undefined || directionalFamily || placement.test(rowLabels.get(row) ?? row);
+    const assigned=usePosition ? V.assignedDirection(layout,id) : undefined;
+    const outer=directionalFamily && !assigned && (axis.test(row) || axis.test(name));
+    const direction=usePosition && !outer ? V.direction(layout,id) : undefined;
+    return {id,outer,assigned,off:row==="off" || /-off$/.test(id),direction};
   });
   const directional=candidates.filter(item=>item.direction && item.direction!=="center");
   const unique=new Set(directional.map(item=>item.direction));
