@@ -302,13 +302,11 @@ function renderVariants() {
 
   const tabs=element("div");
   tabs.className="appearance-tabs";
-  for(const [index,look] of looks.entries()) {
+  for(const look of looks) {
     const representative=look.basicIcon ?? look.ids[0];
     const tab=representative ? iconButton(representative,()=>{}) : element("button","○");
     tab.setAttribute("aria-label",representative ? "系統を切り替え — "+library.get(representative).name : "空の系統");
     tab.setAttribute("aria-pressed",String(look===appearance));
-    const arc=looks.length>1 ? (2*index/(looks.length-1)-1)**2 : 0;
-    tab.style.marginTop=Math.round(12*arc)+"px";
     tab.onclick=event=>{
       activeAppearance=look.id;
       activeCharacterKind=undefined;
@@ -566,7 +564,6 @@ function renderVariants() {
   if(!list && looks.length>1) {
     const offset=Math.max(0,(frameSize-size)/2);
     content.style.marginTop=offset+"px";
-    heading.style.transform="translateY("+offset+"px)";
     heading.classList.add("variant-heading-docked");
   }
   const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,Math.min(looks.length>1?240:190,innerWidth-16));
@@ -589,8 +586,22 @@ function renderVariants() {
     const top=centerY-centerOffset;
     panel.style.top=top+"px";
     if(hasHeading) {
-      const offset=Math.max(0,(frameSize-size)/2);
-      heading.style.transform="translateY("+Math.max(offset,4-top)+"px)";
+      const buttons=[...tabs.children];
+      const orbit=paintedRadius+17;
+      const angleStep=2*Math.asin(Math.min(1,16/orbit));
+      const positions=direction=>buttons.map((_,index)=>{
+        const angle=direction+(index-(buttons.length-1)/2)*angleStep;
+        return {x:Math.cos(angle)*orbit,y:Math.sin(angle)*orbit};
+      });
+      const options=[-Math.PI/2,Math.PI/2,0,Math.PI].map(positions);
+      const overflow=points=>points.reduce((sum,point)=>sum+
+        Math.max(0,15-centerX-point.x,centerX+point.x+15-innerWidth)+
+        Math.max(0,14-centerY-point.y,centerY+point.y+14-innerHeight),0);
+      const best=options.reduce((first,option)=>overflow(option)<overflow(first)?option:first);
+      buttons.forEach((button,index)=>{
+        button.style.left="calc(50% + "+best[index].x+"px)";
+        button.style.top=(centerOffset-8+best[index].y)+"px";
+      });
     }
   }
 }
