@@ -118,3 +118,4 @@ svg {width:18px;height:18px;}
 .radial-item.character-hub {position:absolute;}
 .character-hub-indicator {position:absolute;right:1px;bottom:0;font-size:9px;line-height:1;pointer-events:none;}
 .radial-item .character-hub-indicator {right:auto;bottom:auto;}
+nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelectionBackground,#414141);color:var(--vscode-list-activeSelectionForeground,#fff);}

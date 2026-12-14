@@ -433,6 +433,42 @@ document.addEventListener("pointerdown",event=>{
   if(!$("variants").hidden && !$("variants").contains(event.target) &&
     !event.target.closest("#catalog .tile")) closeVariants();
 });
+function connectOutline(entries) {
+  const catalog=$("catalog"), outline=$("outline");
+  let current;
+  const follow=entry=>{
+    if(!entry)return;
+    if(current!==entry) {
+      current?.button.removeAttribute("aria-current");
+      entry.button.setAttribute("aria-current","location");
+      current=entry;
+    }
+    const group=entry.button.closest("details");
+    if(!group.open) {
+      for(const other of outline.querySelectorAll("details"))other.open=other===group;
+      outlineCategory=entry.category;
+    }
+    const container=outline.getBoundingClientRect();
+    const row=entry.button.getBoundingClientRect();
+    if(row.top<container.top)outline.scrollTop+=row.top-container.top;
+    else if(row.bottom>container.bottom)outline.scrollTop+=row.bottom-container.bottom;
+  };
+  catalog.onscroll=()=>{
+    const top=catalog.getBoundingClientRect().top;
+    let active=entries[0];
+    for(const entry of entries) {
+      if(entry.block.getBoundingClientRect().top>top+12)break;
+      active=entry;
+    }
+    if(catalog.scrollHeight>catalog.clientHeight &&
+      catalog.scrollTop+catalog.clientHeight>=catalog.scrollHeight-1)active=entries.at(-1);
+    follow(active);
+  };
+  for(const entry of entries)entry.button.onclick=()=>{
+    follow(entry);
+    catalog.scrollTop+=entry.block.getBoundingClientRect().top-catalog.getBoundingClientRect().top;
+  };
+}
 function draw() {
   observers.forEach(observer => observer.disconnect());
   observers = [];
@@ -456,10 +492,12 @@ function draw() {
     $("catalog").append(recent);
   }
   const categoryNodes = new Map();
+  const outlineEntries=[];
   outlineCategory ??= categories[0];
   for (const section of sections) {
     const families = section.families.filter(family =>
       !query.length || query.every(word => section.name.toLowerCase().includes(word) ||
+        family.label?.toLowerCase().includes(word) ||
         family.ids.some(id => library.get(id).search.includes(word))));
     if (!families.length) continue;
     const category = section.id === "unclassified" ? "無分類" : section.category || "未分類";
@@ -481,9 +519,7 @@ function draw() {
     const block = element("section");
     block.dataset.section = section.id;
     const jump = element("button", section.name);
-    jump.onclick = () => {
-      $("catalog").scrollTop += block.getBoundingClientRect().top - $("catalog").getBoundingClientRect().top;
-    };
+    outlineEntries.push({block,button:jump,category});
     categoryNodes.get(category).append(jump);
     const grid = element("div");
     grid.className = "icons";
@@ -497,6 +533,7 @@ function draw() {
         tile.className = "tile";
         const representative=IconPickerVariants.catalogRepresentative(layout,family);
         const button=iconButton(representative,()=>family.ids.length>1 ? openVariants(family,button) : choose(family.ids[0]));
+        if(family.label)button.dataset.iconName=family.label;
         tile.append(button);
         if (family.ids.length > 1) {
           const count = element("span", String(family.ids.length));
@@ -521,6 +558,8 @@ function draw() {
       observer.observe(sentinel);
     } else while (cursor < families.length) append();
   }
+  connectOutline(outlineEntries);
+  if(query.length && ![...categoryNodes.values()].some(group=>group.open))categoryNodes.values().next().value?.setAttribute("open","");
   $("status").textContent = $("catalog").childElementCount ? "" : "一致するアイコンがありません";
 }
 window.addEventListener("message", event => {

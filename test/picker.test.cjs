@@ -274,3 +274,24 @@ test("a mistaken selection can be replaced without notifying the host",()=>{
  assert.deepEqual(t.sent.filter(message=>message.type==="selected").map(message=>message.id),["tabler:outline:circle"]);
  t.dom.window.close();
 });
+
+test("the outline follows catalog scrolling but only click navigates back",()=>{
+ const t=setup();
+ const catalog=t.d.getElementById("catalog"), outline=t.d.getElementById("outline");
+ const blocks=[...catalog.querySelectorAll("section")];
+ const links=[...outline.querySelectorAll("button")];
+ catalog.getBoundingClientRect=()=>({top:0,bottom:200});
+ blocks.forEach((block,index)=>{
+   block.getBoundingClientRect=()=>({top:index*100-catalog.scrollTop});
+ });
+ catalog.scrollTop=300;
+ catalog.dispatchEvent(new t.w.Event("scroll"));
+ assert.equal(links[3].getAttribute("aria-current"),"location");
+ outline.scrollTop=120;
+ outline.dispatchEvent(new t.w.Event("scroll"));
+ assert.equal(catalog.scrollTop,300);
+ links[1].click();
+ assert.equal(catalog.scrollTop,100);
+ assert.equal(links[1].getAttribute("aria-current"),"location");
+ t.dom.window.close();
+});
