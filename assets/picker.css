@@ -99,3 +99,4 @@ svg {width:18px;height:18px;}
 #variants .variant-heading > .appearance-tabs {min-width:0;}
 .variant-frame {display:grid;place-items:center;margin-inline:auto;}
 .variant-footer {height:32px;display:flex;align-items:center;justify-content:center;}
+#variants.approaching-appearance {pointer-events:auto;}

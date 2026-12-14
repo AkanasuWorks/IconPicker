@@ -52,10 +52,11 @@ function choose(id) {
   host.postMessage({type:"selected", id});
 }
 let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer, appearancePlans, openLooks;
+let approachingAppearance=false;
 let outlineCategory;
 function cancelRadialClose() { clearTimeout(closeTimer); }
 function scheduleRadialClose(event) {
-  if(event.pointerType==="touch")return;
+  if(event.pointerType==="touch" || approachingAppearance)return;
   cancelRadialClose();
   closeTimer=setTimeout(closeVariants,120);
 }
@@ -64,6 +65,8 @@ function closeVariants() {
   hideIconName();
   $("variants").hidden=true;
   openFamily=undefined;
+  approachingAppearance=false;
+  $("variants").classList.remove("approaching-appearance");
 }
 function characterOrder() {
   try { return localStorage.getItem("iconPickerLetterOrder")==="qwerty" ? "qwerty" : "abc"; }
@@ -152,6 +155,7 @@ function appearanceChoices(family, appearance) {
 }
 function openVariants(family, anchor) {
   openFamily=family;
+  approachingAppearance=false;
   openLooks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
   appearancePlans=openLooks.map(look=>appearanceChoices(family,look));
   activeAppearance=openLooks[0].id;
@@ -177,7 +181,13 @@ function renderVariants() {
     const tab=representative ? iconButton(representative,()=>{}) : element("button","○");
     tab.setAttribute("aria-label",representative ? "系統を切り替え — "+library.get(representative).name : "空の系統");
     tab.setAttribute("aria-pressed",String(look===appearance));
-    tab.onclick=()=>{activeAppearance=look.id;activeCharacterKind=undefined;renderVariants();};
+    tab.onclick=event=>{
+      activeAppearance=look.id;
+      activeCharacterKind=undefined;
+      approachingAppearance=event.detail>0;
+      renderVariants();
+      if(!event.detail)$("variants").querySelector('.variant-heading [aria-pressed="true"]')?.focus({preventScroll:true});
+    };
     tabs.append(tab);
   }
   if(looks.length>1) heading.append(tabs);
@@ -243,7 +253,11 @@ function renderVariants() {
     }
     stage.append(button);
   }
-  stage.onpointerenter=cancelRadialClose;
+  stage.onpointerenter=()=>{
+    cancelRadialClose();
+    approachingAppearance=false;
+    panel.classList.remove("approaching-appearance");
+  };
   stage.onpointerleave=scheduleRadialClose;
   tabs.onpointerenter=cancelRadialClose;
   tabs.onpointerleave=scheduleRadialClose;
@@ -270,6 +284,12 @@ function renderVariants() {
     panel.append(footer);
   }
   panel.classList.toggle("character-open",list);
+  panel.classList.toggle("approaching-appearance",approachingAppearance);
+  panel.onpointerleave=event=>{
+    if(!approachingAppearance || event.pointerType==="touch")return;
+    approachingAppearance=false;
+    scheduleRadialClose(event);
+  };
   if(characterKind) {
     const keyboard=element("div");keyboard.className="character-panel";
     const controls=element("div");controls.className="character-controls";
