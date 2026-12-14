@@ -101,7 +101,7 @@ function characterHub(kind,characters) {
   return button;
 }
 let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer, appearancePlans, openLooks;
-let approachingAppearance=false;
+let approachingAppearance=false, previousCircle, displayedCircle;
 let outlineCategory;
 function cancelRadialClose() { clearTimeout(closeTimer); }
 function scheduleRadialClose(event) {
@@ -135,6 +135,7 @@ function closeVariants() {
   $("variants").hidden=true;
   openFamily=undefined;
   approachingAppearance=false;
+  previousCircle=displayedCircle=undefined;
   $("variants").classList.remove("approaching-appearance");
 }
 function characterOrder() {
@@ -257,6 +258,7 @@ function appearanceChoices(family, appearance) {
 function openVariants(family, anchor, event) {
   openFamily=family;
   approachingAppearance=false;
+  previousCircle=displayedCircle=undefined;
   openLooks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
   appearancePlans=openLooks.map(look=>appearanceChoices(family,look));
   activeAppearance=openLooks[0].id;
@@ -288,17 +290,24 @@ function renderVariants() {
 
   const tabs=element("div");
   tabs.className="appearance-tabs";
-  for(const look of looks) {
+  for(const [index,look] of looks.entries()) {
     const representative=look.basicIcon ?? look.ids[0];
     const tab=representative ? iconButton(representative,()=>{}) : element("button","○");
     tab.setAttribute("aria-label",representative ? "系統を切り替え — "+library.get(representative).name : "空の系統");
     tab.setAttribute("aria-pressed",String(look===appearance));
+    const arc=looks.length>1 ? (2*index/(looks.length-1)-1)**2 : 0;
+    tab.style.marginTop=Math.round(12*arc)+"px";
     tab.onclick=event=>{
       activeAppearance=look.id;
       activeCharacterKind=undefined;
-      approachingAppearance=event.detail>0;
+      previousCircle=event.detail>0 ? displayedCircle : undefined;
+      approachingAppearance=Boolean(previousCircle);
       renderVariants();
-      if(approachingAppearance)closeTimer=setTimeout(closeVariants,650);
+      if(!displayedCircle || displayedCircle.radius>=previousCircle?.radius) {
+        approachingAppearance=false;
+        previousCircle=undefined;
+        panel.classList.remove("approaching-appearance");
+      }
       if(!event.detail)$("variants").querySelector(".variant-heading [aria-pressed='true']")?.focus({preventScroll:true});
     };
     tabs.append(tab);
@@ -315,7 +324,7 @@ function renderVariants() {
   const points=grid || characterKind ? [] : V.radialPositions(items,innerBoundary);
   const frame=element("div");
   frame.className="variant-frame";
-  const radius=Math.max(coreRadius,looks.length>1 && points.length===1?50:30,...points.map(point=>Math.hypot(point.x,point.y)+23));
+  const radius=Math.max(coreRadius,30,...points.map(point=>Math.hypot(point.x,point.y)+23));
   const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
   const scale=Math.min(0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
@@ -386,7 +395,7 @@ function renderVariants() {
   tabs.onpointerleave=scheduleRadialClose;
   let paintedRadius=size/2;
   if(!list) {
-    const circleRadius=points.length ? Math.max(coreRadius,looks.length>1 && points.length===1?50:0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+23))*scale : size/2;
+    const circleRadius=points.length ? Math.max(coreRadius,0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+23))*scale : size/2;
     paintedRadius=circleRadius;
     stage.style.clipPath="circle("+circleRadius+"px)";
     stage.style.pointerEvents="auto";
@@ -425,7 +434,7 @@ function renderVariants() {
     if(off) {
       const available=slots.filter(slot=>!slot.id);
       const distance=slot=>Math.abs((slot.angle-315+540)%360-180);
-      const nearest=available.reduce((best,slot)=>distance(slot)<distance(best)?slot:best);
+      const nearest=original && !binary ? slots[1] : available.reduce((best,slot)=>distance(slot)<distance(best)?slot:best);
       nearest.id=off;
     }
     const remaining=core.filter(id=>id!==original && id!==off);
@@ -465,11 +474,6 @@ function renderVariants() {
   panel.replaceChildren(heading,frame);
   panel.classList.toggle("character-open",list);
   panel.classList.toggle("approaching-appearance",approachingAppearance);
-  panel.onpointerleave=event=>{
-    if(!approachingAppearance || event.pointerType==="touch")return;
-    approachingAppearance=false;
-    scheduleRadialClose(event);
-  };
   if(characterKind) {
     const keyboard=element("div");keyboard.className="character-panel";
     const controls=element("div");controls.className="character-controls";
@@ -558,18 +562,20 @@ function renderVariants() {
   }
   const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,Math.min(looks.length>1?240:190,innerWidth-16));
   const height=(looks.length>1 ? frameSize : list ? stage.offsetHeight : size)
-    +(hasHeading?52:16)+20;
+    +(hasHeading?64:16)+20;
   panel.style.width=width+"px";
   stage.style.marginInline="auto";
   tabs.scrollLeft=tabScroll;
   if(list) {
+    displayedCircle=undefined;
     panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
     panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
   } else {
     // Only the visible circle determines whether its center needs moving.
     const centerX=Math.max(paintedRadius,Math.min(menuAnchor.x,innerWidth-paintedRadius));
     const centerY=Math.max(paintedRadius,Math.min(menuAnchor.y,innerHeight-paintedRadius));
-    const centerOffset=(hasHeading?44:8)+(looks.length>1?Math.max(frameSize,size):size)/2;
+    displayedCircle={x:centerX,y:centerY,radius:paintedRadius};
+    const centerOffset=(hasHeading?56:8)+(looks.length>1?Math.max(frameSize,size):size)/2;
     panel.style.left=(centerX-width/2)+"px";
     const top=centerY-centerOffset;
     panel.style.top=top+"px";
@@ -579,6 +585,16 @@ function renderVariants() {
     }
   }
 }
+document.addEventListener("pointermove",event=>{
+  if(!approachingAppearance || !previousCircle || event.pointerType==="touch")return;
+  if(event.target.closest?.(".variant-heading"))return;
+  const inside=circle=>Math.hypot(event.clientX-circle.x,event.clientY-circle.y)<=circle.radius;
+  if(displayedCircle && inside(displayedCircle)){
+    approachingAppearance=false;
+    previousCircle=undefined;
+    $("variants").classList.remove("approaching-appearance");
+  } else if(!inside(previousCircle))closeVariants();
+});
 document.addEventListener("pointerdown",event=>{
   if(!$("variants").hidden && !$("variants").contains(event.target) &&
     !event.target.closest("#catalog .tile")) closeVariants();

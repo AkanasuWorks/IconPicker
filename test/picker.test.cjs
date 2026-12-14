@@ -246,7 +246,7 @@ test("pointer travel from a tab to a smaller appearance stays open until it leav
  t.d.querySelectorAll(".appearance-tabs button")[2].dispatchEvent(new t.w.MouseEvent("click",{detail:1}));
  assert.ok(panel.classList.contains("approaching-appearance"));
  panel.querySelector(".appearance-tabs").dispatchEvent(event("pointerleave"));
- assert.equal(pending.size,1);
+ assert.equal(pending.size,0);
  const circle=panel.querySelector(".radial-stage");
  circle.dispatchEvent(event("pointerenter"));
  assert.equal(panel.classList.contains("approaching-appearance"),false);
