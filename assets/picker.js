@@ -93,13 +93,19 @@ function appearanceChoices(family, appearance) {
   const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
     const row=rowFor(id);
     const name=id.split(":").at(-1);
-    const placement=/^(top|bottom|left|right)-side$/;
+    const placement=/^(?:(top|bottom|left|right)-side|center|cneter|middle)$/;
     const manual=layout.iconDetails?.[id]?.direction;
-    const usePosition=manual!==undefined || directionalFamily || placement.test(rowLabels.get(row) ?? row);
-    const assigned=usePosition ? V.assignedDirection(layout,id) : undefined;
+    // The arrow reverses between expand and collapse, while the bar stays put.
+    const bar=name.match(/^layout-(navbar|bottombar|sidebar-left|sidebar-right)-(?:collapse|expand)$/)?.[1];
+    const barPosition={navbar:"up",bottombar:"down","sidebar-left":"left","sidebar-right":"right"}[bar];
+    const label=rowLabels.get(row) || row;
+    const centerPosition=/^(?:center|cneter|middle)$/.test(label) ? "center" : undefined;
+    const side=label.endsWith("-side") ? label : undefined;
+    const usePosition=manual!==undefined || Boolean(barPosition) || directionalFamily || placement.test(label);
+    const assigned=manual ?? barPosition ?? centerPosition ?? (usePosition ? V.assignedDirection(layout,id) : undefined);
     const outer=directionalFamily && !assigned && (axis.test(row) || axis.test(name));
-    const direction=usePosition && !outer ? V.direction(layout,id) : undefined;
-    return {id,outer,assigned,off:row==="off" || /-off$/.test(id),direction};
+    const direction=usePosition && !outer ? assigned ?? V.direction(layout,id) : undefined;
+    return {id,outer,assigned,side,off:row==="off" || /-off$/.test(id),direction};
   });
   const directional=candidates.filter(item=>item.direction && item.direction!=="center");
   const unique=new Set(directional.map(item=>item.direction));
@@ -108,11 +114,30 @@ function appearanceChoices(family, appearance) {
   const compareShapes=!hasAssignedPosition && (turns.length>1 || (directional.length>=ordinary.length/2 && directional.length!==unique.size));
   const useCompass=!compareShapes && unique.size>=2 && directional.length>=ordinary.length/2;
   const fallbackBasic=!useCompass && !characters.some(item=>item.id===ordinary[0]) ? ordinary[0] : undefined;
-  const basic=appearance.basicIcon !== undefined ? appearance.basicIcon :
-    family.basicIcon !== undefined ? family.basicIcon : ordinary.find(id=>rowFor(id)==="base") ?? fallbackBasic;
+  const original=ordinary.find(id=>rowFor(id)==="base");
+  const basic=appearance.basicIcon ?? original ??
+    (appearance.basicIcon===null || family.basicIcon===null ? undefined : family.basicIcon ?? fallbackBasic);
   const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : item.assigned}));
   const center=items.find(item=>item.id===basic);
-  if(center && !center.direction && !center.outer && !center.off)center.direction="center";
+  if(center && !center.direction && !center.outer && !center.off) {
+    center.direction="center";
+    const middle=items.find(item=>item!==center && item.direction==="center");
+    if(middle) {
+      middle.direction="up";
+      middle.outer=true;
+      const top=items.find(item=>item.side==="top-side" && item.direction==="up");
+      const bottom=items.find(item=>item.side==="bottom-side" && item.direction==="down");
+      if(top && bottom) {
+        top.direction="up-left";
+        bottom.direction="up-right";
+        top.outer=bottom.outer=true;
+      }
+    }
+  }
+  if(items.length===1 && !groups.length) {
+    items[0].direction="center";
+    items[0].outer=false;
+  }
   const off=items.find(item=>item.off);
   if(off) {
     if(items.length===2 && groups.length===0){
@@ -171,7 +196,8 @@ function renderVariants() {
   const points=grid || characterKind ? [] : V.radialPositions(items);
   const radius=Math.max(30,...points.map(point=>Math.hypot(point.x,point.y)+29));
   const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)));
-  const scale=Math.min(0.64,available/(radius*2+8));
+  const compactPair=items.length===2 && items.some(item=>item.off);
+  const scale=Math.min(compactPair?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
   const list=grid || Boolean(characterKind);
   const stage=element("div");

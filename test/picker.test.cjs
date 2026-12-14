@@ -169,3 +169,40 @@ test("eye variants stay radial and an on/off pair has two halves with no center"
  assert.equal(menu.querySelectorAll(".radial-boundary").length,1);
  t.dom.window.close();
 });
+
+test("layout bar collapse and expand use the bar's position, not the arrow direction",()=>{
+ const t=setup();
+ const tile=[...t.d.querySelectorAll("#catalog .tile button")].find(button=>
+   /^layout-(navbar|bottombar|sidebar-left|sidebar-right)-collapse$/.test(button.dataset.iconName));
+ tile.click();
+ for(const action of ["collapse","expand"]) {
+   const point=bar=>{
+     const svg=t.d.querySelector(`#variants .radial-item[data-icon-name="layout-${bar}-${action}"] svg`);
+     return [parseFloat(svg.style.left),parseFloat(svg.style.top)];
+   };
+   assert.ok(point("navbar")[1]<point("bottombar")[1]);
+   assert.ok(point("sidebar-left")[0]<point("sidebar-right")[0]);
+   if(action==="collapse")t.d.querySelectorAll(".appearance-tabs button")[1].click();
+ }
+ t.dom.window.close();
+});
+
+test("stack appearances distinguish the original from the middle-position variant",()=>{
+ const t=setup();
+ t.d.querySelector('#catalog [aria-label="stack"]').click();
+ const tabs=()=>[...t.d.querySelectorAll(".appearance-tabs button")];
+ tabs()[1].click();
+ const item=name=>t.d.querySelector(`#variants .radial-item[data-icon-name="${name}"]`);
+ assert.ok(item("stack-2").classList.contains("radial-center"));
+ const point=name=>{
+   const svg=item(name).querySelector("svg");
+   return [parseFloat(svg.style.left),parseFloat(svg.style.top)];
+ };
+ assert.ok(point("stack-front")[0]<point("stack-middle")[0]);
+ assert.ok(point("stack-back")[0]>point("stack-middle")[0]);
+ assert.ok(point("stack-middle")[1]<point("stack-front")[1]);
+ tabs()[2].click();
+ assert.equal(t.d.querySelectorAll("#variants .radial-item").length,1);
+ assert.ok(item("stack-3").classList.contains("radial-center"));
+ t.dom.window.close();
+});
