@@ -145,14 +145,15 @@
     next.matrix.heldInOther = (next.matrix.heldInOther ?? []).filter(id => modifier(next,id) !== modifierId);
     return next;
   }
-  function radialPositions(items) {
+  function radialPositions(items, innerRadius=47) {
+    const ringRadius=ring=>innerRadius+23+ring*46;
     if (!items.some(item => item.outer || (item.direction && item.direction !== "center"))) {
       const result = items.filter(item => item.direction === "center").slice(0,1).map(item => ({...item,x:0,y:0}));
       const remaining = items.filter(item => item.direction !== "center");
       const capacities=[];
       let total=0;
       while(total<remaining.length) {
-        const radius=70+capacities.length*46;
+        const radius=ringRadius(capacities.length);
         const capacity=Math.floor(Math.PI/Math.asin(20/radius));
         capacities.push(capacity);
         total+=capacity;
@@ -161,7 +162,7 @@
       for(const [ring,capacity] of capacities.entries()) {
         cumulative+=capacity;
         const end=Math.round(remaining.length*cumulative/total);
-        const count=end-offset, radius=70+ring*46;
+        const count=end-offset, radius=ringRadius(ring);
         const fixed=remaining.slice(offset,end).findIndex(item=>item.off);
         const start=fixed<0 ? -90 : -fixed*360/count;
         for(let index=0;index<count;index++) {
@@ -183,7 +184,7 @@
       const directed = directions[item.direction];
       let found;
       for (let ring = item.outer ? 1 : 0; !found; ring++) {
-        const radius = 70 + ring * 46;
+        const radius = ringRadius(ring);
         const anchors=placed.filter(point=>Math.abs(Math.hypot(point.x,point.y)-radius)<1)
           .map(point=>(Math.atan2(point.y,point.x)*180/Math.PI+360)%360).sort((a,b)=>a-b);
         const gaps=anchors.map((start,index)=>({start,size:(anchors[index+1]??anchors[0]+360)-start}));

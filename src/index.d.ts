@@ -44,5 +44,5 @@ export const variants: {
   mergeAppearance(layout: IconLayout, familyId: string, sourceId: string, targetId: string): IconLayout;
   bindModifier(layout: IconLayout, id: string, modifierId: string, keepInOther?: boolean): IconLayout;
   promoteModifier(layout: IconLayout, modifierId: string): IconLayout;
-  radialPositions<T extends {id: string; direction?: IconDirection}>(items: T[]): Array<T & {x: number; y: number}>;
+  radialPositions<T extends {id: string; direction?: IconDirection}>(items: T[], innerRadius?: number): Array<T & {x: number; y: number}>;
 };

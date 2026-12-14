@@ -176,9 +176,15 @@ test("eye variants stay radial and an on/off pair has two halves with no center"
  const anchor=t.d.querySelector('#catalog [aria-label="ear"]');
  anchor.click();
  const menu=t.d.getElementById("variants");
- assert.equal(menu.querySelectorAll(".radial-item").length,2);
+ assert.equal(menu.querySelectorAll(".variant-inner-disk button").length,2);
  assert.equal(menu.querySelector(".radial-center"),null);
  assert.equal(menu.querySelectorAll(".radial-boundary").length,1);
+ const pairSize=parseFloat(menu.querySelector(".variant-inner-disk").style.width);
+ const search=t.d.getElementById("search");
+ search.value="mood-look";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="mood-look-left"]').click();
+ assert.ok(parseFloat(menu.querySelector(".variant-inner-disk").style.width)>pairSize);
+
  t.dom.window.close();
 });
 
@@ -326,7 +332,8 @@ test("finger and gaze variants preserve direction and wink uses a compact pair",
  assert.ok(gaze("up")[1]<gaze("down")[1]);
  assert.ok(gaze("left")[0]<gaze("right")[0]);
  open("mood-wink","mood-wink");
- assert.ok(point("mood-wink")[0]<point("mood-wink-2")[0]);
+ const wink=name=>parseFloat(panel.querySelector(`.variant-inner-disk [data-icon-name="${name}"] svg`).style.left);
+ assert.ok(wink("mood-wink")<wink("mood-wink-2"));
  assert.equal(panel.querySelector(".radial-center"),null);
  t.dom.window.close();
 });

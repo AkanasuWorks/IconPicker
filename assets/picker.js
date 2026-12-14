@@ -220,7 +220,7 @@ function appearanceChoices(family, appearance) {
   }
   const compassOnly=!core.length && !binary && items.length===4 &&
     ["up","right","down","left"].every(direction=>items.some(item=>item.direction===direction));
-  if(compassOnly)core.push(...items.map(item=>item.id));
+  if(compassOnly || binary)core.push(...items.map(item=>item.id));
   const outerItems=items.filter(item=>!core.includes(item.id));
   if(core.length && outerItems.length===1) {
     const lone=outerItems[0];
@@ -246,7 +246,7 @@ function openVariants(family, anchor) {
   renderVariants();
 }
 function innerRingRadius(count) {
-  return count<2 ? (count?28:0) : Math.max(44,Math.ceil(21/(0.64*Math.sin(Math.PI/count))));
+  return count<2 ? (count?28:0) : Math.max(37,Math.ceil(23/(0.64*Math.sin(Math.PI/count))));
 }
 function renderVariants() {
   hideIconName();
@@ -283,20 +283,13 @@ function renderVariants() {
   const hasHeading=heading.childElementCount>0;
   heading.hidden=!hasHeading;
   const coreRadius=innerRingRadius(core.length);
-  const innerBoundary=coreRadius || (items.some(item=>item.direction==="center")?28:
-    items.length>4?47:0);
-  const radialOffset=innerBoundary?innerBoundary-47:0;
-  const points=grid || characterKind ? [] : V.radialPositions(items).map(point=>{
-    const distance=Math.hypot(point.x,point.y);
-    if(!distance || !radialOffset)return point;
-    const multiplier=(distance+radialOffset)/distance;
-    return {...point,x:point.x*multiplier,y:point.y*multiplier};
-  });
+  const innerBoundary=coreRadius || (items.some(item=>item.direction==="center")?28:47);
+  const points=grid || characterKind ? [] : V.radialPositions(items,innerBoundary);
   const frame=element("div");
   frame.className="variant-frame";
   const radius=Math.max(coreRadius,looks.length>1 && points.length===1?50:30,...points.map(point=>Math.hypot(point.x,point.y)+23));
   const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
-  const scale=Math.min(binary?0.44:0.64,available/(radius*2+8));
+  const scale=Math.min(0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
   const stage=element("div");
   stage.className="radial-stage";
@@ -310,7 +303,7 @@ function renderVariants() {
       button.style.left=size/2-27*scale+"px";button.style.top=size/2-27*scale+"px";
       button.style.width=54*scale+"px";button.style.height=54*scale+"px";
     } else {
-      const ring=Math.round((distance-70-radialOffset)/46);
+      const ring=Math.round((distance-innerBoundary-23)/46);
       const peers=points.filter(other=>Math.abs(Math.hypot(other.x,other.y)-distance)<1)
         .map(other=>({point:other,angle:(Math.atan2(other.y,other.x)*180/Math.PI+360)%360})).sort((a,b)=>a.angle-b.angle);
       const index=peers.findIndex(entry=>entry.point===point), angle=peers[index].angle;
@@ -404,7 +397,7 @@ function renderVariants() {
     const remaining=core.filter(id=>id!==original && id!==off);
     for(const slot of slots)if(!slot.id)slot.id=remaining.shift();
     const cardinal={right:0,down:90,left:180,up:270};
-    const ranked=(compassOnly?core.map(id=>({id,angle:cardinal[coreDirections[id]]})):slots)
+    const ranked=(compassOnly || binary ?core.map(id=>({id,angle:cardinal[coreDirections[id]]})):slots)
       .sort((a,b)=>a.angle-b.angle);
     for(const [index,piece] of ranked.entries()) {
       const button=iconButton(piece.id,()=>choose(piece.id));
@@ -510,9 +503,10 @@ function renderVariants() {
   if(looks.length>1) {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
-      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+23+Math.max(0,innerRingRadius(plan.core.length)-47)));
-      const binary=plan.binary;
-      return Math.min(available,(radius*2+8)*(binary ? 0.44 : 0.64));
+      const coreRadius=innerRingRadius(plan.core.length);
+      const inner=coreRadius || (plan.items.some(item=>item.direction==="center")?28:47);
+      const radius=Math.max(30,coreRadius,...V.radialPositions(plan.items,inner).map(point=>Math.hypot(point.x,point.y)+23));
+      return Math.min(available,(radius*2+8)*0.64);
     }));
     frameSize=largest;
     frame.style.width=frameSize+"px";
