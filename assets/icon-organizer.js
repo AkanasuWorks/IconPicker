@@ -877,6 +877,17 @@ function closeModifierPicker() {
   modifierPicker.node.remove();
   modifierPicker = undefined;
 }
+function openPairMarkPicker(source, anchor) {
+  openModifierPicker({
+    icon:layout.matrix?.pairMarks?.[source],
+    onChoose:mark=>{
+      const pairMarks={...layout.matrix?.pairMarks};
+      if(mark)pairMarks[source]=mark;
+      else delete pairMarks[source];
+      commit({...layout,matrix:{...layout.matrix,pairMarks}});
+    },
+  },anchor);
+}
 function openPairedIconPicker(source, anchor, afterChange) {
   openModifierPicker({
     icon:layout.matrix?.pairedIcons?.[source],
@@ -1161,10 +1172,15 @@ function renderMatrixCells() {
         const source=entry.appearance ? (entry.appearance.basicIcon ?? entry.appearance.ids[0]) : base.id;
         for (const id of linked) {
           const partner=pairs[id];
-          const control=button("",()=>openPairedIconPicker(id,control));
+          const control=button("",()=>openPairMarkPicker(id,control));
+          control.title="表示マークを変更（右クリックで対の相手を変更）";
+          control.oncontextmenu=event=>{
+            event.preventDefault();
+            openPairedIconPicker(id,control);
+          };
           control.classList.add("matrix-icon","paired-matrix-icon");
           control.setAttribute("aria-label",byId.get(partner).name);
-          control.append(svg(partner));
+          control.append(svg(layout.matrix?.pairMarks?.[id] ?? partner));
           bindMatrixPreview(control,partner);
           const section=layout.sections.find(section=>section.families.some(family=>family.ids.includes(partner)));
           if(section)draggable(control,{kind:"member",section:section.id,id:partner,fromPair:true});
