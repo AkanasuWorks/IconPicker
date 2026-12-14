@@ -132,7 +132,7 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 #catalog .icon svg,#variants .radial-item svg,#variants .variant-inner-disk .icon svg {width:18px;height:18px;}
 #variants .radial-stage:has(.radial-item,.variant-inner-disk),
 #variants .radial-stage :is(.radial-item,.variant-inner-disk button) {
-  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='2.5' fill='%23fff' fill-opacity='.48' stroke='%2310151c' stroke-opacity='.75'/%3E%3C/svg%3E") 6 6, crosshair;
+  cursor:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAKklEQVR4nGMQEJVhIAWTpJhqGmagYbwaZvz//78KGaNrGgIaSPb0IIg4APflYXHe1uOsAAAAAElFTkSuQmCC") 6 6, default;
 }
 #variants :is(.radial-item,.variant-inner-disk .icon)[aria-pressed="true"] {background:var(--vscode-button-background,#365f86);color:var(--vscode-button-foreground,#fff);}
 #variants :is(.radial-item,.variant-inner-disk .icon):hover {background:var(--vscode-list-hoverBackground,#606872);}
