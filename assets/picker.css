@@ -121,3 +121,10 @@ svg {width:18px;height:18px;}
 .character-hub-indicator {position:absolute;right:1px;bottom:0;font-size:9px;line-height:1;pointer-events:none;}
 .radial-item .character-hub-indicator {right:auto;bottom:auto;}
 nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelectionBackground,#414141);color:var(--vscode-list-activeSelectionForeground,#fff);}
+.variant-content {width:100%;min-width:0;display:flex;align-items:center;flex-direction:column;}
+.variant-name-row {width:100%;height:20px;display:grid;place-items:center;min-width:0;pointer-events:none;}
+#variant-icon-name {display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--vscode-descriptionForeground,#ddd);text-shadow:0 1px 3px var(--vscode-editor-background,#222);}
+#variant-icon-name[hidden] {display:none;}
+.variant-name-row.variant-alt-path,.variant-footer {pointer-events:auto;}
+.variant-footer {width:100%;height:auto;max-height:56px;overflow:auto;padding:2px 0;justify-content:center;align-items:flex-start;}
+#variants .variant-footer .radial-alt {flex-wrap:wrap;overflow:visible;align-items:center;}

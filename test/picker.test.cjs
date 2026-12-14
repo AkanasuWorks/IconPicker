@@ -133,6 +133,7 @@ test("icon name remains visible on hover and hides on departure and menu close",
  const icon=t.d.querySelector('#variants [aria-label="circle-dashed"]')??t.d.querySelector('#variants .radial-item');
  icon.dispatchEvent(new t.w.Event('pointerenter'));
  const tooltip=t.d.querySelector('[role="tooltip"]');
+ assert.equal(tooltip.closest(".variant-name-row").previousElementSibling.className,"radial-stage");
  assert.equal(tooltip.hidden,false);assert.equal(tooltip.textContent,icon.dataset.iconName);
  icon.dispatchEvent(new t.w.Event('pointerleave'));assert.equal(tooltip.hidden,true);
  icon.dispatchEvent(new t.w.Event('pointerenter'));icon.click();assert.equal(tooltip.hidden,true);

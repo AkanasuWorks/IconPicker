@@ -10,8 +10,19 @@ function element(tag, text) {
   return node;
 }
 let nameTooltip;
-function hideIconName() { if(nameTooltip)nameTooltip.hidden=true; }
+function hideIconName() {
+  if(nameTooltip)nameTooltip.hidden=true;
+  const fixed=$("variant-icon-name");
+  if(fixed)fixed.hidden=true;
+}
 function showIconName(button) {
+  const fixed=button.closest("#variants")?.querySelector("#variant-icon-name");
+  if(fixed) {
+    if(nameTooltip)nameTooltip.hidden=true;
+    fixed.textContent=button.dataset.iconName;
+    fixed.hidden=false;
+    return;
+  }
   if(!nameTooltip) {
     nameTooltip=element("div");nameTooltip.className="icon-name-tooltip";
     nameTooltip.setAttribute("role","tooltip");document.body.append(nameTooltip);
@@ -252,7 +263,7 @@ function renderVariants() {
   const frame=element("div");
   frame.className="variant-frame";
   const radius=Math.max(30,...points.map(point=>Math.hypot(point.x,point.y)+29));
-  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)-(hasFooter?32:0)));
+  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)-20-(hasFooter?56:0)));
   const compactPair=items.length===2 && items.some(item=>item.off);
   const scale=Math.min(compactPair?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
@@ -337,18 +348,31 @@ function renderVariants() {
     line.style.left=(size-diameter)/2+"px";line.style.top=(size-diameter)/2+"px";
     stage.append(line);
   }
-  frame.append(stage);
-  panel.replaceChildren(heading,frame);
-  if(hasFooter) {
+  const content=element("div");
+  content.className="variant-content";
+  const nameRow=element("div");
+  nameRow.className="variant-name-row";
+  const fixedName=element("span");
+  fixedName.id="variant-icon-name";
+  fixedName.setAttribute("role","tooltip");
+  fixedName.hidden=true;
+  nameRow.append(fixedName);
+  content.append(stage,nameRow);
+  if(hasFooter && alternatives.length && !characterKind) {
     const footer=element("div");
     footer.className="variant-footer";
-    if(alternatives.length && !characterKind) {
-      const label=element("span","Alt");
-      label.className="variant-control-label";
-      footer.append(label,extra);
+    const label=element("span","Alt");
+    label.className="variant-control-label";
+    footer.append(label,extra);
+    nameRow.classList.add("variant-alt-path");
+    for(const node of [nameRow,footer]) {
+      node.onpointerenter=cancelRadialClose;
+      node.onpointerleave=scheduleRadialClose;
     }
-    panel.append(footer);
+    content.append(footer);
   }
+  frame.append(content);
+  panel.replaceChildren(heading,frame);
   panel.classList.toggle("character-open",list);
   panel.classList.toggle("approaching-appearance",approachingAppearance);
   panel.onpointerleave=event=>{
@@ -429,15 +453,15 @@ function renderVariants() {
     }));
     frameSize=largest;
     frame.style.width=frameSize+"px";
-    frame.style.height=frameSize+"px";
+    frame.style.height=(frameSize+20+(hasFooter?56:0))+"px";
     if(list) {
       stage.style.width=frameSize+"px";
       stage.style.maxHeight=frameSize+"px";
     }
   }
-  const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,looks.length>1?Math.min(240,innerWidth-16):0);
+  const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,Math.min(looks.length>1?240:190,innerWidth-16));
   const height=(looks.length>1 ? frameSize : list ? stage.offsetHeight : size)
-    +(hasHeading?52:16)+(panel.querySelector(".variant-footer")?32:0);
+    +(hasHeading?52:16)+20+(hasFooter?56:0);
   panel.style.width=width+"px";
   stage.style.marginInline="auto";
   tabs.scrollLeft=tabScroll;
