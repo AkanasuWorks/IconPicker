@@ -202,7 +202,7 @@ function appearanceChoices(family, appearance) {
   }
   const off=items.find(item=>item.off);
   if(off) {
-    if(items.length===2 && groups.length===0){
+    if(items.length===2 && groups.length===0 && alternatives.length===0){
       for(const item of items){item.direction=item===off?"right":"left";item.outer=false;}
     } else if(useCompass || hasAssignedPosition) {
       off.direction="right";
@@ -210,14 +210,17 @@ function appearanceChoices(family, appearance) {
     }
   }
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
-  const binary=Boolean(off && items.length===2 || wink && items.length===2);
+  const binary=Boolean(items.length===2 && (wink || off && alternatives.length===0));
   const inward=off && !binary && items.some(item=>!item.off && item.direction!=="center");
   const core=[...alternatives];
-  if(inward)core.push(...items.filter(item=>item.off).map(item=>item.id));
+  if(inward || core.length && off && !binary)core.push(...items.filter(item=>item.off).map(item=>item.id));
   if(core.length) {
     const original=items.find(item=>item.direction==="center");
     if(original)core.unshift(original.id);
   }
+  const compassOnly=!core.length && !binary && items.length===4 &&
+    ["up","right","down","left"].every(direction=>items.some(item=>item.direction===direction));
+  if(compassOnly)core.push(...items.map(item=>item.id));
   const outerItems=items.filter(item=>!core.includes(item.id));
   if(core.length && outerItems.length===1) {
     const lone=outerItems[0];
@@ -229,7 +232,7 @@ function appearanceChoices(family, appearance) {
     surrounding[0].direction="left";
     surrounding[1].direction="right";
   }
-  return {characters,directKind,items:outerItems,core,coreOriginal:basic,coreOff:off?.id,binary,grid:compareShapes || items.length>44 || core.length>8};
+  return {characters,directKind,items:outerItems,core,coreOriginal:compassOnly?undefined:basic,coreOff:off?.id,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>8};
 }
 function openVariants(family, anchor) {
   openFamily=family;
@@ -273,14 +276,16 @@ function renderVariants() {
     tabs.append(tab);
   }
   cancelRadialClose();
-  const {characters,directKind,items,core,coreOriginal,coreOff,binary,grid}=appearancePlans[looks.indexOf(appearance)];
+  const {characters,directKind,items,core,coreOriginal,coreOff,compassOnly,coreDirections,binary,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
   const list=grid || Boolean(characterKind);
   if(looks.length>1)heading.append(tabs);
   const hasHeading=heading.childElementCount>0;
   heading.hidden=!hasHeading;
   const coreRadius=innerRingRadius(core.length);
-  const radialOffset=Math.max(0,coreRadius-40);
+  const innerBoundary=coreRadius || (items.some(item=>item.direction==="center")?28:
+    items.length>4?47:0);
+  const radialOffset=innerBoundary?innerBoundary-47:0;
   const points=grid || characterKind ? [] : V.radialPositions(items).map(point=>{
     const distance=Math.hypot(point.x,point.y);
     if(!distance || !radialOffset)return point;
@@ -313,7 +318,7 @@ function renderVariants() {
       const next=peers[(index+1)%peers.length].angle;
       const before=peers.length===1?180:((angle-previous+360)%360)/2;
       const after=peers.length===1?180:((next-angle+360)%360)/2;
-      const inner=ring===0?Math.max(coreRadius,points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-23;
+      const inner=ring===0?innerBoundary:distance-23;
       const outer=distance+23, polygon=[];
       if(peers.length>1){
         const separator=element("div");
@@ -361,7 +366,7 @@ function renderVariants() {
   }
   const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+23));
   if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
-  if(coreRadius)boundaries.add(coreRadius);
+  if(innerBoundary)boundaries.add(innerBoundary);
   for(const boundary of boundaries) {
     const line=element("div");line.className="radial-boundary";
     const diameter=boundary*2*scale;
@@ -398,7 +403,9 @@ function renderVariants() {
     }
     const remaining=core.filter(id=>id!==original && id!==off);
     for(const slot of slots)if(!slot.id)slot.id=remaining.shift();
-    const ranked=slots.sort((a,b)=>a.angle-b.angle);
+    const cardinal={right:0,down:90,left:180,up:270};
+    const ranked=(compassOnly?core.map(id=>({id,angle:cardinal[coreDirections[id]]})):slots)
+      .sort((a,b)=>a.angle-b.angle);
     for(const [index,piece] of ranked.entries()) {
       const button=iconButton(piece.id,()=>choose(piece.id));
       if(ranked.length>1){
@@ -503,7 +510,7 @@ function renderVariants() {
   if(looks.length>1) {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
-      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+23+Math.max(0,innerRingRadius(plan.core.length)-40)));
+      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+23+Math.max(0,innerRingRadius(plan.core.length)-47)));
       const binary=plan.binary;
       return Math.min(available,(radius*2+8)*(binary ? 0.44 : 0.64));
     }));

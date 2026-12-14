@@ -189,7 +189,7 @@ test("layout bar collapse and expand use the bar's position, not the arrow direc
  tile.click();
  for(const action of ["collapse","expand"]) {
    const point=bar=>{
-     const svg=t.d.querySelector(`#variants .radial-item[data-icon-name="layout-${bar}-${action}"] svg`);
+     const svg=t.d.querySelector(`#variants .variant-inner-disk [data-icon-name="layout-${bar}-${action}"] svg`);
      return [parseFloat(svg.style.left),parseFloat(svg.style.top)];
    };
    assert.ok(point("navbar")[1]<point("bottombar")[1]);
@@ -319,8 +319,12 @@ test("finger and gaze variants preserve direction and wink uses a compact pair",
  const stage=panel.querySelector(".radial-stage");
  assert.ok(Math.abs(parseFloat(panel.style.top)+8+parseFloat(stage.style.height)/2-300)<1);
  open("mood-look","mood-look-left");
- assert.ok(point("mood-look-up")[1]<point("mood-look-down")[1]);
- assert.ok(point("mood-look-left")[0]<point("mood-look-right")[0]);
+ const gaze=name=>{
+   const icon=panel.querySelector(`.variant-inner-disk [data-icon-name="mood-look-${name}"] svg`);
+   return [parseFloat(icon.style.left),parseFloat(icon.style.top)];
+ };
+ assert.ok(gaze("up")[1]<gaze("down")[1]);
+ assert.ok(gaze("left")[0]<gaze("right")[0]);
  open("mood-wink","mood-wink");
  assert.ok(point("mood-wink")[0]<point("mood-wink-2")[0]);
  assert.equal(panel.querySelector(".radial-center"),null);
@@ -358,6 +362,15 @@ test("a single ordinary brain variant joins the other choices inside",()=>{
  t.d.querySelector('#catalog [data-icon-name="brain"]').click();
  const choices=[...t.d.querySelectorAll(".variant-inner-disk button")].map(button=>button.dataset.iconName).sort();
  assert.deepEqual(choices,["brain","brain-ai","brain-circuit"]);
+ assert.equal(t.d.querySelectorAll("#variants .radial-item").length,0);
+ t.dom.window.close();
+});
+
+test("eyeglass keeps all four choices in the same inner disk",()=>{
+ const t=setup(), search=t.d.getElementById("search");
+ search.value="eyeglass";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="eyeglass"]').click();
+ assert.equal(t.d.querySelectorAll(".variant-inner-disk button").length,4);
  assert.equal(t.d.querySelectorAll("#variants .radial-item").length,0);
  t.dom.window.close();
 });
