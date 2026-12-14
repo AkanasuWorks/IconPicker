@@ -2,6 +2,7 @@ const host = window.IconPickerHost;
 const library = IconPickerIcons;
 const model = IconPickerOrganizer;
 const $ = id => document.getElementById(id);
+let pickerColumns=[];
 let layout, selected, history = [], observers = [];
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -76,26 +77,38 @@ function appearanceChoices(family, appearance) {
   const directKind=groups.length===1 && characters.length===appearance.ids.length ? groups[0] : undefined;
   const hidden=new Set(characters.filter(item=>groups.includes(item.kind)).map(item=>item.id));
   const ordinary=appearance.ids.filter(id=>!hidden.has(id));
+  const rowFor=id=>layout.matrix?.rowByIcon?.[id] ?? (id===family.ids[0] ? "base" : "");
+  const columnRank=new Map(pickerColumns.map((row,index)=>[row.id,index]));
+  ordinary.sort((a,b)=>(columnRank.get(rowFor(a))??Infinity)-(columnRank.get(rowFor(b))??Infinity));
   const axis=/(?:^|[-:])(?:both|horizontal|vertical|up-down|down-up|left-right|right-left)(?=-|$)/;
   const candidates=ordinary.map(id=>{
-    const row=layout.matrix?.rowByIcon?.[id] ?? "";
+    const row=rowFor(id);
     const assigned=/^(?:up|down|left|right)(?:-(?:left|right))?$/.test(row);
     const outer=!assigned && (axis.test(row) || axis.test(id));
-    return {id,outer,direction:outer ? undefined : V.direction(layout,id)};
+    return {id,outer,off:row==="off" || /-off$/.test(id),direction:outer ? undefined : V.direction(layout,id)};
   });
   const directional=candidates.filter(item=>item.direction && item.direction!=="center");
   const unique=new Set(directional.map(item=>item.direction));
   const turns=ordinary.filter(id=>/:corner-(?:up|down|left|right)-(?:up|down|left|right)(?:-|$)/.test(id));
-  const compareShapes=turns.length>1 || directional.length!==unique.size;
+  const compareShapes=turns.length>1 || (directional.length>=ordinary.length/2 && directional.length!==unique.size);
   const useCompass=!compareShapes && unique.size>=2 && directional.length>=ordinary.length/2;
   const fallbackBasic=!useCompass && !characters.some(item=>item.id===ordinary[0]) ? ordinary[0] : undefined;
   const basic=appearance.basicIcon !== undefined ? appearance.basicIcon :
-    family.basicIcon !== undefined ? family.basicIcon : fallbackBasic;
+    family.basicIcon !== undefined ? family.basicIcon : ordinary.find(id=>rowFor(id)==="base") ?? fallbackBasic;
   const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : undefined}));
   const center=items.find(item=>item.id===basic);
-  if(center && !center.direction && !center.outer)center.direction="center";
+  if(center && !center.direction && !center.outer && !center.off)center.direction="center";
+  const off=items.find(item=>item.off);
+  if(off) {
+    if(items.length===2 && groups.length===0){
+      for(const item of items){item.direction=item===off?"right":"left";item.outer=false;}
+    } else {
+      off.direction="right";
+      off.outer=items.some(item=>item!==off && item.direction==="right");
+    }
+  }
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
-  return {characters,directKind,items,grid:compareShapes || items.length>18};
+  return {characters,directKind,items,grid:compareShapes};
 }
 function openVariants(family, anchor) {
   openFamily=family;
@@ -173,14 +186,14 @@ function renderVariants() {
     }
     stage.append(button);
   }
+  stage.onpointerenter=cancelRadialClose;
+  stage.onpointerleave=scheduleRadialClose;
+  tabs.onpointerenter=cancelRadialClose;
+  tabs.onpointerleave=scheduleRadialClose;
   if(!list) {
     const circleRadius=points.length ? Math.max(...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+29))*scale : size/2;
     stage.style.clipPath="circle("+circleRadius+"px)";
     stage.style.pointerEvents="auto";
-    stage.onpointerenter=cancelRadialClose;
-    stage.onpointerleave=scheduleRadialClose;
-    tabs.onpointerenter=cancelRadialClose;
-    tabs.onpointerleave=scheduleRadialClose;
   }
   const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+29));
   if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
@@ -355,6 +368,7 @@ window.addEventListener("message", event => {
     model.validate(existing, library.icons);
     IconPickerVariants.validate(existing);
     layout = model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification);
+    pickerColumns=model.matrix(layout).rows;
     selected = message.selected;
     history = [...new Set(message.history ?? [])].filter(id => library.get(id)).slice(0,14);
     draw();

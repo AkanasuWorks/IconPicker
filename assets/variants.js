@@ -38,7 +38,8 @@
     if (family.ids.includes(family.representative)) return family.representative;
     if (family.ids.every(id => symbol(id,layout.iconDetails?.[id])?.kind === "letter")) return "tabler:outline:abc";
     if (family.ids.every(id => symbol(id,layout.iconDetails?.[id])?.kind === "number")) return "tabler:outline:numbers";
-    return family.ids.find(id => direction(layout,id) === "right") ?? family.ids[0];
+    const original=family.basicIcon ?? family.ids.find(id=>layout.matrix?.rowByIcon?.[id]==="base");
+    return original ?? family.ids.find(id => direction(layout,id) === "right") ?? family.ids[0];
   }
   function reconcile(previous, next) {
     const prior = new Map();
@@ -147,7 +148,8 @@
     }
     const placed = [];
     const fits = (x,y) => placed.every(point => Math.hypot(point.x-x,point.y-y) >= 48);
-    const ordered=[...items.filter(item=>!item.outer),...items.filter(item=>item.outer)];
+    const ordered=[...items.filter(item=>item.direction && !item.outer),
+      ...items.filter(item=>!item.direction && !item.outer),...items.filter(item=>item.outer)];
     for (const item of ordered) {
       if (item.direction === "center" && fits(0,0)) {
         placed.push({...item,x:0,y:0}); continue;
