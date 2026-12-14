@@ -630,5 +630,3 @@ body[data-organizer-screen="matrix"] .organizer-left { display: none; }
 .virtual-family.merged-family svg {width:20px;height:20px;}
 .virtual-family.merged-family span {min-width:0;flex:1;}
 
-.matrix-icon.paired-matrix-icon {padding:2px;border:0;background:transparent;}
-.matrix-icon.paired-matrix-icon:hover {background:var(--vscode-list-hoverBackground,#424854);}

@@ -319,9 +319,7 @@
     }
     const movedToPair=Object.fromEntries(Object.entries(layout.matrix?.movedToPair ?? {})
       .filter(([id, partner])=>pairedIcons[id]===partner));
-    const pairMarks=Object.fromEntries(Object.entries(layout.matrix?.pairMarks ?? {})
-      .filter(([id])=>pairedIcons[id] && pairedIcons[id]===layout.matrix?.pairedIcons?.[id]));
-    return {...layout, matrix:{...layout.matrix, pairedIcons, movedToPair, pairMarks}};
+    return {...layout, matrix:{...layout.matrix, pairedIcons, movedToPair}};
   };
   api.deleteModifier = function(layout, rowId) {
     if(!rowId || rowId==="base" || rowId==="other")return layout;
