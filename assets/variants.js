@@ -189,6 +189,50 @@
       }
       placed.push(found);
     }
+    if (!items.some(item=>item.outer)) {
+      const radii=[...new Set(placed.map(point=>Math.round(Math.hypot(point.x,point.y))).filter(Boolean))].sort((a,b)=>a-b);
+      const rings=radii.map(radius=>placed.filter(point=>Math.round(Math.hypot(point.x,point.y))===radius));
+      const outer=rings.at(-1), inner=rings.at(-2);
+      if(inner && outer.length<inner.length/2) {
+        const count=rings.reduce((sum,ring)=>sum+ring.length,0);
+        const circumference=radii.reduce((sum,radius)=>sum+radius,0);
+        let cumulative=0, assigned=0;
+        const goals=radii.map(radius=>{
+          cumulative+=radius;
+          const next=Math.round(count*cumulative/circumference);
+          const goal=next-assigned;
+          assigned=next;
+          return goal;
+        });
+        for(let index=0;index<rings.length-1;index++) {
+          const ring=rings[index];
+          while(ring.length>goals[index]) {
+            const movable=ring.findLastIndex(point=>!point.direction && !point.off);
+            if(movable<0)break;
+            rings[index+1].unshift(ring.splice(movable,1)[0]);
+          }
+        }
+        const updated=rings.flatMap((ring,index)=>{
+          const radius=radii[index];
+          const pins=ring.filter(point=>point.direction || point.off);
+          const free=ring.filter(point=>!point.direction && !point.off);
+          const anchors=pins.map(point=>(Math.atan2(point.y,point.x)*180/Math.PI+360)%360).sort((a,b)=>a-b);
+          const gaps=anchors.map((start,i)=>({start,size:(anchors[i+1]??anchors[0]+360)-start,count:0}));
+          for(let i=0;i<free.length && gaps.length;i++) {
+            const best=gaps.reduce((a,b)=>a.size/(a.count+2)>=b.size/(b.count+2)?a:b);
+            best.count++;
+          }
+          const angles=anchors.length ? gaps.flatMap(gap=>Array.from({length:gap.count},(_,i)=>
+            gap.start+(i+1)*gap.size/(gap.count+1))) : free.map((_,i)=>-90+i*360/free.length);
+          return [...pins,...free.map((point,i)=>{
+            const angle=angles[i]*Math.PI/180;
+            return {...point,x:Math.cos(angle)*radius,y:Math.sin(angle)*radius};
+          })];
+        });
+        if(updated.every((point,index)=>updated.slice(index+1).every(other=>Math.hypot(point.x-other.x,point.y-other.y)>=48)))
+          return [...placed.filter(point=>point.x===0 && point.y===0),...updated];
+      }
+    }
     return placed;
   }
   function validate(layout) {
