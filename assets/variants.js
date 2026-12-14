@@ -49,6 +49,7 @@
       if (!family.appearances && family.ids.some(id => prior.has(id) && prior.get(id).id !== "default"))
         family.appearances=[{id:"default",name:"標準",ids:[]}];
       if (!family.appearances) continue;
+      family.appearances = family.appearances.map(appearance => ({...appearance}));
       const remaining = new Set(family.ids);
       for (const appearance of family.appearances) {
         appearance.ids = appearance.ids.filter(id => remaining.delete(id));
@@ -66,6 +67,7 @@
       }
       for (const appearance of family.appearances)
         if (appearance.basicIcon && !appearance.ids.includes(appearance.basicIcon)) appearance.basicIcon=null;
+      if (family.basicIcon && !family.ids.includes(family.basicIcon)) family.basicIcon = null;
       if (family.representative && !family.ids.includes(family.representative))
         delete family.representative;
     }
