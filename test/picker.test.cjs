@@ -236,10 +236,11 @@ test("pointer travel from a tab to a smaller appearance stays open until it leav
  t.d.querySelectorAll(".appearance-tabs button")[2].dispatchEvent(new t.w.MouseEvent("click",{detail:1}));
  assert.ok(panel.classList.contains("approaching-appearance"));
  panel.querySelector(".appearance-tabs").dispatchEvent(event("pointerleave"));
- assert.equal(pending.size,0);
+ assert.equal(pending.size,1);
  const circle=panel.querySelector(".radial-stage");
  circle.dispatchEvent(event("pointerenter"));
  assert.equal(panel.classList.contains("approaching-appearance"),false);
+ assert.equal(pending.size,0);
  circle.dispatchEvent(event("pointerleave"));
  assert.equal(pending.size,1);
  for(const callback of pending.values())callback();
@@ -314,7 +315,7 @@ test("finger and gaze variants preserve direction and wink uses a compact pair",
  open("hand-finger","hand-finger-right");
  assert.ok(point("hand-finger")[1]<point("hand-finger-down")[1]);
  assert.ok(point("hand-finger-left")[0]<point("hand-finger-right")[0]);
- assert.ok(point("hand-finger-off")[0]>point("hand-finger-right")[0]);
+ assert.ok(panel.querySelector('.variant-inner-disk [data-icon-name="hand-finger-off"]'));
  const stage=panel.querySelector(".radial-stage");
  assert.ok(Math.abs(parseFloat(panel.style.top)+8+parseFloat(stage.style.height)/2-300)<1);
  open("mood-look","mood-look-left");

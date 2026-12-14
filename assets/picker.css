@@ -122,10 +122,9 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 #variant-icon-name[hidden] {display:none;}
 #variant-icon-name {padding:2px 7px;border-radius:4px;background:var(--vscode-editorHoverWidget-background,#252525);color:var(--vscode-editorHoverWidget-foreground,#eee);}
 .variant-content {position:relative;}
-.variant-core {position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;gap:3px;align-items:center;z-index:4;pointer-events:none;}
-.variant-core .variant-core-toggle {display:flex;align-items:center;justify-content:center;gap:0;width:25px;height:19px;padding:1px;border-radius:10px;background:var(--vscode-editorWidget-background,#303030);border:1px solid var(--radial-line,#777);pointer-events:auto;}
-.variant-core-toggle svg {width:13px;height:13px;}
-.variant-core-toggle span {font-size:8px;}
-.variant-core-tray {position:absolute;left:50%;top:100%;transform:translateX(-50%);width:max-content;max-width:min(250px,calc(100vw - 32px));max-height:100px;overflow:auto;background:var(--vscode-editorWidget-background,#303030);border:1px solid var(--radial-line,#777);border-radius:6px;padding:2px;pointer-events:auto;}
-.variant-core-tray[hidden] {display:none;}
-#variants .variant-core-tray .appearance-tabs {flex-wrap:wrap;overflow:visible;}
+
+.variant-heading-docked {position:relative;z-index:5;pointer-events:none;}
+.variant-inner-disk {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;overflow:auto;border-radius:50%;z-index:3;background:var(--vscode-editorWidget-background,#333);}
+.variant-inner-disk .icon {width:19px;height:19px;padding:1px;}
+.variant-inner-disk .icon svg {width:15px;height:15px;}
+#variant-icon-name {background:var(--vscode-editor-background,#222);border:1px solid var(--vscode-widget-border,#777);text-shadow:none;}

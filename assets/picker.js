@@ -207,7 +207,16 @@ function appearanceChoices(family, appearance) {
     }
   }
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
-  return {characters,directKind,items,alternatives,binary:Boolean(off && items.length===2 || wink && items.length===2),grid:compareShapes || items.length>44};
+  const binary=Boolean(off && items.length===2 || wink && items.length===2);
+  const inward=off && !binary && items.some(item=>!item.off && item.direction!=="center");
+  const core=[...alternatives];
+  if(inward)core.push(...items.filter(item=>item.off).map(item=>item.id));
+  if(core.length) {
+    const original=items.find(item=>item.direction==="center");
+    if(original)core.unshift(original.id);
+  }
+  const outerItems=items.filter(item=>!core.includes(item.id));
+  return {characters,directKind,items:outerItems,core,binary,grid:compareShapes || items.length>44};
 }
 function openVariants(family, anchor) {
   openFamily=family;
@@ -242,20 +251,16 @@ function renderVariants() {
       activeCharacterKind=undefined;
       approachingAppearance=event.detail>0;
       renderVariants();
-      if(!event.detail)$("variants").querySelector(".variant-core-toggle,.variant-heading button")?.focus({preventScroll:true});
+      if(approachingAppearance)closeTimer=setTimeout(closeVariants,650);
+      if(!event.detail)$("variants").querySelector(".variant-heading [aria-pressed='true']")?.focus({preventScroll:true});
     };
     tabs.append(tab);
   }
   cancelRadialClose();
-  const {characters,directKind,items,alternatives,binary,grid}=appearancePlans[looks.indexOf(appearance)];
+  const {characters,directKind,items,core,binary,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
   const list=grid || Boolean(characterKind);
-  const extra=element("div");
-  extra.className="appearance-tabs radial-alt";
-  extra.setAttribute("aria-label","別のアイコン");
-  if(!characterKind)for(const id of alternatives)extra.append(iconButton(id,()=>choose(id)));
-  if(list && looks.length>1)heading.append(tabs);
-  if(list && extra.childElementCount)heading.append(extra);
+  if(looks.length>1)heading.append(tabs);
   const hasHeading=heading.childElementCount>0;
   heading.hidden=!hasHeading;
   const points=grid || characterKind ? [] : V.radialPositions(items);
@@ -265,6 +270,7 @@ function renderVariants() {
   const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
   const scale=Math.min(binary?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
+  const coreRadius=core.length>1 ? 40 : core.length ? 28 : 0;
   const stage=element("div");
   stage.className="radial-stage";
   stage.style.width=size+"px";stage.style.height=size+"px";
@@ -285,7 +291,7 @@ function renderVariants() {
       const next=peers[(index+1)%peers.length].angle;
       const before=peers.length===1?180:((angle-previous+360)%360)/2;
       const after=peers.length===1?180:((next-angle+360)%360)/2;
-      const inner=ring===0?(points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-29;
+      const inner=ring===0?Math.max(coreRadius,points.some(p=>Math.hypot(p.x,p.y)<1)?28:0):distance-29;
       const outer=distance+29, polygon=[];
       if(peers.length>1){
         const separator=element("div");
@@ -331,6 +337,7 @@ function renderVariants() {
   }
   const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+29));
   if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
+  if(coreRadius)boundaries.add(coreRadius);
   for(const boundary of boundaries) {
     const line=element("div");line.className="radial-boundary";
     const diameter=boundary*2*scale;
@@ -348,41 +355,13 @@ function renderVariants() {
   fixedName.hidden=true;
   nameRow.append(fixedName);
   content.append(stage,nameRow);
-  if(!list && (looks.length>1 || extra.childElementCount)) {
-    const dock=element("div");
-    dock.className="variant-core";
-    const hasOriginal=!binary && points.some(point=>!point.x&&!point.y);
-    dock.style.top=(size/2+(binary?-15:hasOriginal?23:0))+"px";
-    const tray=element("div");
-    tray.className="variant-core-tray";
-    tray.hidden=true;
-    const attach=(options,id,label)=>{
-      const toggle=iconButton(id,()=>{
-        const opening=options.parentElement!==tray || tray.hidden;
-        tray.replaceChildren(options);
-        tray.hidden=!opening;
-        for(const button of dock.querySelectorAll(".variant-core-toggle"))button.setAttribute("aria-expanded","false");
-        toggle.setAttribute("aria-expanded",String(opening));
-      });
-      toggle.classList.add("variant-core-toggle");
-      toggle.removeAttribute("aria-pressed");
-      toggle.setAttribute("aria-label",label);
-      toggle.setAttribute("aria-expanded","false");
-      toggle.append(element("span","▾"));
-      dock.append(toggle);
-    };
-    if(looks.length>1) {
-      attach(tabs,appearance.basicIcon ?? appearance.ids[0],"表示する形を切り替え");
-      // Keep option buttons in the menu while the tray is closed.
-      tray.append(tabs);
-    }
-    if(extra.childElementCount)attach(extra,alternatives[0],"別のアイコンを表示");
-    for(const node of [dock,tray]) {
-      node.onpointerenter=cancelRadialClose;
-      node.onpointerleave=scheduleRadialClose;
-    }
-    dock.append(tray);
-    content.append(dock);
+  if(!list && core.length) {
+    const disk=element("div");
+    disk.className="variant-inner-disk";
+    disk.style.width=coreRadius*2*scale+"px";
+    disk.style.height=coreRadius*2*scale+"px";
+    for(const id of core)disk.append(iconButton(id,()=>choose(id)));
+    stage.append(disk);
   }
   frame.append(content);
   panel.replaceChildren(heading,frame);
@@ -444,7 +423,7 @@ function renderVariants() {
   } else if(grid) {
     const choices=element("div");
     choices.className="character-panel variant-grid";
-    for(const item of items) {
+    for(const item of [...core.map(id=>({id})),...items]) {
       const button=item.kind ? characterHub(item.kind,characters) : iconButton(item.id,()=>choose(item.id));
       choices.append(button);
     }
@@ -472,7 +451,12 @@ function renderVariants() {
       stage.style.maxHeight=frameSize+"px";
     }
   }
-  if(!list && looks.length>1)content.style.marginTop=Math.max(0,(frameSize-size)/2)+"px";
+  if(!list && looks.length>1) {
+    const offset=Math.max(0,(frameSize-size)/2);
+    content.style.marginTop=offset+"px";
+    heading.style.transform="translateY("+offset+"px)";
+    heading.classList.add("variant-heading-docked");
+  }
   const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,Math.min(looks.length>1?240:190,innerWidth-16));
   const height=(looks.length>1 ? frameSize : list ? stage.offsetHeight : size)
     +(hasHeading?52:16)+20;
@@ -480,7 +464,7 @@ function renderVariants() {
   stage.style.marginInline="auto";
   tabs.scrollLeft=tabScroll;
   panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
-  panel.style.top=Math.max(8,Math.min(menuAnchor.y-(list?height/2:8+(looks.length>1?frameSize:size)/2),innerHeight-height-8))+"px";
+  panel.style.top=Math.max(8,Math.min(menuAnchor.y-(list?height/2:(hasHeading?44:8)+(looks.length>1?frameSize:size)/2),innerHeight-height-8))+"px";
 }
 document.addEventListener("pointerdown",event=>{
   if(!$("variants").hidden && !$("variants").contains(event.target) &&
