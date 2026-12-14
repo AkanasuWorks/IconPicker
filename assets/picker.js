@@ -254,7 +254,7 @@ function appearanceChoices(family, appearance) {
   }
   return {characters,directKind,items:outerItems,core,coreOriginal:compassOnly?undefined:basic,coreOff:off?.id,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>8};
 }
-function openVariants(family, anchor) {
+function openVariants(family, anchor, event) {
   openFamily=family;
   approachingAppearance=false;
   openLooks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
@@ -264,6 +264,13 @@ function openVariants(family, anchor) {
   const rect=anchor.getBoundingClientRect();
   menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
   renderVariants();
+  if(event?.detail && (!event.pointerType || event.pointerType==="mouse")) {
+    const stage=$("variants").querySelector(".radial-stage");
+    const target=document.elementFromPoint?.(event.clientX,event.clientY);
+    if(stage?.onpointermove && stage.contains(target)) {
+      showPointerDot({pointerType:"mouse",clientX:event.clientX,clientY:event.clientY,currentTarget:stage});
+    }
+  }
 }
 function innerRingRadius(count) {
   return count<2 ? (count?28:0) : Math.max(37,Math.ceil(23/(0.64*Math.sin(Math.PI/count))));
@@ -676,7 +683,7 @@ function draw() {
         const tile = element("div");
         tile.className = "tile";
         const representative=IconPickerVariants.catalogRepresentative(layout,family);
-        const button=iconButton(representative,()=>family.ids.length>1 ? openVariants(family,button) : choose(family.ids[0]));
+        const button=iconButton(representative,event=>family.ids.length>1 ? openVariants(family,button,event) : choose(family.ids[0]));
         if(family.label)button.dataset.iconName=family.label;
         tile.append(button);
         if (family.ids.length > 1) {
