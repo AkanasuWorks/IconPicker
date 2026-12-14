@@ -245,7 +245,7 @@ function appearanceChoices(family, appearance) {
   const outerItems=items.filter(item=>!core.includes(item.id));
   if(core.length && outerItems.length===1) {
     const lone=outerItems[0];
-    if(!lone.direction && !lone.outer && !lone.kind)core.push(outerItems.pop().id);
+    if(!lone.kind)core.push(outerItems.pop().id);
   }
   const surrounding=outerItems.filter(item=>item.direction!=="center");
   if((core.length || outerItems.some(item=>item.direction==="center")) &&
