@@ -1147,19 +1147,26 @@ function renderMatrixCells() {
       if (column.id==="__paired__") {
         const pairs=layout.matrix?.pairedIcons ?? {};
         const linked=cells.get(column.id) ?? [];
-        const source=entry.appearance?.basicIcon ?? entry.appearance?.ids[0] ?? base.id;
-        if (!entry.appearance || entry.appearance.ids.length) {
-          for (const id of linked.length ? linked : [source]) {
-            const partner=pairs[id];
-            const control=button(partner ? "" : "+",()=>openPairedIconPicker(id,control));
-            control.setAttribute("aria-label",partner ? byId.get(partner).name : "対になる形を選択");
-            if (partner) {
-              control.append(svg(partner));
-              bindMatrixPreview(control,partner);
-            }
-            content.append(control);
-          }
+        const source=entry.appearance ? (entry.appearance.basicIcon ?? entry.appearance.ids[0]) : base.id;
+        for (const id of linked) {
+          const partner=pairs[id];
+          const control=button("",()=>openPairedIconPicker(id,control));
+          control.setAttribute("aria-label",byId.get(partner).name);
+          control.append(svg(partner));
+          bindMatrixPreview(control,partner);
+          const section=layout.sections.find(section=>section.families.some(family=>family.ids.includes(partner)));
+          if(section)draggable(control,{kind:"member",section:section.id,id:partner,fromPair:true});
+          content.append(control);
         }
+        td.ondragover=event=>{
+          if(drag?.section && drag.id!==source && (drag.selected?.length??0)<2 && source)event.preventDefault();
+        };
+        td.ondrop=event=>{
+          if(!drag?.section || !source || drag.id===source || (drag.selected?.length??0)>1)return;
+          event.preventDefault();
+          commit(M.setPairedIcon(layout,source,drag.id));
+          drag=undefined;
+        };
         td.append(content);
         tr.append(td);
         continue;
@@ -1186,7 +1193,7 @@ function renderMatrixCells() {
       td.ondragover=e=>{if(drag?.section){e.preventDefault();}};
       td.ondrop=e=>{
         if(!drag?.section)return;e.preventDefault();
-        let next=layout;
+        let next=drag.fromPair ? M.setPairedIcon(layout,drag.id) : layout;
         for(const id of drag.selected??[drag.id]) next=M.placeInMatrix(next,{...drag,id},base.id,column.singleton?"other":column.id);
         if (entry.appearance) {
           next=IconPickerVariants.reconcile(layout,next);
