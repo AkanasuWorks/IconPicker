@@ -175,9 +175,14 @@
       const directed = directions[item.direction];
       let found;
       for (let ring = item.outer ? 1 : 0; !found; ring++) {
-        const radius = 70 + ring * 58, slots = 8 + ring * 8;
-        for (let slot = 0; slot < (directed === undefined ? slots : 1); slot++) {
-          const angle = directed === undefined ? -90 + slot * 360 / slots : directed;
+        const radius = 70 + ring * 58;
+        const anchors=placed.filter(point=>Math.abs(Math.hypot(point.x,point.y)-radius)<1)
+          .map(point=>(Math.atan2(point.y,point.x)*180/Math.PI+360)%360).sort((a,b)=>a-b);
+        const gaps=anchors.map((start,index)=>({start,size:(anchors[index+1]??anchors[0]+360)-start}));
+        gaps.sort((a,b)=>b.size-a.size);
+        const angles=directed!==undefined ? [directed] : gaps.length
+          ? gaps.map(gap=>gap.start+gap.size/2) : [-90];
+        for (const angle of angles) {
           const x = Math.cos(angle*Math.PI/180)*radius, y = Math.sin(angle*Math.PI/180)*radius;
           if (fits(x,y)) { found={...item,x,y}; break; }
         }
