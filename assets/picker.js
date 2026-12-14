@@ -277,6 +277,18 @@ function openVariants(family, anchor, event) {
 function innerRingRadius(count) {
   return count<2 ? (count?28:0) : Math.max(37,Math.ceil(23/(0.64*Math.sin(Math.PI/count))));
 }
+function ringGeometry(items,core,available) {
+  let coreRadius=innerRingRadius(core.length);
+  const outside=items.filter(item=>item.direction!=="center");
+  if(coreRadius && outside.length>1 && outside.every(item=>!item.direction && !item.outer)) {
+    const required=Math.max(coreRadius,Math.ceil(20/Math.sin(Math.PI/outside.length))-23);
+    if((2*(required+46)+8)*0.64<=available)coreRadius=required;
+  }
+  const innerBoundary=coreRadius || (items.some(item=>item.direction==="center")?28:47);
+  const points=IconPickerVariants.radialPositions(items,innerBoundary);
+  const radius=Math.max(coreRadius,30,...points.map(point=>Math.hypot(point.x,point.y)+23));
+  return {coreRadius,innerBoundary,points,radius};
+}
 function renderVariants() {
   hidePointerDot();
   hideIconName();
@@ -319,13 +331,12 @@ function renderVariants() {
   if(looks.length>1)heading.append(tabs);
   const hasHeading=heading.childElementCount>0;
   heading.hidden=!hasHeading;
-  const coreRadius=innerRingRadius(core.length);
-  const innerBoundary=coreRadius || (items.some(item=>item.direction==="center")?28:47);
-  const points=grid || characterKind ? [] : V.radialPositions(items,innerBoundary);
+  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
+  const {coreRadius,innerBoundary,points,radius}=list
+    ? {coreRadius:0,innerBoundary:0,points:[],radius:30}
+    : ringGeometry(items,core,available);
   const frame=element("div");
   frame.className="variant-frame";
-  const radius=Math.max(coreRadius,30,...points.map(point=>Math.hypot(point.x,point.y)+23));
-  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
   const scale=Math.min(0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
   const stage=element("div");
@@ -400,7 +411,7 @@ function renderVariants() {
     stage.style.clipPath="circle("+circleRadius+"px)";
     stage.style.pointerEvents="auto";
   }
-  const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+23));
+  const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.round(Math.hypot(point.x,point.y))+23));
   if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
   if(innerBoundary)boundaries.add(innerBoundary);
   for(const boundary of boundaries) {
@@ -541,9 +552,7 @@ function renderVariants() {
   if(looks.length>1) {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
-      const coreRadius=innerRingRadius(plan.core.length);
-      const inner=coreRadius || (plan.items.some(item=>item.direction==="center")?28:47);
-      const radius=Math.max(30,coreRadius,...V.radialPositions(plan.items,inner).map(point=>Math.hypot(point.x,point.y)+23));
+      const {radius}=ringGeometry(plan.items,plan.core,available);
       return Math.min(available,(radius*2+8)*0.64);
     }));
     frameSize=largest;

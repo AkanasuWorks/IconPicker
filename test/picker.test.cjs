@@ -173,6 +173,9 @@ test("eye variants stay radial and an on/off pair has two halves with no center"
  const eye=setup();
  eye.d.querySelector('#catalog [aria-label="eye"]').click();
  assert.ok(eye.d.querySelectorAll("#variants .radial-item").length>18);
+ assert.equal(eye.d.querySelectorAll("#variants .radial-boundary").length,2);
+ assert.ok(eye.d.querySelector('.variant-inner-disk [data-icon-name="eye-off"]'));
+
  eye.dom.window.close();
  const t=setup();
  const anchor=t.d.querySelector('#catalog [aria-label="ear"]');
