@@ -69,7 +69,7 @@ function draggable(node, source) {
     }
     hideMatrixPreview();
     drag = { ...source };
-    if (source.id && selectedIds.has(source.id))
+    if (!source.fromPair && source.id && selectedIds.has(source.id))
       drag.selected = [...selectedIds];
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", source.id ?? source.section);
@@ -491,7 +491,16 @@ function renderMatrix() {
       cells.get(column).push(id);
       if(raw!=="base" && raw!=="other" && column!=="__singletons__")score++;
     }
-    cells.set("__paired__",ids.filter(id=>byId.has(pairs[id])));
+    const rowIds=new Set(ids);
+    const original=appearance ? (appearance.basicIcon ?? ids[0]) : base.id;
+    const displayedPairs=ids.filter(id=>{
+      const partner=pairs[id];
+      if(!byId.has(partner))return false;
+      if(!rowIds.has(partner))return true;
+      if(partner===original)return false;
+      return id===original || id<partner;
+    });
+    cells.set("__paired__",displayedPairs);
     const maximum=Math.max(1,...[...cells.values()].map(values=>values.length));
     return {base,cells,score,appearance,height:Math.max(48,Math.ceil(maximum/2)*24+12)};
   }
@@ -1151,6 +1160,7 @@ function renderMatrixCells() {
         for (const id of linked) {
           const partner=pairs[id];
           const control=button("",()=>openPairedIconPicker(id,control));
+          control.classList.add("matrix-icon","paired-matrix-icon");
           control.setAttribute("aria-label",byId.get(partner).name);
           control.append(svg(partner));
           bindMatrixPreview(control,partner);
