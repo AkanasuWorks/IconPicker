@@ -50,8 +50,16 @@ function choose(id) {
   closeVariants();
   host.postMessage({type:"selected", id});
 }
-let openFamily, activeAppearance, activeCharacterKind, menuAnchor;
+let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer;
+let outlineCategory;
+function cancelRadialClose() { clearTimeout(closeTimer); }
+function scheduleRadialClose(event) {
+  if(event.pointerType==="touch")return;
+  cancelRadialClose();
+  closeTimer=setTimeout(closeVariants,120);
+}
 function closeVariants() {
+  cancelRadialClose();
   hideIconName();
   $("variants").hidden=true;
   openFamily=undefined;
@@ -68,7 +76,13 @@ function appearanceChoices(family, appearance) {
   const directKind=groups.length===1 && characters.length===appearance.ids.length ? groups[0] : undefined;
   const hidden=new Set(characters.filter(item=>groups.includes(item.kind)).map(item=>item.id));
   const ordinary=appearance.ids.filter(id=>!hidden.has(id));
-  const candidates=ordinary.map(id=>({id,direction:V.direction(layout,id)}));
+  const axis=/(?:^|[-:])(?:both|horizontal|vertical|up-down|down-up|left-right|right-left)(?=-|$)/;
+  const candidates=ordinary.map(id=>{
+    const row=layout.matrix?.rowByIcon?.[id] ?? "";
+    const assigned=/^(?:up|down|left|right)(?:-(?:left|right))?$/.test(row);
+    const outer=!assigned && (axis.test(row) || axis.test(id));
+    return {id,outer,direction:outer ? undefined : V.direction(layout,id)};
+  });
   const directional=candidates.filter(item=>item.direction && item.direction!=="center");
   const unique=new Set(directional.map(item=>item.direction));
   const turns=ordinary.filter(id=>/:corner-(?:up|down|left|right)-(?:up|down|left|right)(?:-|$)/.test(id));
@@ -79,7 +93,7 @@ function appearanceChoices(family, appearance) {
     family.basicIcon !== undefined ? family.basicIcon : fallbackBasic;
   const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : undefined}));
   const center=items.find(item=>item.id===basic);
-  if(center && !center.direction)center.direction="center";
+  if(center && !center.direction && !center.outer)center.direction="center";
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
   return {characters,directKind,items,grid:compareShapes || items.length>18};
 }
@@ -103,13 +117,16 @@ function renderVariants() {
   const tabs=element("div");
   tabs.className="appearance-tabs";
   for(const look of looks) {
-    const tab=element("button",look.name);
+    const representative=look.basicIcon ?? look.ids[0];
+    const tab=representative ? iconButton(representative,()=>{}) : element("button","○");
+    tab.setAttribute("aria-label",representative ? "系統を切り替え — "+library.get(representative).name : "空の系統");
     tab.setAttribute("aria-pressed",String(look===appearance));
     tab.onclick=()=>{activeAppearance=look.id;activeCharacterKind=undefined;renderVariants();};
     tabs.append(tab);
   }
   if(looks.length>1) heading.append(tabs);
   else heading.hidden=true;
+  cancelRadialClose();
   const {characters,directKind,items,grid}=appearanceChoices(family,appearance);
   const characterKind=activeCharacterKind ?? directKind;
   const points=grid || characterKind ? [] : V.radialPositions(items);
@@ -155,6 +172,15 @@ function renderVariants() {
       icon.style.position="absolute";icon.style.left=size/2+point.x*scale-9+"px";icon.style.top=size/2+point.y*scale-9+"px";
     }
     stage.append(button);
+  }
+  if(!list) {
+    const circleRadius=points.length ? Math.max(...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+29))*scale : size/2;
+    stage.style.clipPath="circle("+circleRadius+"px)";
+    stage.style.pointerEvents="auto";
+    stage.onpointerenter=cancelRadialClose;
+    stage.onpointerleave=scheduleRadialClose;
+    tabs.onpointerenter=cancelRadialClose;
+    tabs.onpointerleave=scheduleRadialClose;
   }
   const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.hypot(point.x,point.y)+29));
   if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
@@ -254,6 +280,7 @@ function draw() {
     $("catalog").append(recent);
   }
   const categoryNodes = new Map();
+  outlineCategory ??= categories[0];
   for (const section of sections) {
     const families = section.families.filter(family =>
       !query.length || query.every(word => section.name.toLowerCase().includes(word) ||
@@ -262,8 +289,16 @@ function draw() {
     const category = section.id === "unclassified" ? "無分類" : section.category || "未分類";
     if (!categoryNodes.has(category)) {
       const details = element("details");
-      details.open = true;
-      details.append(element("summary", category));
+      details.open = category===outlineCategory;
+      const summary=element("summary",category);
+      summary.onclick=event=>{
+        event.preventDefault();
+        const opening=!details.open;
+        for(const item of categoryNodes.values())item.open=false;
+        details.open=opening;
+        outlineCategory=opening?category:undefined;
+      };
+      details.append(summary);
       $("outline").append(details);
       categoryNodes.set(category, details);
     }

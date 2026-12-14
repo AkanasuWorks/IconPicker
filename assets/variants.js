@@ -132,7 +132,7 @@
     return next;
   }
   function radialPositions(items) {
-    if (!items.some(item => item.direction && item.direction !== "center")) {
+    if (!items.some(item => item.outer || (item.direction && item.direction !== "center"))) {
       const result = items.filter(item => item.direction === "center").slice(0,1).map(item => ({...item,x:0,y:0}));
       const remaining = items.filter(item => item.direction !== "center");
       for(let offset=0,ring=0;offset<remaining.length;ring++) {
@@ -147,13 +147,14 @@
     }
     const placed = [];
     const fits = (x,y) => placed.every(point => Math.hypot(point.x-x,point.y-y) >= 48);
-    for (const item of items) {
+    const ordered=[...items.filter(item=>!item.outer),...items.filter(item=>item.outer)];
+    for (const item of ordered) {
       if (item.direction === "center" && fits(0,0)) {
         placed.push({...item,x:0,y:0}); continue;
       }
       const directed = directions[item.direction];
       let found;
-      for (let ring = 0; !found; ring++) {
+      for (let ring = item.outer ? 1 : 0; !found; ring++) {
         const radius = 70 + ring * 58, slots = 8 + ring * 8;
         for (let slot = 0; slot < (directed === undefined ? slots : 1); slot++) {
           const angle = directed === undefined ? -90 + slot * 360 / slots : directed;

@@ -92,3 +92,5 @@ svg {width:18px;height:18px;}
 #variants.character-open .radial-stage {overflow:auto;pointer-events:auto;}
 #variants.character-open .character-panel {height:auto;min-height:0;}
 #variants .variant-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:3px;justify-items:center;}
+#variants .appearance-tabs .icon {width:29px;height:25px;padding:2px;}
+#variants .appearance-tabs .icon[aria-pressed="true"] {background:var(--vscode-button-background,#365f86);}
