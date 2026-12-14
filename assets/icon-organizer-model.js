@@ -338,17 +338,27 @@
     const source=view.allRows.find(row=>row.id===rowId);
     if(!source)return next;
     const target=icon && view.allRows.find(row=>row.id!==rowId && row.id!=="base" && row.icon===icon);
-    const removed=target?rowId:undefined;
-    next.matrix={...next.matrix, rows:view.allRows.filter(row=>row.id!==removed).map(row=>
-      row.id===(target?.id??rowId)?{...row,icon,symbol:"",label:row.label||source.label}:row)};
-    if(target) {
-      const assignments={...next.matrix.rowByIcon},moving=new Set();
-      for(const section of next.sections)for(const family of section.families)for(const id of family.ids)
-        if((assignments[id]??view.rowFor(id,family.ids[0]))===rowId){assignments[id]=target.id;moving.add(id);}
-      if(view.rows.some(row=>row.id===target.id&&!row.singleton))next.matrix.heldInOther=(next.matrix.heldInOther??[]).filter(id=>!moving.has(id));
-      next.matrix.rowByIcon=assignments;
-      for(const key of ["rowOrder","columnOrder","hiddenColumns","smallRowMembers","visibleModifiers"])
-        if(next.matrix[key])next.matrix[key]=next.matrix[key].filter(id=>id!==removed);
+    const isVisible = id => view.rows.some(row => row.id === id && !row.singleton);
+    const keepSource = target && isVisible(rowId) && !isVisible(target.id);
+    const survivor = keepSource ? source : (target ?? source);
+    const removed = target ? (keepSource ? target : source) : undefined;
+    next.matrix = {
+      ...next.matrix,
+      rows: view.allRows.filter(row => row.id !== removed?.id).map(row =>
+        row.id === survivor.id ? {...row, icon, symbol:"", label:row.label || removed?.label || ""} : row),
+    };
+    if (removed) {
+      const assignments = {...next.matrix.rowByIcon};
+      const moving = new Set();
+      for (const section of next.sections) for (const family of section.families) for (const id of family.ids) {
+        if (view.rowFor(id, family.ids[0]) !== removed.id) continue;
+        assignments[id] = survivor.id;
+        moving.add(id);
+      }
+      if (isVisible(survivor.id))next.matrix.heldInOther = (next.matrix.heldInOther ?? []).filter(id => !moving.has(id));
+      next.matrix.rowByIcon = assignments;
+      for (const key of ["rowOrder","columnOrder","hiddenColumns","smallRowMembers","visibleModifiers"])
+        if (next.matrix[key])next.matrix[key] = next.matrix[key].filter(id => id !== removed.id);
     }
     return next;
   };

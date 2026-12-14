@@ -932,3 +932,15 @@ test("pairing and replacing counterpart icons updates both sides", () => {
   assert.deepEqual(replaced.matrix.pairedIcons, {b:"c", c:"b"});
   assert.deepEqual(M.setPairedIcon(replaced, "c").matrix.pairedIcons, {});
 });
+
+test("a visible column absorbs a matching modifier held in Other", () => {
+  const data={sections:[{families:[{ids:["base","variant"]}]}],matrix:{
+    rows:[{id:"custom-visible"},{id:"custom-inline",icon:"mark",inlineOnly:true}],
+    rowByIcon:{variant:"custom-inline"},heldInOther:["variant"],
+  }};
+  const next=M.assignModifierIcon(data,"custom-visible","mark");
+  assert.equal(next.matrix.rowByIcon.variant,"custom-visible");
+  assert.deepEqual(next.matrix.heldInOther,[]);
+  assert.ok(M.matrix(next).rows.some(row=>row.id==="custom-visible" && row.icon==="mark"));
+  assert.ok(!M.matrix(next).allRows.some(row=>row.id==="custom-inline"));
+});
