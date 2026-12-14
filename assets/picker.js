@@ -235,6 +235,9 @@ function openVariants(family, anchor) {
   menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
   renderVariants();
 }
+function innerRingRadius(count) {
+  return count<2 ? (count?28:0) : Math.max(44,Math.ceil(23/(0.64*1.24*Math.sin(Math.PI/count))));
+}
 function renderVariants() {
   hideIconName();
   const family=openFamily, panel=$("variants"), V=IconPickerVariants;
@@ -269,7 +272,7 @@ function renderVariants() {
   if(looks.length>1)heading.append(tabs);
   const hasHeading=heading.childElementCount>0;
   heading.hidden=!hasHeading;
-  const coreRadius=core.length>4 ? 58 : core.length>1 ? 40 : core.length ? 28 : 0;
+  const coreRadius=innerRingRadius(core.length);
   const radialOffset=Math.max(0,coreRadius-40);
   const points=grid || characterKind ? [] : V.radialPositions(items).map(point=>{
     const distance=Math.hypot(point.x,point.y);
@@ -379,14 +382,19 @@ function renderVariants() {
       id,angle:pinAngles.get(id) ?? (index*360/core.length),
       fixed:pinAngles.has(id),
     }));
-    for(const piece of ranked.filter(piece=>!piece.fixed)) {
-      const used=ranked.filter(other=>other!==piece && (other.fixed || other.placed)).map(other=>other.angle).sort((a,b)=>a-b);
-      if(used.length){
-        const gaps=used.map((start,index)=>({start,size:(used[index+1]??used[0]+360)-start}));
-        const widest=gaps.reduce((a,b)=>a.size>=b.size?a:b);
-        piece.angle=(widest.start+widest.size/2)%360;
+    const fixed=ranked.filter(piece=>piece.fixed).sort((a,b)=>a.angle-b.angle);
+    const free=ranked.filter(piece=>!piece.fixed);
+    if(fixed.length) {
+      const gaps=fixed.map((piece,index)=>({
+        start:piece.angle,size:(fixed[index+1]?.angle??fixed[0].angle+360)-piece.angle,count:0,
+      }));
+      for(let index=0;index<free.length;index++){
+        const best=gaps.reduce((a,b)=>a.size/(a.count+2)>=b.size/(b.count+2)?a:b);
+        best.count++;
       }
-      piece.placed=true;
+      let index=0;
+      for(const gap of gaps)for(let slot=1;slot<=gap.count;slot++)
+        free[index++].angle=(gap.start+slot*gap.size/(gap.count+1))%360;
     }
     ranked.sort((a,b)=>a.angle-b.angle);
     for(const [index,piece] of ranked.entries()) {
@@ -409,7 +417,7 @@ function renderVariants() {
         separator.style.cssText="left:50%;top:50%;width:50%;transform:rotate("+start+"deg)";
         disk.append(separator);
       }
-      const radians=piece.angle*Math.PI/180, reach=ranked.length===1?0:0.56;
+      const radians=piece.angle*Math.PI/180, reach=ranked.length===1?0:0.62;
       const icon=button.querySelector("svg");
       icon.style.left=(50+50*reach*Math.cos(radians))+"%";
       icon.style.top=(50+50*reach*Math.sin(radians))+"%";
@@ -493,7 +501,7 @@ function renderVariants() {
   if(looks.length>1) {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
-      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29+(plan.core.length>4?18:0)));
+      const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29+Math.max(0,innerRingRadius(plan.core.length)-40)));
       const binary=plan.binary;
       return Math.min(available,(radius*2+8)*(binary ? 0.44 : 0.64));
     }));
