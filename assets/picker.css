@@ -97,11 +97,10 @@ svg {width:18px;height:18px;}
 #variants .radial-alt {border:1px solid var(--vscode-widget-border,#777);border-radius:18px;padding:2px 5px;}
 #variants .variant-heading {gap:5px;}
 #variants .variant-heading > .appearance-tabs {min-width:0;}
-.variant-frame {display:grid;place-items:center;margin-inline:auto;}
+.variant-frame {position:relative;display:grid;place-items:start center;margin-inline:auto;}
 .variant-footer {height:32px;display:flex;align-items:center;justify-content:center;}
 #variants.approaching-appearance {pointer-events:auto;}
-.variant-frame {position:relative;}
-.variant-tab-path {position:absolute;top:-8px;bottom:50%;width:min(180px,100%);left:50%;transform:translateX(-50%);pointer-events:auto;}
+.variant-tab-path {position:absolute;top:-8px;height:24px;width:min(180px,100%);left:50%;transform:translateX(-50%);pointer-events:auto;}
 .radial-stage {--radial-line:var(--vscode-widget-border,#858585);}
 .radial-stage:has(.radial-item) {background:var(--vscode-list-inactiveSelectionBackground,#414141);}
 .radial-item {background:transparent;}
