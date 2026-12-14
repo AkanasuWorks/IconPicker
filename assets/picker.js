@@ -352,8 +352,10 @@ function renderVariants() {
   stage.onpointerleave=scheduleRadialClose;
   tabs.onpointerenter=cancelRadialClose;
   tabs.onpointerleave=scheduleRadialClose;
+  let paintedRadius=size/2;
   if(!list) {
     const circleRadius=points.length ? Math.max(coreRadius,looks.length>1 && points.length===1?50:0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+23))*scale : size/2;
+    paintedRadius=circleRadius;
     stage.style.clipPath="circle("+circleRadius+"px)";
     stage.style.pointerEvents="auto";
   }
@@ -528,8 +530,22 @@ function renderVariants() {
   panel.style.width=width+"px";
   stage.style.marginInline="auto";
   tabs.scrollLeft=tabScroll;
-  panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
-  panel.style.top=Math.max(8,Math.min(menuAnchor.y-(list?height/2:(hasHeading?44:8)+(looks.length>1?frameSize:size)/2),innerHeight-height-8))+"px";
+  if(list) {
+    panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
+    panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
+  } else {
+    // Only the visible circle determines whether its center needs moving.
+    const centerX=Math.max(paintedRadius,Math.min(menuAnchor.x,innerWidth-paintedRadius));
+    const centerY=Math.max(paintedRadius,Math.min(menuAnchor.y,innerHeight-paintedRadius));
+    const centerOffset=(hasHeading?44:8)+(looks.length>1?Math.max(frameSize,size):size)/2;
+    panel.style.left=(centerX-width/2)+"px";
+    const top=centerY-centerOffset;
+    panel.style.top=top+"px";
+    if(hasHeading) {
+      const offset=Math.max(0,(frameSize-size)/2);
+      heading.style.transform="translateY("+Math.max(offset,4-top)+"px)";
+    }
+  }
 }
 document.addEventListener("pointerdown",event=>{
   if(!$("variants").hidden && !$("variants").contains(event.target) &&

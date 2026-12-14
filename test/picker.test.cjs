@@ -123,8 +123,10 @@ test("radial menu shifts into the viewport at its lower-right edge",()=>{
  anchor.getBoundingClientRect=()=>({left:1000,right:1044,top:730,bottom:774,width:44,height:44});
  anchor.click();
  const panel=t.d.getElementById("variants");
- assert.ok(parseFloat(panel.style.left)>=0);
- assert.ok(parseFloat(panel.style.left)+parseFloat(panel.style.width)<=t.w.innerWidth);
+ const stage=panel.querySelector(".radial-stage");
+ const radius=parseFloat(stage.style.clipPath.slice(7));
+ const center=parseFloat(panel.style.left)+parseFloat(panel.style.width)/2;
+ assert.ok(center+radius<=t.w.innerWidth+.01);
  t.dom.window.close();
 });
 test("icon name remains visible on hover and hides on departure and menu close",()=>{
@@ -207,7 +209,9 @@ test("layout bar collapse and expand use the bar's position, not the arrow direc
 
 test("stack appearances distinguish the original from the middle-position variant",()=>{
  const t=setup();
- t.d.querySelector('#catalog [aria-label="stack"]').click();
+ const tile=t.d.querySelector('#catalog [aria-label="stack"]');
+ tile.getBoundingClientRect=()=>({left:300,top:260,width:30,height:30});
+ tile.click();
  const tabs=()=>[...t.d.querySelectorAll(".appearance-tabs button")];
  const panel=t.d.getElementById("variants");
  const placement=()=>[panel.style.left,panel.style.top,panel.style.width,panel.querySelector(".variant-frame").style.height];

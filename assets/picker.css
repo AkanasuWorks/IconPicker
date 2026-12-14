@@ -129,3 +129,9 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 .variant-inner-disk {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);overflow:hidden;border-radius:50%;z-index:3;background:var(--vscode-list-inactiveSelectionBackground,#414141);border:1px solid var(--radial-line,#777);}
 .variant-inner-disk .icon {position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;}
 .variant-inner-disk .icon svg {position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);}
+#catalog .icon svg,#variants .radial-item svg,#variants .variant-inner-disk .icon svg {width:18px;height:18px;}
+#variants .radial-stage:has(.radial-item,.variant-inner-disk),
+#variants .radial-stage :is(.radial-item,.variant-inner-disk button) {cursor:none;}
+#variants :is(.radial-item,.variant-inner-disk .icon)[aria-pressed="true"] {background:var(--vscode-button-background,#365f86);color:var(--vscode-button-foreground,#fff);}
+#variants :is(.radial-item,.variant-inner-disk .icon):hover {background:var(--vscode-list-hoverBackground,#606872);}
+#variants :is(.radial-item,.variant-inner-disk .icon)[aria-pressed="true"]:hover {background:var(--vscode-button-hoverBackground,#497aaa);}
