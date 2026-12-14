@@ -27,10 +27,16 @@
     const unique=[...new Set(matches)];
     return unique.length===1?unique[0]:"";
   }
-  function direction(layout,id) {
+  const sideDirections={"top-side":"up","bottom-side":"down","left-side":"left","right-side":"right"};
+  function assignedDirection(layout,id) {
     const detail=layout.iconDetails?.[id];
     if(detail && Object.prototype.hasOwnProperty.call(detail,"direction"))return detail.direction;
-    return suggestDirection(layout.matrix?.rowByIcon?.[id]??"") || suggestDirection(id);
+    const rowId=layout.matrix?.rowByIcon?.[id];
+    const label=layout.matrix?.rows?.find(row=>row.id===rowId)?.label?.trim().toLowerCase();
+    return sideDirections[label] ?? sideDirections[rowId] ?? (suggestDirection(rowId ?? "") || undefined);
+  }
+  function direction(layout,id) {
+    return assignedDirection(layout,id) ?? suggestDirection(id);
   }
   function representative(layout, family) {
     if (family.representativeKind === "letter") return "tabler:outline:abc";
@@ -209,7 +215,7 @@
     }
     return true;
   }
-  const api = {validate,appearances,symbol,suggestDirection,direction,representative,reconcile,editFamily,
+  const api = {validate,appearances,symbol,suggestDirection,assignedDirection,direction,representative,reconcile,editFamily,
     addAppearance,moveToAppearance,mergeAppearance,modifier,bindModifier,promoteModifier,radialPositions};
   if (typeof module !== "undefined" && module.exports) module.exports=api;
   else root.IconPickerVariants=api;

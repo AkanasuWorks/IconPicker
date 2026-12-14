@@ -89,26 +89,27 @@ function appearanceChoices(family, appearance) {
   const alternatives=ordinary.some(id=>!isAlt(id)) ? ordinary.filter(isAlt) : [];
   const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
     const row=rowFor(id);
-    const assigned=/^(?:up|down|left|right)(?:-(?:left|right))?$/.test(row);
+    const assigned=V.assignedDirection(layout,id);
     const outer=!assigned && (axis.test(row) || axis.test(id));
-    return {id,outer,off:row==="off" || /-off$/.test(id),direction:outer ? undefined : V.direction(layout,id)};
+    return {id,outer,assigned,off:row==="off" || /-off$/.test(id),direction:outer ? undefined : V.direction(layout,id)};
   });
   const directional=candidates.filter(item=>item.direction && item.direction!=="center");
   const unique=new Set(directional.map(item=>item.direction));
   const turns=ordinary.filter(id=>/:corner-(?:up|down|left|right)-(?:up|down|left|right)(?:-|$)/.test(id));
-  const compareShapes=turns.length>1 || (directional.length>=ordinary.length/2 && directional.length!==unique.size);
+  const hasAssignedPosition=candidates.some(item=>item.assigned);
+  const compareShapes=!hasAssignedPosition && (turns.length>1 || (directional.length>=ordinary.length/2 && directional.length!==unique.size));
   const useCompass=!compareShapes && unique.size>=2 && directional.length>=ordinary.length/2;
   const fallbackBasic=!useCompass && !characters.some(item=>item.id===ordinary[0]) ? ordinary[0] : undefined;
   const basic=appearance.basicIcon !== undefined ? appearance.basicIcon :
     family.basicIcon !== undefined ? family.basicIcon : ordinary.find(id=>rowFor(id)==="base") ?? fallbackBasic;
-  const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : undefined}));
+  const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : item.assigned}));
   const center=items.find(item=>item.id===basic);
   if(center && !center.direction && !center.outer && !center.off)center.direction="center";
   const off=items.find(item=>item.off);
   if(off) {
     if(items.length===2 && groups.length===0){
       for(const item of items){item.direction=item===off?"right":"left";item.outer=false;}
-    } else if(useCompass) {
+    } else if(useCompass || hasAssignedPosition) {
       off.direction="right";
       off.outer=items.some(item=>item!==off && item.direction==="right");
     }

@@ -68,3 +68,10 @@ test("undirected rings allocate more choices to the outer circumference",()=>{
  const off=points.find(point=>point.off);
  assert.ok(off.x>0 && Math.abs(off.y)<0.001);
 });
+
+test("side column labels override the icon name while manual direction still wins",()=>{
+ const id="tabler:outline:layout-align-bottom";
+ const layout={matrix:{rowByIcon:{[id]:"custom-side"},rows:[{id:"custom-side",label:"top-side"}]}};
+ assert.equal(V.direction(layout,id),"up");
+ assert.equal(V.direction({...layout,iconDetails:{[id]:{direction:"left"}}},id),"left");
+});
