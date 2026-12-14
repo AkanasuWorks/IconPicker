@@ -13,7 +13,7 @@ let layout,
   modifierPicker,
   selectionAnchor;
 const collapsedLooks = new Set();
-const editors = IconPickerEditors({getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after),choosePairedIcon:openPairedIconPicker});
+const editors = IconPickerEditors({getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after),choosePairedIcon:openPairedIconPicker,choosePairMark:openPairMarkPicker});
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
   if (text) n.textContent = text;
@@ -877,6 +877,23 @@ function closeModifierPicker() {
   modifierPicker.node.remove();
   modifierPicker = undefined;
 }
+function openPairMarkPicker(source, anchor, afterChange) {
+  openModifierPicker({
+    icon:layout.matrix?.pairMarks?.[source],
+    exclude:source,
+    onChoose:mark=>{
+      const partner=layout.matrix?.pairedIcons?.[source];
+      if(!partner)return;
+      const pairMarks={...layout.matrix?.pairMarks};
+      for(const id of [source,partner]) {
+        if(mark)pairMarks[id]=mark;
+        else delete pairMarks[id];
+      }
+      commit({...layout,matrix:{...layout.matrix,pairMarks}});
+      afterChange?.();
+    },
+  },anchor);
+}
 function openPairedIconPicker(source, anchor, afterChange) {
   openModifierPicker({
     icon:layout.matrix?.pairedIcons?.[source],
@@ -1164,6 +1181,11 @@ function renderMatrixCells() {
           const control=el("div",null,"matrix-icon");
           control.setAttribute("aria-label",byId.get(partner).name);
           control.append(svg(partner));
+          const mark=layout.matrix?.pairMarks?.[id];
+          if(mark) {
+            const badge=el("span",null,"pair-mark");
+            badge.append(svg(mark));control.append(badge);
+          }
           bindIconSelection(control,[partner]);
           const select=control.onclick;
           control.onclick=event=>{

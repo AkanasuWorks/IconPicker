@@ -630,3 +630,5 @@ body[data-organizer-screen="matrix"] .organizer-left { display: none; }
 .virtual-family.merged-family svg {width:20px;height:20px;}
 .virtual-family.merged-family span {min-width:0;flex:1;}
 
+
+#matrixPanel .pair-mark svg {width:10px;height:10px;vertical-align:bottom;}

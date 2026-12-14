@@ -1,5 +1,5 @@
 (function(root) {
-  root.IconPickerEditors = function({getLayout,commit,chooseModifierIcon,choosePairedIcon}) {
+  root.IconPickerEditors = function({getLayout,commit,chooseModifierIcon,choosePairedIcon,choosePairMark}) {
     const V=IconPickerVariants, M=IconPickerOrganizer, library=IconPickerIcons;
     let overlay;
     const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node;};
@@ -92,9 +92,11 @@
       panel.append(iconButton(id,()=>{}));
       const partner=layout.matrix?.pairedIcons?.[id];
       if(pairedOnly) {
-        const target=button(partner ? library.get(partner).name : "アイコンを選択",()=>
-          choosePairedIcon(id,target,()=>iconEditor(id,back,true)));
-        if(partner)target.prepend(iconButton(partner,()=>{}).firstChild);
+        const mark=layout.matrix?.pairMarks?.[id];
+        const picker=partner?choosePairMark:choosePairedIcon;
+        const target=button(mark ? library.get(mark).name : "アイコンを選択",()=>
+          picker(id,target,()=>iconEditor(id,back,true)));
+        if(mark)target.prepend(iconButton(mark,()=>{}).firstChild);
         field(panel,"対になるアイコン",target);
         return;
       }
