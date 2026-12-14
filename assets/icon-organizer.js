@@ -39,6 +39,7 @@ function save() {
 function commit(next) {
   try {
     next = IconPickerVariants.reconcile(layout,next);
+    next = M.keepNewModifiersInOther(layout,next);
     M.validate(next, icons);
     IconPickerVariants.validate(next);
   } catch (error) {

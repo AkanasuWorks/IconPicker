@@ -944,3 +944,13 @@ test("a visible column absorbs a matching modifier held in Other", () => {
   assert.ok(M.matrix(next).rows.some(row=>row.id==="custom-visible" && row.icon==="mark"));
   assert.ok(!M.matrix(next).allRows.some(row=>row.id==="custom-inline"));
 });
+
+test("inferred columns stay in Other even when a second family uses the suffix", () => {
+  const family = name => ({ids:[name,name+"-inferred"]});
+  const before={sections:[{families:[family("a")]}]};
+  const after={sections:[{families:[family("a"),family("b")]}]};
+  const result=M.keepNewModifiersInOther(before,after);
+  assert.ok(M.matrix(result).rows.some(row=>row.singleton && row.members.includes("inferred")));
+  const explicit={...result,matrix:{visibleModifiers:["inferred"]}};
+  assert.ok(M.matrix(M.keepNewModifiersInOther(result,explicit)).rows.some(row=>row.id==="inferred"));
+});

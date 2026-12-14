@@ -303,6 +303,18 @@
       rowFor,
     };
   };
+  api.keepNewModifiersInOther = function(previous, next) {
+    if(previous===next)return next;
+    const visible = new Set(api.matrix(previous).rows.map(row => row.id));
+    const explicit = new Set(next.matrix?.visibleModifiers ?? []);
+    const implicit = api.matrix(next).rows.filter(row =>
+      !row.singleton && row.id!=="base" && row.id!=="other" &&
+      !row.id.startsWith("custom-") && !visible.has(row.id) && !explicit.has(row.id));
+    if(!implicit.length)return next;
+    return {...next,matrix:{...next.matrix,smallRowMembers:[
+      ...new Set([...(next.matrix?.smallRowMembers ?? []), ...implicit.map(row=>row.id)]),
+    ]}};
+  };
   api.pairedWith = function(layout,id) {
     const value=layout.matrix?.pairedIcons?.[id];
     return Array.isArray(value) ? value : value ? [value] : [];
