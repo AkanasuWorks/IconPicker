@@ -537,9 +537,37 @@ function renderMatrix() {
   renderMatrixCells();
 }
 function moveIcons(data, source, target) {
-  return source.selected?.length
+  const next = source.selected?.length
     ? M.moveSelected(data, source.selected, target)
     : M.move(data, source, target);
+  if (!target.merge || !target.id || next === data) return next;
+  const previousFamilies = data.sections.flatMap(section => section.families);
+  const destination = next.sections.flatMap(section => section.families)
+    .find(family => family.ids.includes(target.id));
+  if (!destination) return next;
+
+  const members = new Set(destination.ids);
+  const original = previousFamilies.find(family => family.ids.includes(target.id));
+  const incoming = previousFamilies.filter(family =>
+    family !== original && family.ids.some(id => members.has(id)));
+  if (!incoming.length) return next;
+
+  const used = new Set();
+  destination.appearances = [original, ...incoming].flatMap(family => {
+    const looks = IconPickerVariants.appearances(family);
+    return looks.flatMap(look => {
+      const ids = look.ids.filter(id => members.has(id));
+      if (!ids.length && family !== original) return [];
+      let id = look.id;
+      if (family !== original || used.has(id)) id = "look-" + crypto.randomUUID();
+      used.add(id);
+      const name = family !== original && !family.appearances?.length
+        ? byId.get(family.ids[0]).name : look.name;
+      const basic = look.basicIcon !== undefined ? look.basicIcon : family.basicIcon ?? family.ids[0];
+      return [{...look,id,name,ids,basicIcon:ids.includes(basic) ? basic : null}];
+    });
+  });
+  return next;
 }
 function bindIconSelection(node, ids) {
   node.classList.add("selectable-icon");
