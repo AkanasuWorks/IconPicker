@@ -303,6 +303,29 @@
       rowFor,
     };
   };
+  api.pairedWith = function(layout,id) {
+    const value=layout.matrix?.pairedIcons?.[id];
+    return Array.isArray(value) ? value : value ? [value] : [];
+  };
+  api.editIconPair = function(layout,source,target,remove=false) {
+    if(!target || source===target)return layout;
+    const pairedIcons={...layout.matrix?.pairedIcons};
+    for(const [id,partner] of [[source,target],[target,source]]) {
+      const existing=api.pairedWith(layout,id);
+      const updated=remove ? existing.filter(value=>value!==partner) : [...new Set([...existing,partner])];
+      if(updated.length)pairedIcons[id]=updated;
+      else delete pairedIcons[id];
+    }
+    const next={...layout,matrix:{...layout.matrix,pairedIcons}};
+    next.matrix.movedToPair=Object.fromEntries(Object.entries(layout.matrix?.movedToPair??{})
+      .filter(([id,partner])=>api.pairedWith(next,id).includes(partner)));
+    if(remove) {
+      next.matrix.pairMarks={...next.matrix.pairMarks};
+      delete next.matrix.pairMarks[api.iconPairKey(source,target)];
+    }
+    return next;
+  };
+  api.iconPairKey = (a,b) => [a,b].sort().join("|");
   api.setPairedIcon = function (layout, source, target) {
     if (source === target) return layout;
     const pairedIcons = {...layout.matrix?.pairedIcons};

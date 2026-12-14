@@ -487,7 +487,7 @@ function renderMatrix() {
     for(const id of ids) {
       const raw=matrixView.rowFor(id,base.id);
       const column=held.has(id)?aggregate:columnFor.get(raw);
-      const movedToPair=layout.matrix?.movedToPair?.[id]===pairs[id] && Boolean(pairs[id]);
+      const movedToPair=M.pairedWith(layout,id).includes(layout.matrix?.movedToPair?.[id]);
       if(movedToPair && (column===aggregate || column==="other"))continue;
       if(!cells.has(column))cells.set(column,[]);
       cells.get(column).push(id);
@@ -495,13 +495,10 @@ function renderMatrix() {
     }
     const rowIds=new Set(ids);
     const original=appearance ? (appearance.basicIcon ?? ids[0]) : base.id;
-    const displayedPairs=ids.filter(id=>{
-      const partner=pairs[id];
-      if(!byId.has(partner))return false;
-      if(!rowIds.has(partner))return true;
-      if(partner===original)return false;
-      return id===original || id<partner;
-    });
+    const displayedPairs=ids.flatMap(id=>M.pairedWith(layout,id)
+      .filter(partner=>byId.has(partner) && (!rowIds.has(partner) ||
+        (partner!==original && (id===original || id<partner))))
+      .map(partner=>({id,partner})));
     cells.set("__paired__",displayedPairs);
     const maximum=Math.max(1,...[...cells.values()].map(values=>values.length));
     return {base,cells,score,appearance,height:Math.max(48,Math.ceil(maximum/2)*24+12)};
@@ -877,18 +874,12 @@ function closeModifierPicker() {
   modifierPicker.node.remove();
   modifierPicker = undefined;
 }
-function openPairMarkPicker(source, anchor, afterChange) {
+function openPairMarkPicker(source, anchor, afterChange, partner) {
+  const key=M.iconPairKey(source,partner);
   openModifierPicker({
-    icon:layout.matrix?.pairMarks?.[source],
-    exclude:source,
+    icon:layout.matrix?.pairMarks?.[key] ?? layout.matrix?.pairMarks?.[source],
     onChoose:mark=>{
-      const partner=layout.matrix?.pairedIcons?.[source];
-      if(!partner)return;
-      const pairMarks={...layout.matrix?.pairMarks};
-      for(const id of [source,partner]) {
-        if(mark)pairMarks[id]=mark;
-        else delete pairMarks[id];
-      }
+      const pairMarks={...layout.matrix?.pairMarks,[key]:mark ?? null};
       commit({...layout,matrix:{...layout.matrix,pairMarks}});
       afterChange?.();
     },
@@ -896,10 +887,10 @@ function openPairMarkPicker(source, anchor, afterChange) {
 }
 function openPairedIconPicker(source, anchor, afterChange) {
   openModifierPicker({
-    icon:layout.matrix?.pairedIcons?.[source],
+    icon:undefined,
     exclude:source,
     onChoose:target=>{
-      commit(M.setPairedIcon(layout,source,target));
+      if(target)commit(M.editIconPair(layout,source,target));
       afterChange?.();
     },
   },anchor);
@@ -1173,15 +1164,15 @@ function renderMatrixCells() {
       td.style.left = columnLeft(column) + "px";
       if (columns.indexOf(column) < fixedCount) td.classList.add("fixed-column");
       if (column.id==="__paired__") {
-        const pairs=layout.matrix?.pairedIcons ?? {};
         const linked=cells.get(column.id) ?? [];
         const source=entry.appearance ? (entry.appearance.basicIcon ?? entry.appearance.ids[0]) : base.id;
-        for (const id of linked) {
-          const partner=pairs[id];
+        for (const {id,partner} of linked) {
           const control=el("div",null,"matrix-icon");
           control.setAttribute("aria-label",byId.get(partner).name);
           control.append(svg(partner));
-          const mark=layout.matrix?.pairMarks?.[id];
+          const marks=layout.matrix?.pairMarks ?? {};
+          const key=M.iconPairKey(id,partner);
+          const mark=key in marks ? marks[key] : marks[id];
           if(mark) {
             const badge=el("span",null,"pair-mark");
             badge.append(svg(mark));control.append(badge);
@@ -1190,11 +1181,11 @@ function renderMatrixCells() {
           const select=control.onclick;
           control.onclick=event=>{
             select(event);
-            if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey)editors.icon(partner,undefined,true);
+            if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey)editors.icon(partner,undefined,true,id);
           };
           bindMatrixPreview(control,partner);
           const section=layout.sections.find(section=>section.families.some(family=>family.ids.includes(partner)));
-          if(section)draggable(control,{kind:"member",section:section.id,id:partner,fromPair:true});
+          if(section)draggable(control,{kind:"member",section:section.id,id:partner,fromPair:id});
           content.append(control);
         }
         td.ondragover=event=>{
@@ -1203,7 +1194,8 @@ function renderMatrixCells() {
         td.ondrop=event=>{
           if(!drag?.section || !source || drag.id===source || (drag.selected?.length??0)>1)return;
           event.preventDefault();
-          const next=M.setPairedIcon(layout,source,drag.id);
+          const previous=drag.fromPair && drag.fromPair!==source ? M.editIconPair(layout,drag.id,drag.fromPair,true) : layout;
+          const next=M.editIconPair(previous,source,drag.id);
           next.matrix.movedToPair={...next.matrix.movedToPair,[drag.id]:source};
           commit(next);
           drag=undefined;
@@ -1234,7 +1226,7 @@ function renderMatrixCells() {
       td.ondragover=e=>{if(drag?.section){e.preventDefault();}};
       td.ondrop=e=>{
         if(!drag?.section)return;e.preventDefault();
-        let next=drag.fromPair ? M.setPairedIcon(layout,drag.id) : layout;
+        let next=drag.fromPair ? M.editIconPair(layout,drag.id,drag.fromPair,true) : layout;
         for(const id of drag.selected??[drag.id]) next=M.placeInMatrix(next,{...drag,id},base.id,column.singleton?"other":column.id);
         if (entry.appearance) {
           next=IconPickerVariants.reconcile(layout,next);

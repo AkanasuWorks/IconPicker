@@ -86,18 +86,23 @@
       const add=button("系統を追加",()=>{commit(V.addAppearance(getLayout(),familyId,"look-"+crypto.randomUUID(),name.value));familyEditor(familyId);});
       add.disabled=true;name.oninput=()=>{add.disabled=!name.value.trim();};row.append(name,add);panel.append(row);
     }
-    function iconEditor(id,back,pairedOnly=false) {
+    function iconEditor(id,back,pairedOnly=false,partner) {
       const layout=getLayout(),panel=shell(library.get(id).name);
       if(back)panel.append(button("同型に戻る",back));
       panel.append(iconButton(id,()=>{}));
-      const partner=layout.matrix?.pairedIcons?.[id];
       if(pairedOnly) {
-        const mark=layout.matrix?.pairMarks?.[id];
+        const marks=layout.matrix?.pairMarks ?? {};
+        const key=partner ? M.iconPairKey(id,partner) : "";
+        const mark=key in marks ? marks[key] : partner ? marks[id] : undefined;
         const picker=partner?choosePairMark:choosePairedIcon;
         const target=button(mark ? library.get(mark).name : "アイコンを選択",()=>
-          picker(id,target,()=>iconEditor(id,back,true)));
+          picker(id,target,()=>iconEditor(id,back,true,partner),partner));
         if(mark)target.prepend(iconButton(mark,()=>{}).firstChild);
-        field(panel,"対になるアイコン",target);
+        field(panel,partner ? "差分のマーク" : "対になるアイコン",target);
+        if(partner)panel.append(button("この対応を解除",()=>{
+          commit(M.editIconPair(getLayout(),id,partner,true));
+          close();
+        }));
         return;
       }
       const rows=M.matrix(layout).allRows.filter(row=>row.id!=="base"&&row.id!=="other"&&!row.id.startsWith("single-"));
