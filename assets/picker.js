@@ -109,7 +109,27 @@ function scheduleRadialClose(event) {
   cancelRadialClose();
   closeTimer=setTimeout(closeVariants,120);
 }
+let pointerDot;
+function hidePointerDot() {
+  if(pointerDot)pointerDot.hidden=true;
+  $("variants").querySelector(".show-pointer-dot")?.classList.remove("show-pointer-dot");
+}
+function showPointerDot(event) {
+  if(event.pointerType!=="mouse")return;
+  if(!pointerDot) {
+    pointerDot=element("div");
+    pointerDot.className="picker-pointer-dot";
+    pointerDot.setAttribute("aria-hidden","true");
+    document.body.append(pointerDot);
+  }
+  pointerDot.style.left=event.clientX+"px";
+  pointerDot.style.top=event.clientY+"px";
+  pointerDot.hidden=false;
+  event.currentTarget.classList.add("show-pointer-dot");
+}
+window.addEventListener("blur",hidePointerDot);
 function closeVariants() {
+  hidePointerDot();
   cancelRadialClose();
   hideIconName();
   $("variants").hidden=true;
@@ -249,6 +269,7 @@ function innerRingRadius(count) {
   return count<2 ? (count?28:0) : Math.max(37,Math.ceil(23/(0.64*Math.sin(Math.PI/count))));
 }
 function renderVariants() {
+  hidePointerDot();
   hideIconName();
   const family=openFamily, panel=$("variants"), V=IconPickerVariants;
   if(!family) return;
@@ -349,7 +370,11 @@ function renderVariants() {
     approachingAppearance=false;
     panel.classList.remove("approaching-appearance");
   };
-  stage.onpointerleave=scheduleRadialClose;
+  stage.onpointerleave=event=>{
+    hidePointerDot();
+    scheduleRadialClose(event);
+  };
+  if(!list)stage.onpointermove=showPointerDot;
   tabs.onpointerenter=cancelRadialClose;
   tabs.onpointerleave=scheduleRadialClose;
   let paintedRadius=size/2;
@@ -588,6 +613,7 @@ function connectOutline(entries) {
   };
 }
 function draw() {
+  hidePointerDot();
   observers.forEach(observer => observer.disconnect());
   observers = [];
   $("variants").hidden = true;
