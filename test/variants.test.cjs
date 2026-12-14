@@ -59,3 +59,12 @@ test("directions resolve automatically with diagonal and explicit override handl
  assert.equal(V.direction({iconDetails:{shape:{direction:'left'}}},'shape'),'left');
  assert.equal(V.direction({iconDetails:{'arrow-up':{direction:''}}},'arrow-up'),'');
 });
+
+test("undirected rings allocate more choices to the outer circumference",()=>{
+ const items=Array.from({length:9},(_,index)=>({id:String(index),off:index===8}));
+ const points=V.radialPositions(items);
+ assert.equal(points.filter(point=>Math.hypot(point.x,point.y)<100).length,3);
+ assert.equal(points.filter(point=>Math.hypot(point.x,point.y)>100).length,6);
+ const off=points.find(point=>point.off);
+ assert.ok(off.x>0 && Math.abs(off.y)<0.001);
+});

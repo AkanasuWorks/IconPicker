@@ -81,7 +81,13 @@ function appearanceChoices(family, appearance) {
   const columnRank=new Map(pickerColumns.map((row,index)=>[row.id,index]));
   ordinary.sort((a,b)=>(columnRank.get(rowFor(a))??Infinity)-(columnRank.get(rowFor(b))??Infinity));
   const axis=/(?:^|[-:])(?:both|horizontal|vertical|up-down|down-up|left-right|right-left)(?=-|$)/;
-  const candidates=ordinary.map(id=>{
+  const isAlt=id=>{
+    const row=rowFor(id);
+    const label=layout.matrix?.rows?.find(item=>item.id===row)?.label;
+    return /^(?:alt|alternative)(?:-|$)/i.test(label || row);
+  };
+  const alternatives=ordinary.some(id=>!isAlt(id)) ? ordinary.filter(isAlt) : [];
+  const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
     const row=rowFor(id);
     const assigned=/^(?:up|down|left|right)(?:-(?:left|right))?$/.test(row);
     const outer=!assigned && (axis.test(row) || axis.test(id));
@@ -102,13 +108,13 @@ function appearanceChoices(family, appearance) {
   if(off) {
     if(items.length===2 && groups.length===0){
       for(const item of items){item.direction=item===off?"right":"left";item.outer=false;}
-    } else {
+    } else if(useCompass) {
       off.direction="right";
       off.outer=items.some(item=>item!==off && item.direction==="right");
     }
   }
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
-  return {characters,directKind,items,grid:compareShapes};
+  return {characters,directKind,items,alternatives,grid:compareShapes};
 }
 function openVariants(family, anchor) {
   openFamily=family;
@@ -140,11 +146,22 @@ function renderVariants() {
   if(looks.length>1) heading.append(tabs);
   else heading.hidden=true;
   cancelRadialClose();
-  const {characters,directKind,items,grid}=appearanceChoices(family,appearance);
+  const {characters,directKind,items,alternatives,grid}=appearanceChoices(family,appearance);
   const characterKind=activeCharacterKind ?? directKind;
+  const extra=element("div");
+  extra.className="appearance-tabs radial-alt";
+  extra.setAttribute("aria-label","Alt");
+  if(alternatives.length && !characterKind) {
+    for(const id of alternatives)extra.append(iconButton(id,()=>choose(id)));
+    heading.hidden=false;
+    heading.append(extra);
+    extra.onpointerenter=cancelRadialClose;
+    extra.onpointerleave=scheduleRadialClose;
+  }
+  const hasHeading=!heading.hidden;
   const points=grid || characterKind ? [] : V.radialPositions(items);
   const radius=Math.max(30,...points.map(point=>Math.hypot(point.x,point.y)+29));
-  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)));
+  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)));
   const scale=Math.min(0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
   const list=grid || Boolean(characterKind);
@@ -259,7 +276,7 @@ function renderVariants() {
     stage.style.maxHeight=Math.max(40,innerHeight-80)+"px";
   }
   panel.hidden=false;
-  const width=Math.max(parseFloat(stage.style.width)+16,looks.length>1?Math.min(240,innerWidth-16):0),height=(list ? stage.offsetHeight : parseFloat(stage.style.height))+(looks.length>1?52:16);
+  const width=Math.max(parseFloat(stage.style.width)+16,hasHeading?Math.min(240,innerWidth-16):0),height=(list ? stage.offsetHeight : parseFloat(stage.style.height))+(hasHeading?52:16);
   panel.style.width=width+"px";
   stage.style.marginInline="auto";
   tabs.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({block:"nearest",inline:"nearest"});

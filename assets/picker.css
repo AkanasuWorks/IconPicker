@@ -94,3 +94,6 @@ svg {width:18px;height:18px;}
 #variants .variant-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:3px;justify-items:center;}
 #variants .appearance-tabs .icon {width:29px;height:25px;padding:2px;}
 #variants .appearance-tabs .icon[aria-pressed="true"] {background:var(--vscode-button-background,#365f86);}
+#variants .radial-alt {border:1px solid var(--vscode-widget-border,#777);border-radius:18px;padding:2px 5px;}
+#variants .variant-heading {gap:5px;}
+#variants .variant-heading > .appearance-tabs {min-width:0;}

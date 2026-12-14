@@ -136,13 +136,25 @@
     if (!items.some(item => item.outer || (item.direction && item.direction !== "center"))) {
       const result = items.filter(item => item.direction === "center").slice(0,1).map(item => ({...item,x:0,y:0}));
       const remaining = items.filter(item => item.direction !== "center");
-      for(let offset=0,ring=0;offset<remaining.length;ring++) {
-        const count=Math.min(8+ring*8,remaining.length-offset), radius=70+ring*58;
+      const capacities=[];
+      let total=0;
+      while(total<remaining.length) {
+        const capacity=8+capacities.length*8;
+        capacities.push(capacity);
+        total+=capacity;
+      }
+      let offset=0, cumulative=0;
+      for(const [ring,capacity] of capacities.entries()) {
+        cumulative+=capacity;
+        const end=Math.round(remaining.length*cumulative/total);
+        const count=end-offset, radius=70+ring*58;
+        const fixed=remaining.slice(offset,end).findIndex(item=>item.off);
+        const start=fixed<0 ? -90 : -fixed*360/count;
         for(let index=0;index<count;index++) {
-          const angle=(-90+index*360/count)*Math.PI/180;
+          const angle=(start+index*360/count)*Math.PI/180;
           result.push({...remaining[offset+index],x:Math.cos(angle)*radius,y:Math.sin(angle)*radius});
         }
-        offset+=count;
+        offset=end;
       }
       return result;
     }
