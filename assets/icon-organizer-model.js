@@ -742,12 +742,12 @@
       { section: target.id, id: base, merge: true },
     );
     next = JSON.parse(JSON.stringify(next));
-    const view = api.matrix(next);
     next.matrix = {
       ...next.matrix,
-      rows: view.allRows,
       rowByIcon: { ...next.matrix?.rowByIcon, [source.id]: row },
+      heldInOther: (next.matrix?.heldInOther ?? []).filter(id=>id!==source.id),
     };
+    next.matrix.rows = api.matrix(next).allRows;
     return next;
   };
 })(typeof window !== "undefined" ? window : this);
