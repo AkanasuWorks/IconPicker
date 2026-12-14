@@ -87,3 +87,8 @@ svg {width:18px;height:18px;}
 .radial-stage {pointer-events:none;}
 .radial-item {pointer-events:auto;}
 #variants.character-open .character-panel {pointer-events:auto;background:var(--vscode-editorWidget-background,#333);border:1px solid var(--vscode-widget-border,#777);border-radius:6px;padding:8px;}
+#variants .appearance-tabs {flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:thin;}
+#variants .appearance-tabs button {white-space:nowrap;flex:none;}
+#variants.character-open .radial-stage {overflow:auto;pointer-events:auto;}
+#variants.character-open .character-panel {height:auto;min-height:0;}
+#variants .variant-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:3px;justify-items:center;}

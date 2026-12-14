@@ -41,7 +41,7 @@ test("HTML templates escape host-provided asset attributes",()=>{
 });
 function selectionFixture() {
   const layout=JSON.parse(JSON.stringify(defaultLayout));
-  const circle=["circle","circle-plus","circle-dashed","circle-dashed-plus","circle-letter-a","circle-letter-x"].map(name=>"tabler:outline:"+name);
+  const circle=["circle","circle-plus","circle-dashed","circle-dashed-plus","circle-letter-a","circle-letter-x","circle-letter-b","circle-letter-c","circle-letter-d"].map(name=>"tabler:outline:"+name);
   const numbers=["number-0","number-2","number-10","number-11"].map(name=>"tabler:outline:"+name);
   const moved=new Set([...circle,...numbers]);
   for(const section of layout.sections) {
@@ -58,7 +58,7 @@ function selectionFixture() {
   }
   layout.sections.unshift({id:"fixture",name:"テスト",category:layout.categories[0],families:[
     {ids:circle,representative:circle[0],appearances:[
-      {id:"solid",name:"実線",ids:[circle[0],circle[1],circle[4],circle[5]],basicIcon:circle[0]},
+      {id:"solid",name:"実線",ids:[circle[0],circle[1],...circle.slice(4)],basicIcon:circle[0]},
       {id:"dashed",name:"破線",ids:[circle[2],circle[3]],basicIcon:circle[2]},
     ]},
     {ids:numbers,basicIcon:null},
@@ -96,12 +96,12 @@ test("letter hubs use click-only ABC/QWERTY layouts and remember the order",()=>
  assert.equal([...t.d.querySelectorAll(".character-controls button")].find(b=>b.textContent==="QWERTY").getAttribute("aria-pressed"),"true");
  t.dom.window.close();
 });
-test("numbers are sorted numerically and outside clicks cancel only the open menu",()=>{
+test("a small set of numbers is directly selectable and outside clicks cancel the menu",()=>{
  const t=setup(selectionFixture());
  t.d.querySelector('#catalog [aria-label="numbers"]').click();
- t.d.querySelector('#variants [aria-label="数字を選択"]').click();
- const values=[...t.d.querySelectorAll(".character-keys button")].map(b=>b.getAttribute("aria-label").split(" —")[0]);
- assert.deepEqual(values,["0","2","10","11"]);
+ assert.equal(t.d.querySelector('#variants [aria-label="数字を選択"]'),null);
+ const values=[...t.d.querySelectorAll("#variants .radial-item")].map(b=>b.getAttribute("aria-label"));
+ assert.deepEqual(values,["number-0","number-2","number-10","number-11"]);
  const before=t.sent.length;
  t.d.getElementById("search").dispatchEvent(new t.w.Event("pointerdown",{bubbles:true}));
  assert.equal(t.d.getElementById("variants").hidden,true);
@@ -127,4 +127,30 @@ test("icon name remains visible on hover and hides on departure and menu close",
  icon.dispatchEvent(new t.w.Event('pointerleave'));assert.equal(tooltip.hidden,true);
  icon.dispatchEvent(new t.w.Event('pointerenter'));icon.click();assert.equal(tooltip.hidden,true);
  t.dom.window.close();
+});
+
+test("the small-number series opens a direct numeric grid and switches decades",()=>{
+ const prefix="tabler:outline:number-";
+ const ids=Array.from({length:20},(_,index)=>prefix+index+"-small");
+ const original=structuredClone(defaultLayout);
+ for(const section of original.sections)for(const family of section.families) {
+   if(!ids.every(id=>family.ids.includes(id)))continue;
+   family.appearances=[
+     {id:"ones",name:"0〜9",ids:ids.slice(0,10),basicIcon:null},
+     {id:"tens",name:"10台",ids:ids.slice(10),basicIcon:null},
+     {id:"remaining",name:"残り",ids:family.ids.filter(id=>!ids.includes(id)),basicIcon:null},
+   ];
+   family.representative=ids[0];
+   const t=setup(original);
+   t.d.querySelector('#catalog [aria-label="number-0-small"]').click();
+   assert.equal(t.d.querySelectorAll(".character-keys button").length,10);
+   t.d.querySelectorAll(".appearance-tabs button")[1].click();
+   const choices=[...t.d.querySelectorAll(".character-keys button")];
+   assert.equal(choices[0].getAttribute("aria-label"),"10 — number-10-small");
+   choices.at(-1).click();
+   assert.equal(t.sent.at(-1).id,prefix+"19-small");
+   t.dom.window.close();
+   return;
+ }
+ assert.fail("small-number family is missing");
 });

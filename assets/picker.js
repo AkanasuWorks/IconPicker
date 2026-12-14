@@ -50,7 +50,7 @@ function choose(id) {
   closeVariants();
   host.postMessage({type:"selected", id});
 }
-let openFamily, activeAppearance, activeCharacterKind, menuAnchor, menuRadius;
+let openFamily, activeAppearance, activeCharacterKind, menuAnchor;
 function closeVariants() {
   hideIconName();
   $("variants").hidden=true;
@@ -60,21 +60,35 @@ function characterOrder() {
   try { return localStorage.getItem("iconPickerLetterOrder")==="qwerty" ? "qwerty" : "abc"; }
   catch { return "abc"; }
 }
+function appearanceChoices(family, appearance) {
+  const V=IconPickerVariants;
+  const characters=appearance.ids.map(id=>({id,...V.symbol(id,layout.iconDetails?.[id])}))
+    .filter(item=>item.kind && item.value);
+  const groups=["letter","number"].filter(kind=>characters.filter(item=>item.kind===kind).length>=5);
+  const directKind=groups.length===1 && characters.length===appearance.ids.length ? groups[0] : undefined;
+  const hidden=new Set(characters.filter(item=>groups.includes(item.kind)).map(item=>item.id));
+  const ordinary=appearance.ids.filter(id=>!hidden.has(id));
+  const candidates=ordinary.map(id=>({id,direction:V.direction(layout,id)}));
+  const directional=candidates.filter(item=>item.direction && item.direction!=="center");
+  const unique=new Set(directional.map(item=>item.direction));
+  const turns=ordinary.filter(id=>/:corner-(?:up|down|left|right)-(?:up|down|left|right)(?:-|$)/.test(id));
+  const compareShapes=turns.length>1 || directional.length!==unique.size;
+  const useCompass=!compareShapes && unique.size>=2 && directional.length>=ordinary.length/2;
+  const fallbackBasic=!useCompass && !characters.some(item=>item.id===ordinary[0]) ? ordinary[0] : undefined;
+  const basic=appearance.basicIcon !== undefined ? appearance.basicIcon :
+    family.basicIcon !== undefined ? family.basicIcon : fallbackBasic;
+  const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : undefined}));
+  const center=items.find(item=>item.id===basic);
+  if(center && !center.direction)center.direction="center";
+  for(const kind of groups)items.push({id:"hub-"+kind,kind});
+  return {characters,directKind,items,grid:compareShapes || items.length>18};
+}
 function openVariants(family, anchor) {
   openFamily=family;
   activeAppearance=IconPickerVariants.appearances(family)[0].id;
   activeCharacterKind=undefined;
   const rect=anchor.getBoundingClientRect();
   menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
-  menuRadius=30;
-  for (const look of IconPickerVariants.appearances(family)) {
-    const details=layout.iconDetails??{};
-    const points=IconPickerVariants.radialPositions([
-      ...look.ids.filter(id=>!IconPickerVariants.symbol(id,details[id])).map(id=>({id,direction:IconPickerVariants.direction(layout,id)})),
-      ...["letter","number"].filter(kind=>look.ids.some(id=>IconPickerVariants.symbol(id,details[id])?.kind===kind)).map(id=>({id:"hub-"+id})),
-    ]);
-    menuRadius=Math.max(menuRadius,...points.map(point=>Math.hypot(point.x,point.y)+29));
-  }
   renderVariants();
 }
 function renderVariants() {
@@ -96,21 +110,14 @@ function renderVariants() {
   }
   if(looks.length>1) heading.append(tabs);
   else heading.hidden=true;
-  const details=layout.iconDetails ?? {};
-  const characters=appearance.ids.map(id=>({id,...V.symbol(id,details[id])})).filter(item=>item.kind);
-  const ordinary=appearance.ids.filter(id=>!characters.some(item=>item.id===id));
-  const directed=ordinary.some(id=>V.direction(layout,id));
-  const defaultBasic=ordinary.includes(family.basicIcon)?family.basicIcon:ordinary[0];
-  const basic=appearance.basicIcon !== undefined ? appearance.basicIcon ?? undefined :
-    family.basicIcon === null ? undefined : defaultBasic;
-  const items=ordinary.filter(id=>directed || id!==basic).map(id=>({id,direction:IconPickerVariants.direction(layout,id)}));
-  for(const kind of ["letter","number"]) if(characters.some(item=>item.kind===kind)) items.push({id:"hub-"+kind,kind});
-  if(!directed && basic) items.unshift({id:basic,direction:"center"});
-  const points=V.radialPositions(items);
-  // Reserve the same radius across style changes so the menu stays in place.
-  const radius=menuRadius;
-  const scale=0.64;
+  const {characters,directKind,items,grid}=appearanceChoices(family,appearance);
+  const characterKind=activeCharacterKind ?? directKind;
+  const points=grid || characterKind ? [] : V.radialPositions(items);
+  const radius=Math.max(30,...points.map(point=>Math.hypot(point.x,point.y)+29));
+  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)));
+  const scale=Math.min(0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
+  const list=grid || Boolean(characterKind);
   const stage=element("div");
   stage.className="radial-stage";
   stage.style.width=size+"px";stage.style.height=size+"px";
@@ -124,6 +131,7 @@ function renderVariants() {
     if(distance<1) {
       button.classList.add("radial-center");
       button.style.left=size/2-27*scale+"px";button.style.top=size/2-27*scale+"px";
+      button.style.width=54*scale+"px";button.style.height=54*scale+"px";
     } else {
       const ring=Math.round((distance-70)/58);
       const peers=points.filter(other=>Math.abs(Math.hypot(other.x,other.y)-distance)<1)
@@ -158,13 +166,13 @@ function renderVariants() {
     stage.append(line);
   }
   panel.replaceChildren(heading,stage);
-  panel.classList.toggle("character-open",!!activeCharacterKind);
-  if(activeCharacterKind) {
+  panel.classList.toggle("character-open",list);
+  if(characterKind) {
     const keyboard=element("div");keyboard.className="character-panel";
     const controls=element("div");controls.className="character-controls";
-    const back=element("button","差分に戻る");back.onclick=()=>{activeCharacterKind=undefined;renderVariants();};controls.append(back);
+    const back=element("button","差分に戻る");back.onclick=()=>{activeCharacterKind=undefined;renderVariants();};if(!directKind)controls.append(back);
     const order=characterOrder();
-    if(activeCharacterKind==="letter") for(const value of ["abc","qwerty"]) {
+    if(characterKind==="letter") for(const value of ["abc","qwerty"]) {
       const button=element("button",value.toUpperCase());
       button.setAttribute("aria-pressed",String(order===value));
       button.onclick=()=>{
@@ -173,10 +181,10 @@ function renderVariants() {
       };
       controls.append(button);
     }
-    keyboard.append(controls);
+    if(controls.childElementCount)keyboard.append(controls);
     const alphabet=order==="qwerty"?["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]:["ABCDEFGHI","JKLMNOPQR","STUVWXYZ"];
-    const tokens=characters.filter(item=>item.kind===activeCharacterKind);
-    const rows=activeCharacterKind==="letter" ? alphabet.map(row=>[...row]) :
+    const tokens=characters.filter(item=>item.kind===characterKind);
+    const rows=characterKind==="letter" ? alphabet.map(row=>[...row]) :
       [tokens.map(item=>item.value).filter((value,index,all)=>all.indexOf(value)===index).sort((a,b)=>Number(a)-Number(b))];
     for(const row of rows) {
       const keys=element("div");keys.className="character-keys";
@@ -192,12 +200,30 @@ function renderVariants() {
       keyboard.append(keys);
     }
     stage.replaceChildren(keyboard);
-    stage.style.width=Math.max(size,280)+"px";
-    stage.style.height=Math.max(size,180)+"px";
+  } else if(grid) {
+    const choices=element("div");
+    choices.className="character-panel variant-grid";
+    for(const item of items) {
+      const button=iconButton(item.kind==="letter" ? "tabler:outline:abc" :
+        item.kind==="number" ? "tabler:outline:numbers" : item.id,()=>{
+        if(item.kind){activeCharacterKind=item.kind;renderVariants();}
+        else choose(item.id);
+      });
+      if(item.kind)button.setAttribute("aria-label",item.kind==="letter"?"文字を選択":"数字を選択");
+      choices.append(button);
+    }
+    stage.replaceChildren(choices);
+  }
+  if(list) {
+    stage.style.width=Math.min(308,Math.max(1,innerWidth-32))+"px";
+    stage.style.height="auto";
+    stage.style.maxHeight=Math.max(40,innerHeight-80)+"px";
   }
   panel.hidden=false;
-  const width=parseFloat(stage.style.width)+16,height=parseFloat(stage.style.height)+(looks.length>1?52:16);
+  const width=Math.max(parseFloat(stage.style.width)+16,looks.length>1?Math.min(240,innerWidth-16):0),height=(list ? stage.offsetHeight : parseFloat(stage.style.height))+(looks.length>1?52:16);
   panel.style.width=width+"px";
+  stage.style.marginInline="auto";
+  tabs.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({block:"nearest",inline:"nearest"});
   panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
   panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
 }
@@ -306,7 +332,8 @@ $("cancel").onclick = () => host.postMessage({type:"cancel"});
 $("organize").onclick = () => host.postMessage({type:"organize"});
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
-    if (!$("variants").hidden) closeVariants();
+    if (activeCharacterKind && !$("variants").hidden) {activeCharacterKind=undefined;renderVariants();}
+    else if (!$("variants").hidden) closeVariants();
     else host.postMessage({type:"cancel"});
   }
 });
