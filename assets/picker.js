@@ -375,28 +375,21 @@ function renderVariants() {
     disk.className="variant-inner-disk";
     disk.style.width=coreRadius*2*scale+"px";
     disk.style.height=coreRadius*2*scale+"px";
-    const pinAngles=new Map();
-    if(core.includes(coreOriginal))pinAngles.set(coreOriginal,180);
-    if(core.includes(coreOff))pinAngles.set(coreOff,315);
-    const ranked=core.map((id,index)=>({
-      id,angle:pinAngles.get(id) ?? (index*360/core.length),
-      fixed:pinAngles.has(id),
-    }));
-    const fixed=ranked.filter(piece=>piece.fixed).sort((a,b)=>a.angle-b.angle);
-    const free=ranked.filter(piece=>!piece.fixed);
-    if(fixed.length) {
-      const gaps=fixed.map((piece,index)=>({
-        start:piece.angle,size:(fixed[index+1]?.angle??fixed[0].angle+360)-piece.angle,count:0,
-      }));
-      for(let index=0;index<free.length;index++){
-        const best=gaps.reduce((a,b)=>a.size/(a.count+2)>=b.size/(b.count+2)?a:b);
-        best.count++;
-      }
-      let index=0;
-      for(const gap of gaps)for(let slot=1;slot<=gap.count;slot++)
-        free[index++].angle=(gap.start+slot*gap.size/(gap.count+1))%360;
+    const step=360/core.length;
+    const original=core.includes(coreOriginal) ? coreOriginal : undefined;
+    const off=core.includes(coreOff) ? coreOff : undefined;
+    const start=original ? 180 : off ? 315 : 270;
+    const slots=Array.from({length:core.length},(_,index)=>({angle:(start+index*step)%360,id:undefined}));
+    if(original)slots[0].id=original;
+    if(off) {
+      const available=slots.filter(slot=>!slot.id);
+      const distance=slot=>Math.abs((slot.angle-315+540)%360-180);
+      const nearest=available.reduce((best,slot)=>distance(slot)<distance(best)?slot:best);
+      nearest.id=off;
     }
-    ranked.sort((a,b)=>a.angle-b.angle);
+    const remaining=core.filter(id=>id!==original && id!==off);
+    for(const slot of slots)if(!slot.id)slot.id=remaining.shift();
+    const ranked=slots.sort((a,b)=>a.angle-b.angle);
     for(const [index,piece] of ranked.entries()) {
       const button=iconButton(piece.id,()=>choose(piece.id));
       if(ranked.length>1){
