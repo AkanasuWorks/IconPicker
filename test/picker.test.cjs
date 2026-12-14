@@ -296,3 +296,32 @@ test("the outline follows catalog scrolling but only click navigates back",()=>{
  assert.equal(links[1].getAttribute("aria-current"),"location");
  t.dom.window.close();
 });
+
+test("finger and gaze variants preserve direction and wink uses a compact pair",()=>{
+ const t=setup();
+ const search=t.d.getElementById("search");
+ const panel=t.d.getElementById("variants");
+ const open=(term,representative)=>{
+   search.value=term;search.dispatchEvent(new t.w.Event("input"));
+   const tile=t.d.querySelector(`#catalog [data-icon-name="${representative}"]`);
+   tile.getBoundingClientRect=()=>({left:385,top:285,width:30,height:30});
+   tile.click();
+ };
+ const point=name=>{
+   const svg=panel.querySelector(`.radial-item[data-icon-name="${name}"] svg`);
+   return [parseFloat(svg.style.left)+9,parseFloat(svg.style.top)+9];
+ };
+ open("hand-finger","hand-finger-right");
+ assert.ok(point("hand-finger")[1]<point("hand-finger-down")[1]);
+ assert.ok(point("hand-finger-left")[0]<point("hand-finger-right")[0]);
+ assert.ok(point("hand-finger-off")[0]>point("hand-finger-right")[0]);
+ const stage=panel.querySelector(".radial-stage");
+ assert.ok(Math.abs(parseFloat(panel.style.top)+8+parseFloat(stage.style.height)/2-300)<1);
+ open("mood-look","mood-look-left");
+ assert.ok(point("mood-look-up")[1]<point("mood-look-down")[1]);
+ assert.ok(point("mood-look-left")[0]<point("mood-look-right")[0]);
+ open("mood-wink","mood-wink");
+ assert.ok(point("mood-wink")[0]<point("mood-wink-2")[0]);
+ assert.equal(panel.querySelector(".radial-center"),null);
+ t.dom.window.close();
+});

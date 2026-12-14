@@ -133,7 +133,7 @@ function appearanceChoices(family, appearance) {
   const columnRank=new Map(pickerColumns.map((row,index)=>[row.id,index]));
   ordinary.sort((a,b)=>(columnRank.get(rowFor(a))??Infinity)-(columnRank.get(rowFor(b))??Infinity));
   const axis=/(?:^|[-:])(?:both|horizontal|vertical|up-down|down-up|left-right|right-left)(?=-|$)/;
-  const directionFamilies=/^(?:arrows?|chevrons?|caret|corner|u-turn|s-turn|trending|direction)(?:-|$)|^(?:circle|square|square-rounded)-(?:open-)?(?:arrow|chevrons?|caret)(?:-|$)/;
+  const directionFamilies=/^(?:hand-finger|mood-look|arrows?|chevrons?|caret|corner|u-turn|s-turn|trending|direction)(?:-|$)|^(?:circle|square|square-rounded)-(?:open-)?(?:arrow|chevrons?|caret)(?:-|$)/;
   const directionalFamily=directionFamilies.test(family.ids[0].split(":").at(-1));
   const rowLabels=new Map((layout.matrix?.rows ?? []).map(row=>[row.id,row.label?.trim().toLowerCase()]));
   const isAlt=id=>{
@@ -192,17 +192,22 @@ function appearanceChoices(family, appearance) {
     items[0].direction="center";
     items[0].outer=false;
   }
+  const wink=family.ids[0].endsWith(":mood-wink");
+  if(wink && items.length===2) {
+    items[0].direction="left";
+    items[1].direction="right";
+  }
   const off=items.find(item=>item.off);
   if(off) {
     if(items.length===2 && groups.length===0){
       for(const item of items){item.direction=item===off?"right":"left";item.outer=false;}
     } else if(useCompass || hasAssignedPosition) {
       off.direction="right";
-      off.outer=items.some(item=>item!==off && item.direction==="right");
+      off.outer=off.id.endsWith(":hand-finger-off") || items.some(item=>item!==off && item.direction==="right");
     }
   }
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
-  return {characters,directKind,items,alternatives,grid:compareShapes || items.length>44};
+  return {characters,directKind,items,alternatives,binary:Boolean(off && items.length===2 || wink && items.length===2),grid:compareShapes || items.length>44};
 }
 function openVariants(family, anchor) {
   openFamily=family;
@@ -237,47 +242,32 @@ function renderVariants() {
       activeCharacterKind=undefined;
       approachingAppearance=event.detail>0;
       renderVariants();
-      if(!event.detail)$("variants").querySelector('.variant-heading [aria-pressed="true"]')?.focus({preventScroll:true});
+      if(!event.detail)$("variants").querySelector(".variant-core-toggle,.variant-heading button")?.focus({preventScroll:true});
     };
     tabs.append(tab);
   }
-  if(looks.length>1) {
-    const label=element("span","系統");
-    label.className="variant-control-label";
-    heading.append(label,tabs);
-  } else heading.hidden=true;
   cancelRadialClose();
-  const {characters,directKind,items,alternatives,grid}=appearancePlans[looks.indexOf(appearance)];
+  const {characters,directKind,items,alternatives,binary,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
+  const list=grid || Boolean(characterKind);
   const extra=element("div");
   extra.className="appearance-tabs radial-alt";
-  extra.setAttribute("aria-label","Alt");
-  if(alternatives.length && !characterKind) {
-    for(const id of alternatives)extra.append(iconButton(id,()=>choose(id)));
-    extra.onpointerenter=cancelRadialClose;
-    extra.onpointerleave=scheduleRadialClose;
-  }
-  const hasHeading=!heading.hidden;
-  const hasFooter=looks.length>1 ? appearancePlans.some(plan=>plan.alternatives.length) : alternatives.length>0 && !characterKind;
+  extra.setAttribute("aria-label","別のアイコン");
+  if(!characterKind)for(const id of alternatives)extra.append(iconButton(id,()=>choose(id)));
+  if(list && looks.length>1)heading.append(tabs);
+  if(list && extra.childElementCount)heading.append(extra);
+  const hasHeading=heading.childElementCount>0;
+  heading.hidden=!hasHeading;
   const points=grid || characterKind ? [] : V.radialPositions(items);
   const frame=element("div");
   frame.className="variant-frame";
-  const radius=Math.max(30,...points.map(point=>Math.hypot(point.x,point.y)+29));
-  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(hasHeading?68:32)-20-(hasFooter?56:0)));
-  const compactPair=items.length===2 && items.some(item=>item.off);
-  const scale=Math.min(compactPair?0.44:0.64,available/(radius*2+8));
+  const radius=Math.max(looks.length>1 && points.length===1?50:30,...points.map(point=>Math.hypot(point.x,point.y)+29));
+  const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
+  const scale=Math.min(binary?0.44:0.64,available/(radius*2+8));
   const size=(radius*2+8)*scale;
-  const list=grid || Boolean(characterKind);
   const stage=element("div");
   stage.className="radial-stage";
   stage.style.width=size+"px";stage.style.height=size+"px";
-  if(looks.length>1 && !list) {
-    const path=element("div",null);
-    path.className="variant-tab-path";
-    path.onpointerenter=cancelRadialClose;
-    path.onpointerleave=scheduleRadialClose;
-    frame.append(path);
-  }
   for(const point of points) {
     const button=point.kind ? characterHub(point.kind,characters) : iconButton(point.id,()=>choose(point.id));
     button.classList.add("radial-item");
@@ -316,7 +306,7 @@ function renderVariants() {
       button.style.left="0";button.style.top="0";
       button.style.clipPath="polygon("+polygon.join(",")+")";
       const icon=button.querySelector("svg");
-      const x=size/2+point.x*scale, y=size/2+point.y*scale;
+      const x=size/2+point.x*scale*(binary?0.62:1), y=size/2+point.y*scale;
       icon.style.position="absolute";icon.style.left=x-9+"px";icon.style.top=y-9+"px";
       if(point.kind) {
         const indicator=button.querySelector(".character-hub-indicator");
@@ -335,7 +325,7 @@ function renderVariants() {
   tabs.onpointerenter=cancelRadialClose;
   tabs.onpointerleave=scheduleRadialClose;
   if(!list) {
-    const circleRadius=points.length ? Math.max(...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+29))*scale : size/2;
+    const circleRadius=points.length ? Math.max(looks.length>1 && points.length===1?50:0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+29))*scale : size/2;
     stage.style.clipPath="circle("+circleRadius+"px)";
     stage.style.pointerEvents="auto";
   }
@@ -358,18 +348,41 @@ function renderVariants() {
   fixedName.hidden=true;
   nameRow.append(fixedName);
   content.append(stage,nameRow);
-  if(hasFooter && alternatives.length && !characterKind) {
-    const footer=element("div");
-    footer.className="variant-footer";
-    const label=element("span","Alt");
-    label.className="variant-control-label";
-    footer.append(label,extra);
-    nameRow.classList.add("variant-alt-path");
-    for(const node of [nameRow,footer]) {
+  if(!list && (looks.length>1 || extra.childElementCount)) {
+    const dock=element("div");
+    dock.className="variant-core";
+    const hasOriginal=!binary && points.some(point=>!point.x&&!point.y);
+    dock.style.top=(size/2+(binary?-15:hasOriginal?23:0))+"px";
+    const tray=element("div");
+    tray.className="variant-core-tray";
+    tray.hidden=true;
+    const attach=(options,id,label)=>{
+      const toggle=iconButton(id,()=>{
+        const opening=options.parentElement!==tray || tray.hidden;
+        tray.replaceChildren(options);
+        tray.hidden=!opening;
+        for(const button of dock.querySelectorAll(".variant-core-toggle"))button.setAttribute("aria-expanded","false");
+        toggle.setAttribute("aria-expanded",String(opening));
+      });
+      toggle.classList.add("variant-core-toggle");
+      toggle.removeAttribute("aria-pressed");
+      toggle.setAttribute("aria-label",label);
+      toggle.setAttribute("aria-expanded","false");
+      toggle.append(element("span","▾"));
+      dock.append(toggle);
+    };
+    if(looks.length>1) {
+      attach(tabs,appearance.basicIcon ?? appearance.ids[0],"表示する形を切り替え");
+      // Keep option buttons in the menu while the tray is closed.
+      tray.append(tabs);
+    }
+    if(extra.childElementCount)attach(extra,alternatives[0],"別のアイコンを表示");
+    for(const node of [dock,tray]) {
       node.onpointerenter=cancelRadialClose;
       node.onpointerleave=scheduleRadialClose;
     }
-    content.append(footer);
+    dock.append(tray);
+    content.append(dock);
   }
   frame.append(content);
   panel.replaceChildren(heading,frame);
@@ -448,25 +461,26 @@ function renderVariants() {
     const largest=Math.max(...appearancePlans.map(plan=>{
       if(plan.grid || plan.directKind)return Math.min(308,available);
       const radius=Math.max(30,...V.radialPositions(plan.items).map(point=>Math.hypot(point.x,point.y)+29));
-      const binary=plan.items.length===2 && plan.items.some(item=>item.off);
+      const binary=plan.binary;
       return Math.min(available,(radius*2+8)*(binary ? 0.44 : 0.64));
     }));
     frameSize=largest;
     frame.style.width=frameSize+"px";
-    frame.style.height=(frameSize+20+(hasFooter?56:0))+"px";
+    frame.style.height=(frameSize+20)+"px";
     if(list) {
       stage.style.width=frameSize+"px";
       stage.style.maxHeight=frameSize+"px";
     }
   }
+  if(!list && looks.length>1)content.style.marginTop=Math.max(0,(frameSize-size)/2)+"px";
   const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,Math.min(looks.length>1?240:190,innerWidth-16));
   const height=(looks.length>1 ? frameSize : list ? stage.offsetHeight : size)
-    +(hasHeading?52:16)+20+(hasFooter?56:0);
+    +(hasHeading?52:16)+20;
   panel.style.width=width+"px";
   stage.style.marginInline="auto";
   tabs.scrollLeft=tabScroll;
   panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
-  panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
+  panel.style.top=Math.max(8,Math.min(menuAnchor.y-(list?height/2:8+(looks.length>1?frameSize:size)/2),innerHeight-height-8))+"px";
 }
 document.addEventListener("pointerdown",event=>{
   if(!$("variants").hidden && !$("variants").contains(event.target) &&
