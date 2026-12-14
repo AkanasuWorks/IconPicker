@@ -1168,7 +1168,7 @@ function renderMatrixCells() {
           const select=control.onclick;
           control.onclick=event=>{
             select(event);
-            if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey)editors.icon(partner);
+            if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey)editors.icon(partner,undefined,true);
           };
           bindMatrixPreview(control,partner);
           const section=layout.sections.find(section=>section.families.some(family=>family.ids.includes(partner)));

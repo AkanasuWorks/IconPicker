@@ -86,20 +86,25 @@
       const add=button("系統を追加",()=>{commit(V.addAppearance(getLayout(),familyId,"look-"+crypto.randomUUID(),name.value));familyEditor(familyId);});
       add.disabled=true;name.oninput=()=>{add.disabled=!name.value.trim();};row.append(name,add);panel.append(row);
     }
-    function iconEditor(id,back) {
+    function iconEditor(id,back,pairedOnly=false) {
       const layout=getLayout(),panel=shell(library.get(id).name);
       if(back)panel.append(button("同型に戻る",back));
       panel.append(iconButton(id,()=>{}));
       const partner=layout.matrix?.pairedIcons?.[id];
-      const pair=button("対になる形を選択",()=>choosePairedIcon(id,pair,()=>iconEditor(id,back)));
-      if(partner && library.get(partner))pair.prepend(iconButton(partner,()=>{}).firstChild);
-      panel.append(pair);
+      if(pairedOnly) {
+        const target=button(partner ? library.get(partner).name : "アイコンを選択",()=>
+          choosePairedIcon(id,target,()=>iconEditor(id,back,true)));
+        if(partner)target.prepend(iconButton(partner,()=>{}).firstChild);
+        field(panel,"対になるアイコン",target);
+        return;
+      }
       const rows=M.matrix(layout).allRows.filter(row=>row.id!=="base"&&row.id!=="other"&&!row.id.startsWith("single-"));
       for(const [direction,label] of [["up","上"],["up-right","右上"],["right","右"],["down-right","右下"],["down","下"],["down-left","左下"],["left","左"],["up-left","左上"]]) {
         if(!rows.some(row=>row.id===direction))rows.push({id:direction,label,icon:"tabler:outline:arrow-"+direction});
       }
       const current=V.modifier(layout,id)??"";
-      field(panel,"差分",select([["","未設定"],...rows.map(row=>[row.id,row.label||row.id])],current,value=>{
+      field(panel,"差分",select([["","未設定"],...rows.map(row=>[row.id,row.label||row.id]),["__paired__","対になるアイコン…"]],current,value=>{
+        if(value==="__paired__"){iconEditor(id,()=>iconEditor(id,back),true);return;}
         const next=V.bindModifier(getLayout(),id,value,!M.matrix(getLayout()).rows.some(row=>row.id===value&&!row.singleton));
         const chosen=rows.find(row=>row.id===value);
         if(chosen && !(next.matrix.rows??[]).some(row=>row.id===value))next.matrix.rows=[...M.matrix(next).allRows.filter(row=>row.id!==value),chosen];
