@@ -424,3 +424,14 @@ test("opening a search result starts on the appearance containing the matching i
  assert.equal(t.d.querySelector('.appearance-tabs [aria-pressed="true"]').dataset.iconName,"circle-dashed");
  t.dom.window.close();
 });
+
+test("searching for a grouped letter opens its keys without selecting the icon",()=>{
+ const t=setup(selectionFixture());
+ const search=t.d.getElementById("search");
+ search.value="circle-letter-x";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="circle"]').click();
+ const match=t.d.querySelector(".character-search-match");
+ assert.equal(match.dataset.iconName,"circle-letter-x");
+ assert.equal(t.d.getElementById("confirm-selection").disabled,true);
+ t.dom.window.close();
+});

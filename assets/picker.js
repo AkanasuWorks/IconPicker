@@ -100,7 +100,7 @@ function characterHub(kind,characters) {
   button.append(indicator);
   return button;
 }
-let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer, appearancePlans, openLooks;
+let openFamily, activeAppearance, activeCharacterKind, menuAnchor, closeTimer, appearancePlans, openLooks, searchedIcon;
 let approachingAppearance=false, previousCircle, displayedCircle;
 let outlineCategory;
 function cancelRadialClose() { clearTimeout(closeTimer); }
@@ -277,10 +277,16 @@ function openVariants(family, anchor, event, query=[]) {
   previousCircle=displayedCircle=undefined;
   openLooks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
   appearancePlans=openLooks.map(look=>appearanceChoices(family,look));
-  const match=query.length && openLooks.find(look=>look.ids.some(id=>
-    query.every(word=>library.get(id).search.includes(word))));
-  activeAppearance=(match || openLooks[0]).id;
-  activeCharacterKind=undefined;
+  const matches=query.length ? family.ids.filter(id=>
+    query.every(word=>library.get(id).search.includes(word))) : [];
+  searchedIcon=matches.find(id=>library.get(id).name===query.join("-")) ??
+    (matches.length===1 ? matches[0] : undefined);
+  const match=openLooks.find(look=>look.ids.includes(searchedIcon)) ??
+    openLooks.find(look=>look.ids.some(id=>matches.includes(id))) ?? openLooks[0];
+  activeAppearance=match.id;
+  const plan=appearancePlans[openLooks.indexOf(match)];
+  const token=plan.characters.find(item=>item.id===searchedIcon);
+  activeCharacterKind=token && plan.items.some(item=>item.kind===token.kind) ? token.kind : undefined;
   const rect=anchor.getBoundingClientRect();
   menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
   renderVariants();
@@ -542,6 +548,7 @@ function renderVariants() {
         for(const item of matches) {
           const key=iconButton(item.id,()=>choose(item.id));
           key.setAttribute("aria-label",value+" — "+library.get(item.id).name);
+          if(item.id===searchedIcon)key.classList.add("character-search-match");
           slot.append(key);
         }
         keys.append(slot);
