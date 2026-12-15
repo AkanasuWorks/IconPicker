@@ -393,14 +393,24 @@ test("eyeglass keeps all four choices in the same inner disk",()=>{
 });
 
 
-test("the gender group fits one outer ring",()=>{
+test("the gender group fits one inner disk",()=>{
  const t=setup();
  const search=t.d.getElementById("search");
  search.value="gender";search.dispatchEvent(new t.w.Event("input"));
  t.d.querySelector('#catalog [data-icon-name="gender-agender"]').click();
  const stage=t.d.querySelector(".radial-stage");
- assert.equal(stage.querySelectorAll(".radial-item").length,16);
- assert.equal(stage.querySelectorAll(".radial-boundary").length,2);
+ assert.equal(stage.querySelectorAll(".variant-inner-disk button").length,16);
+ assert.equal(stage.querySelectorAll(".radial-boundary").length,1);
  assert.equal(stage.querySelector(".radial-center"),null);
+ t.dom.window.close();
+});
+
+test("clock-hour choices share the inner disk with twelve at the top",()=>{
+ const t=setup(),search=t.d.getElementById("search");
+ search.value="clock-hour";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="clock-hour-1"]').click();
+ assert.equal(t.d.querySelectorAll(".variant-inner-disk button").length,12);
+ const twelve=t.d.querySelector('.variant-inner-disk [data-icon-name="clock-hour-12"] svg');
+ assert.ok(Math.abs(parseFloat(twelve.style.top)-25)<.01);
  t.dom.window.close();
 });

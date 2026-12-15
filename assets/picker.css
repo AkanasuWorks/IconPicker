@@ -140,3 +140,5 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 #variants .variant-heading-docked .appearance-tabs {position:absolute;inset:0;display:block;overflow:visible;background:none;padding:0;pointer-events:none;}
 #variants .variant-heading-docked .appearance-tabs button {position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border-radius:50%;background:var(--vscode-editorWidget-background,#333);border:1px solid var(--vscode-widget-border,#777);}
 #variants .variant-heading-docked .appearance-tabs button[aria-pressed="true"] {background:var(--vscode-button-background,#365f86);}
+#variants .variant-heading-docked .appearance-tabs button {border:0;border-radius:0;padding:0;}
+#variants .variant-heading-docked .appearance-tabs button svg {position:absolute;transform:translate(-50%,-50%);}

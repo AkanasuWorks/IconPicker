@@ -173,7 +173,9 @@ function appearanceChoices(family, appearance) {
   const altChoices=ordinary.filter(isAlt);
   const originalWithOneAlt=ordinary.length===2 && altChoices.length===1 &&
     ordinary.some(id=>rowFor(id)==="base");
-  const alternatives=!brandFamily && (hasOrdinaryDifference || originalWithOneAlt) ? altChoices : [];
+  const altFamily=altChoices.length>=3 && altChoices.length===ordinary.length-1 &&
+    ordinary.some(id=>rowFor(id)==="base");
+  const alternatives=!brandFamily && (hasOrdinaryDifference || originalWithOneAlt || altFamily) ? altChoices : [];
   const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
     const row=rowFor(id);
     const name=id.split(":").at(-1);
@@ -249,6 +251,13 @@ function appearanceChoices(family, appearance) {
   const compassOnly=!core.length && !binary && items.length===4 &&
     ["up","right","down","left"].every(direction=>items.some(item=>item.direction===direction));
   if(compassOnly || binary)core.push(...items.map(item=>item.id));
+  const isClockDial=appearance.ids.length===12 && appearance.ids.every(id=>/:clock-hour-(?:[1-9]|1[0-2])$/.test(id));
+  const smallPair=ordinary.length===2 && !groups.length &&
+    !items.some(item=>item.outer || item.direction && item.direction!=="center");
+  if(isClockDial || smallPair) {
+    core.splice(0,core.length,...ordinary);
+    if(isClockDial)core.sort((a,b)=>Number(a.split("-").at(-1))-Number(b.split("-").at(-1)));
+  }
   const outerItems=items.filter(item=>!core.includes(item.id));
   if(core.length && outerItems.length===1) {
     const lone=outerItems[0];
@@ -260,7 +269,7 @@ function appearanceChoices(family, appearance) {
     surrounding[0].direction="left";
     surrounding[1].direction="right";
   }
-  return {characters,directKind,items:outerItems,core,coreOriginal:compassOnly?undefined:basic,coreOff:off?.id,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>8};
+  return {characters,directKind,items:outerItems,core,coreOriginal:compassOnly || isClockDial ? undefined : basic,coreOff:off?.id,isClockDial,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>18};
 }
 function openVariants(family, anchor, event) {
   openFamily=family;
@@ -330,7 +339,7 @@ function renderVariants() {
     tabs.append(tab);
   }
   cancelRadialClose();
-  const {characters,directKind,items,core,coreOriginal,coreOff,compassOnly,coreDirections,binary,grid}=appearancePlans[looks.indexOf(appearance)];
+  const {characters,directKind,items,core,coreOriginal,coreOff,isClockDial,compassOnly,coreDirections,binary,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
   const list=grid || Boolean(characterKind);
   if(looks.length>1)heading.append(tabs);
@@ -444,7 +453,7 @@ function renderVariants() {
     const step=360/core.length;
     const original=core.includes(coreOriginal) ? coreOriginal : undefined;
     const off=core.includes(coreOff) ? coreOff : undefined;
-    const start=original ? 180 : off ? 315 : 270;
+    const start=isClockDial ? 300 : original ? 180 : off ? 315 : 270;
     const slots=Array.from({length:core.length},(_,index)=>({angle:(start+index*step)%360,id:undefined}));
     if(original)slots[0].id=original;
     if(off) {
@@ -587,7 +596,7 @@ function renderVariants() {
     // Only the visible circle determines whether its center needs moving.
     const centerX=Math.max(paintedRadius,Math.min(menuAnchor.x,innerWidth-paintedRadius));
     const centerY=Math.max(paintedRadius,Math.min(menuAnchor.y,innerHeight-paintedRadius));
-    displayedCircle={x:centerX,y:centerY,radius:paintedRadius};
+    displayedCircle={x:centerX,y:centerY,radius:paintedRadius,hoverRadius:paintedRadius+(hasHeading?32:0)};
     const centerOffset=(hasHeading?56:8)+(looks.length>1?Math.max(frameSize,size):size)/2;
     panel.style.left=(centerX-width/2)+"px";
     const top=centerY-centerOffset;
@@ -605,22 +614,44 @@ function renderVariants() {
         Math.max(0,15-centerX-point.x,centerX+point.x+15-innerWidth)+
         Math.max(0,14-centerY-point.y,centerY+point.y+14-innerHeight),0);
       const best=options.reduce((first,option)=>overflow(option)<overflow(first)?option:first);
+      const outside=paintedRadius+30, inside=paintedRadius+4;
+      const diameter=outside*2;
       buttons.forEach((button,index)=>{
-        button.style.left="calc(50% + "+best[index].x+"px)";
-        button.style.top=(centerOffset-8+best[index].y)+"px";
+        const position=best[index];
+        const angle=Math.atan2(position.y,position.x);
+        const half=angleStep/2-0.012;
+        const points=[];
+        const edge=(radius,theta)=>(outside+Math.cos(theta)*radius)+"px "+(outside+Math.sin(theta)*radius)+"px";
+        for(let step=0;step<=12;step++)points.push(edge(outside,angle-half+2*half*step/12));
+        for(let step=12;step>=0;step--)points.push(edge(inside,angle-half+2*half*step/12));
+        button.style.left="50%";
+        button.style.top=(centerOffset-8)+"px";
+        button.style.width=diameter+"px";
+        button.style.height=diameter+"px";
+        button.style.clipPath="polygon("+points.join(",")+")";
+        const icon=button.querySelector("svg");
+        if(icon) {
+          icon.style.left=(outside+position.x)+"px";
+          icon.style.top=(outside+position.y)+"px";
+        }
       });
     }
   }
 }
 document.addEventListener("pointermove",event=>{
-  if(!approachingAppearance || !previousCircle || event.pointerType==="touch")return;
-  if(event.target.closest?.(".variant-heading"))return;
-  const inside=circle=>Math.hypot(event.clientX-circle.x,event.clientY-circle.y)<=circle.radius;
-  if(displayedCircle && inside(displayedCircle)){
-    approachingAppearance=false;
-    previousCircle=undefined;
-    $("variants").classList.remove("approaching-appearance");
-  } else if(!inside(previousCircle))closeVariants();
+  if(!displayedCircle || event.pointerType==="touch")return;
+  const distance=circle=>Math.hypot(event.clientX-circle.x,event.clientY-circle.y);
+  if(event.target.closest?.(".variant-heading")){cancelRadialClose();return;}
+  if(approachingAppearance && previousCircle) {
+    if(distance(displayedCircle)<=displayedCircle.radius) {
+      approachingAppearance=false;
+      previousCircle=undefined;
+      $("variants").classList.remove("approaching-appearance");
+    } else if(distance(previousCircle)>previousCircle.hoverRadius)closeVariants();
+    return;
+  }
+  if(distance(displayedCircle)<=displayedCircle.hoverRadius)cancelRadialClose();
+  else scheduleRadialClose(event);
 });
 document.addEventListener("pointerdown",event=>{
   if(!$("variants").hidden && !$("variants").contains(event.target) &&
