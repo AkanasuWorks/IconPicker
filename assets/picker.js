@@ -146,8 +146,15 @@ function characterOrder() {
 }
 function appearanceChoices(family, appearance) {
   const V=IconPickerVariants;
-  const characters=appearance.ids.map(id=>({id,...V.symbol(id,layout.iconDetails?.[id])}))
+  const symbols=appearance.ids.map(id=>({id,...V.symbol(id,layout.iconDetails?.[id])}))
     .filter(item=>item.kind && item.value);
+  const suffixes=appearance.ids.map(id=>id.match(/^(.*)-(\d+)$/));
+  const valueSeries=symbols.length===0 && suffixes.length>=5 &&
+    suffixes.every(match=>match && match[1]===suffixes[0]?.[1]) &&
+    !suffixes[0][1].endsWith(":clock-hour");
+  const characters=valueSeries ? suffixes.map((match,index)=>({
+    id:appearance.ids[index],kind:"number",value:match[2],
+  })) : symbols;
   const groups=["letter","number"].filter(kind=>characters.filter(item=>item.kind===kind).length>=5);
   const directKind=groups.length===1 && characters.length===appearance.ids.length ? groups[0] : undefined;
   const hidden=new Set(characters.filter(item=>groups.includes(item.kind)).map(item=>item.id));
@@ -271,7 +278,7 @@ function appearanceChoices(family, appearance) {
     surrounding[0].direction="left";
     surrounding[1].direction="right";
   }
-  return {characters,directKind,items:outerItems,core,coreOriginal:compassOnly || isClockDial ? undefined : basic,coreOff:off?.id,isClockDial,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>18};
+  return {characters,valueSeries,directKind,items:outerItems,core,coreOriginal:compassOnly || isClockDial ? undefined : basic,coreOff:off?.id,isClockDial,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>18};
 }
 function openVariants(family, anchor, event, query=[]) {
   openFamily=family;
@@ -349,7 +356,7 @@ function renderVariants() {
     tabs.append(tab);
   }
   cancelRadialClose();
-  const {characters,directKind,items,core,coreOriginal,coreOff,isClockDial,compassOnly,coreDirections,binary,grid}=appearancePlans[looks.indexOf(appearance)];
+  const {characters,valueSeries,directKind,items,core,coreOriginal,coreOff,isClockDial,compassOnly,coreDirections,binary,grid}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
   const list=grid || Boolean(characterKind);
   if(looks.length>1)heading.append(tabs);
@@ -534,10 +541,11 @@ function renderVariants() {
     }
     const numericRows=new Map();
     if(characterKind==="number") {
-      for(const value of [...tokensByValue.keys()].sort((a,b)=>Number(a)-Number(b))) {
-        const decade=Math.floor(Number(value)/10);
-        if(!numericRows.has(decade))numericRows.set(decade,[]);
-        numericRows.get(decade).push(value);
+      const sorted=[...tokensByValue.keys()].sort((a,b)=>Number(a)-Number(b));
+      for(const [index,value] of sorted.entries()) {
+        const row=valueSeries ? Math.floor(index/5) : Math.floor(Number(value)/10);
+        if(!numericRows.has(row))numericRows.set(row,[]);
+        numericRows.get(row).push(value);
       }
     }
     const rows=characterKind==="letter" ? alphabet.map(row=>[...row]) : [...numericRows.values()];

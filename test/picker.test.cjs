@@ -435,3 +435,13 @@ test("searching for a grouped letter opens its keys without selecting the icon",
  assert.equal(t.d.getElementById("confirm-selection").disabled,true);
  t.dom.window.close();
 });
+
+test("sparse numeric values such as percentages are shown in compact numeric order",()=>{
+ const t=setup(),search=t.d.getElementById("search");
+ search.value="percentage";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="percentage-0"]').click();
+ const rows=[...t.d.querySelectorAll(".character-keys")];
+ assert.deepEqual(rows.map(row=>row.querySelectorAll("button").length),[5,5,5]);
+ assert.equal(rows.at(-1).lastElementChild.querySelector("button").dataset.iconName,"percentage-100");
+ t.dom.window.close();
+});
