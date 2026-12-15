@@ -40,6 +40,7 @@ function iconButton(id, choose) {
   button.className = "icon";
   button.dataset.iconName = icon.name;
   button.dataset.iconId = id;
+  if(id===searchedIcon)button.dataset.searchMatch="true";
   button.addEventListener("pointerenter",()=>showIconName(button));
   button.addEventListener("pointerleave",hideIconName);
   button.addEventListener("focus",()=>showIconName(button));
@@ -134,6 +135,7 @@ function closeVariants() {
   hideIconName();
   $("variants").hidden=true;
   openFamily=undefined;
+  searchedIcon=undefined;
   approachingAppearance=false;
   previousCircle=displayedCircle=undefined;
   $("variants").classList.remove("approaching-appearance");

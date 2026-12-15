@@ -420,7 +420,7 @@ test("opening a search result starts on the appearance containing the matching i
  const search=t.d.getElementById("search");
  search.value="circle-dashed-plus";search.dispatchEvent(new t.w.Event("input"));
  t.d.querySelector('#catalog [data-icon-name="circle"]').click();
- assert.ok(t.d.querySelector('#variants .radial-stage [data-icon-name="circle-dashed-plus"]'));
+ assert.ok(t.d.querySelector('#variants .radial-stage [data-icon-name="circle-dashed-plus"][data-search-match="true"]'));
  assert.equal(t.d.querySelector('.appearance-tabs [aria-pressed="true"]').dataset.iconName,"circle-dashed");
  t.dom.window.close();
 });

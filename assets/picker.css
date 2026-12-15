@@ -143,3 +143,6 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 #variants .variant-heading-docked .appearance-tabs button {border:0;border-radius:0;padding:0;}
 #variants .variant-heading-docked .appearance-tabs button svg {position:absolute;transform:translate(-50%,-50%);}
 .character-keys .character-search-match {outline:1px solid var(--vscode-focusBorder,#80b4ff);outline-offset:-1px;}
+
+#variants :is(.radial-item,.variant-inner-disk .icon)[data-search-match="true"]:not([aria-pressed="true"]):not(:hover) {background:var(--vscode-editor-findMatchHighlightBackground,#725829);}
+#variants .variant-grid .icon[data-search-match="true"]:not([aria-pressed="true"]) {outline:1px solid var(--vscode-focusBorder,#80b4ff);outline-offset:-1px;}
