@@ -2,7 +2,7 @@ const host = window.IconPickerHost;
 const library = IconPickerIcons;
 const model = IconPickerOrganizer;
 const $ = id => document.getElementById(id);
-let pickerColumns=[];
+let pickerMatrix;
 let layout, selected, history = [], observers = [];
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -149,10 +149,16 @@ function appearanceChoices(family, appearance) {
   const groups=["letter","number"].filter(kind=>characters.filter(item=>item.kind===kind).length>=5);
   const directKind=groups.length===1 && characters.length===appearance.ids.length ? groups[0] : undefined;
   const hidden=new Set(characters.filter(item=>groups.includes(item.kind)).map(item=>item.id));
-  const ordinary=appearance.ids.filter(id=>!hidden.has(id));
-  const rowFor=id=>layout.matrix?.rowByIcon?.[id] ?? (id===family.ids[0] ? "base" : "");
-  const columnRank=new Map(pickerColumns.map((row,index)=>[row.id,index]));
-  ordinary.sort((a,b)=>(columnRank.get(rowFor(a))??Infinity)-(columnRank.get(rowFor(b))??Infinity));
+  const base=family.ids[0];
+  const ordinary=model.orderMatrixMembers(layout,base,appearance.ids.filter(id=>!hidden.has(id)));
+  const rowFor=id=>appearance.basicIcon===id ? "base" : pickerMatrix.rowFor(id,base);
+  const ranks=new Map();
+  pickerMatrix.rows.forEach((row,index)=>{
+    if(!row.singleton && row.id!=="other")ranks.set(row.id,index);
+  });
+  const held=new Set(layout.matrix?.heldInOther ?? []);
+  const rank=id=>held.has(id)?Infinity:ranks.get(rowFor(id))??Infinity;
+  ordinary.sort((a,b)=>rank(a)-rank(b));
   const axis=/(?:^|[-:])(?:both|horizontal|vertical|up-down|down-up|left-right|right-left)(?=-|$)/;
   const directionFamilies=/^(?:hand-finger|mood-look|arrows?|chevrons?|caret|corner|u-turn|s-turn|trending|direction)(?:-|$)|^(?:circle|square|square-rounded)-(?:open-)?(?:arrow|chevrons?|caret)(?:-|$)/;
   const directionalFamily=directionFamilies.test(family.ids[0].split(":").at(-1));
@@ -192,9 +198,10 @@ function appearanceChoices(family, appearance) {
   const compareShapes=!hasAssignedPosition && (turns.length>1 || (directional.length>=ordinary.length/2 && directional.length!==unique.size));
   const useCompass=!compareShapes && unique.size>=2 && directional.length>=ordinary.length/2;
   const fallbackBasic=!useCompass && !characters.some(item=>item.id===ordinary[0]) ? ordinary[0] : undefined;
-  const original=ordinary.find(id=>rowFor(id)==="base");
+  const allOriginal=ordinary.length>1 && ordinary.every(id=>rowFor(id)==="base");
+  const original=allOriginal ? undefined : ordinary.find(id=>rowFor(id)==="base");
   const basic=appearance.basicIcon ?? original ??
-    (appearance.basicIcon===null || family.basicIcon===null ? undefined : family.basicIcon ?? fallbackBasic);
+    (appearance.basicIcon===null || family.basicIcon===null ? undefined : family.basicIcon ?? (allOriginal?undefined:fallbackBasic));
   const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : item.assigned}));
   const center=items.find(item=>item.id===basic);
   if(center && !center.direction && !center.outer && !center.off) {
@@ -280,8 +287,8 @@ function innerRingRadius(count) {
 function ringGeometry(items,core,available) {
   let coreRadius=innerRingRadius(core.length);
   const outside=items.filter(item=>item.direction!=="center");
-  if(coreRadius && outside.length>1 && outside.every(item=>!item.direction && !item.outer)) {
-    const required=Math.max(coreRadius,Math.ceil(20/Math.sin(Math.PI/outside.length))-23);
+  if((coreRadius || !items.some(item=>item.direction==="center")) && outside.length>1 && outside.every(item=>!item.direction && !item.outer)) {
+    const required=Math.max(coreRadius || 47,Math.ceil(20/Math.sin(Math.PI/outside.length))-23);
     if((2*(required+46)+8)*0.64<=available)coreRadius=required;
   }
   const innerBoundary=coreRadius || (items.some(item=>item.direction==="center")?28:47);
@@ -757,7 +764,7 @@ window.addEventListener("message", event => {
     model.validate(existing, library.icons);
     IconPickerVariants.validate(existing);
     layout = model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification);
-    pickerColumns=model.matrix(layout).rows;
+    pickerMatrix=model.matrix(layout);
     selected = message.selected && library.get(message.selected) ? message.selected : undefined;
     updateSelectionPreview();
     history = [...new Set(message.history ?? [])].filter(id => library.get(id)).slice(0,14);

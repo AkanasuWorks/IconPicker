@@ -303,6 +303,24 @@
       rowFor,
     };
   };
+  api.orderMatrixMembers = function(layout,base,ids) {
+    const order=new Map((layout.matrix?.memberOrder?.[base]??[]).map((id,index)=>[id,index]));
+    return [...ids].sort((a,b)=>(order.get(a)??Infinity)-(order.get(b)??Infinity));
+  };
+  api.reorderMatrixMembers = function(layout,base,cell,selected,target,after) {
+    const family=layout.sections.flatMap(section=>section.families).find(family=>family.ids[0]===base);
+    if(!family || selected.includes(target))return layout;
+    const order=api.orderMatrixMembers(layout,base,family.ids);
+    const moving=cell.filter(id=>selected.includes(id));
+    const nextCell=cell.filter(id=>!selected.includes(id));
+    const index=target?nextCell.indexOf(target):nextCell.length;
+    if(index<0 || !moving.length)return layout;
+    nextCell.splice(index+(target && after?1:0),0,...moving);
+    const inCell=new Set(cell);
+    let cursor=0;
+    const ids=order.map(id=>inCell.has(id)?nextCell[cursor++]:id);
+    return {...layout,matrix:{...layout.matrix,memberOrder:{...layout.matrix?.memberOrder,[base]:ids}}};
+  };
   api.keepNewModifiersInOther = function(previous, next) {
     if(previous===next)return next;
     const visible = new Set(api.matrix(previous).rows.map(row => row.id));

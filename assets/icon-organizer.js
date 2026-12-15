@@ -483,9 +483,10 @@ function renderMatrix() {
   if (!$("matrixViewport")) return;
   matrixView = M.matrix(layout);
   const pairs = layout.matrix?.pairedIcons ?? {};
+  const searching=Boolean($("search").value.trim());
   const included = new Set(matrixView.bases.map(base=>base.id));
   for (const section of layout.sections) for (const family of section.families) {
-    if (included.has(family.ids[0]) || !family.ids.some(id=>pairs[id])) continue;
+    if (included.has(family.ids[0]) || !(searching && family.ids.length>1 || family.ids.some(id=>pairs[id]))) continue;
     matrixView.bases.push({id:family.ids[0], section:section.id, ids:family.ids});
   }
   const columnFor = new Map();
@@ -500,7 +501,7 @@ function renderMatrix() {
   const allFamilies=layout.sections.flatMap(section=>section.families);
   function entryFor(base,ids,appearance) {
     const cells=new Map();let score=0;
-    for(const id of ids) {
+    for(const id of M.orderMatrixMembers(layout,base.id,ids)) {
       const raw=appearance?.basicIcon===id ? "base" : matrixView.rowFor(id,base.id);
       const column=raw!=="base" && held.has(id)?aggregate:columnFor.get(raw);
       const movedToPair=M.pairedWith(layout,id).includes(layout.matrix?.movedToPair?.[id]);
@@ -1274,13 +1275,22 @@ function renderMatrixCells() {
         if((column.singleton || column.id==="other")&&!IconPickerVariants.modifier(layout,id)) {
           icon.classList.add("unmapped");icon.title="未設定 — "+byId.get(id).name;
         }
-        draggable(icon,{kind:"member",section:base.section,id});
+        icon.dataset.matrixMember=id;
+        draggable(icon,{kind:"member",section:base.section,id,matrixCell:content});
         content.append(icon);
       }
       td.append(content);
       td.ondragover=e=>{if(drag?.section){e.preventDefault();}};
       td.ondrop=e=>{
         if(!drag?.section)return;e.preventDefault();
+        if(drag.matrixCell===content) {
+          const target=e.target.closest("[data-matrix-member]");
+          const bounds=target?.getBoundingClientRect();
+          commit(M.reorderMatrixMembers(layout,base.id,cells.get(column.id)??[],
+            drag.selected??[drag.id],target?.dataset.matrixMember,bounds && e.clientX>bounds.left+bounds.width/2));
+          drag=undefined;
+          return;
+        }
         let next=drag.fromPair ? M.editIconPair(layout,drag.id,drag.fromPair,true) : layout;
         for(const id of drag.selected??[drag.id]) next=M.placeInMatrix(next,{...drag,id},base.id,column.singleton?"other":column.id);
         if (entry.appearance) {

@@ -954,3 +954,10 @@ test("inferred columns stay in Other even when a second family uses the suffix",
   const explicit={...result,matrix:{visibleModifiers:["inferred"]}};
   assert.ok(M.matrix(M.keepNewModifiersInOther(result,explicit)).rows.some(row=>row.id==="inferred"));
 });
+
+test("cell order changes preserve the family identity and only reorder that cell",()=>{
+ const data={sections:[{families:[{ids:["base","a","other","b"]}]}]};
+ const next=M.reorderMatrixMembers(data,"base",["a","b"],["b"],"a",false);
+ assert.deepEqual(next.sections,data.sections);
+ assert.deepEqual(M.orderMatrixMembers(next,"base",["base","a","other","b"]),["base","b","other","a"]);
+});

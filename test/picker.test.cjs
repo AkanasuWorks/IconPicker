@@ -361,7 +361,10 @@ test("the two tongue variants sit on opposite sides of the original",()=>{
 });
 
 test("the annoyed Alt and original share the inner circle",()=>{
- const t=setup();
+ const layout=structuredClone(defaultLayout);
+ const alt=layout.matrix.rows.find(row=>row.label==="alt");
+ layout.matrix.rowByIcon["tabler:outline:mood-annoyed-2"]=alt.id;
+ const t=setup(layout);
  t.d.querySelector('#catalog [data-icon-name="mood-annoyed"]').click();
  const disk=t.d.querySelector(".variant-inner-disk");
  assert.ok(disk.querySelector('[data-icon-name="mood-annoyed"]'));
@@ -386,5 +389,18 @@ test("eyeglass keeps all four choices in the same inner disk",()=>{
  t.d.querySelector('#catalog [data-icon-name="eyeglass"]').click();
  assert.equal(t.d.querySelectorAll(".variant-inner-disk button").length,4);
  assert.equal(t.d.querySelectorAll("#variants .radial-item").length,0);
+ t.dom.window.close();
+});
+
+
+test("the gender group fits one outer ring",()=>{
+ const t=setup();
+ const search=t.d.getElementById("search");
+ search.value="gender";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="gender-agender"]').click();
+ const stage=t.d.querySelector(".radial-stage");
+ assert.equal(stage.querySelectorAll(".radial-item").length,16);
+ assert.equal(stage.querySelectorAll(".radial-boundary").length,2);
+ assert.equal(stage.querySelector(".radial-center"),null);
  t.dom.window.close();
 });
