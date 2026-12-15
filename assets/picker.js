@@ -271,13 +271,15 @@ function appearanceChoices(family, appearance) {
   }
   return {characters,directKind,items:outerItems,core,coreOriginal:compassOnly || isClockDial ? undefined : basic,coreOff:off?.id,isClockDial,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>18};
 }
-function openVariants(family, anchor, event) {
+function openVariants(family, anchor, event, query=[]) {
   openFamily=family;
   approachingAppearance=false;
   previousCircle=displayedCircle=undefined;
   openLooks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
   appearancePlans=openLooks.map(look=>appearanceChoices(family,look));
-  activeAppearance=openLooks[0].id;
+  const match=query.length && openLooks.find(look=>look.ids.some(id=>
+    query.every(word=>library.get(id).search.includes(word))));
+  activeAppearance=(match || openLooks[0]).id;
   activeCharacterKind=undefined;
   const rect=anchor.getBoundingClientRect();
   menuAnchor={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
@@ -451,7 +453,7 @@ function renderVariants() {
     disk.style.width=coreRadius*2*scale+"px";
     disk.style.height=coreRadius*2*scale+"px";
     const step=360/core.length;
-    const original=core.includes(coreOriginal) ? coreOriginal : undefined;
+    const original=coreOriginal!==coreOff && core.includes(coreOriginal) ? coreOriginal : undefined;
     const off=core.includes(coreOff) ? coreOff : undefined;
     const start=isClockDial ? 300 : original ? 180 : off ? 315 : 270;
     const slots=Array.from({length:core.length},(_,index)=>({angle:(start+index*step)%360,id:undefined}));
@@ -757,7 +759,7 @@ function draw() {
         const tile = element("div");
         tile.className = "tile";
         const representative=IconPickerVariants.catalogRepresentative(layout,family);
-        const button=iconButton(representative,event=>family.ids.length>1 ? openVariants(family,button,event) : choose(family.ids[0]));
+        const button=iconButton(representative,event=>family.ids.length>1 ? openVariants(family,button,event,query) : choose(family.ids[0]));
         if(family.label)button.dataset.iconName=family.label;
         tile.append(button);
         if (family.ids.length > 1) {
