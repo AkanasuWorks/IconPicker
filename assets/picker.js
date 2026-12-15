@@ -596,13 +596,9 @@ function renderVariants() {
     panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
   } else {
     // Only the visible circle determines whether its center needs moving.
-    const centerX=Math.max(paintedRadius,Math.min(menuAnchor.x,innerWidth-paintedRadius));
-    const centerY=Math.max(paintedRadius,Math.min(menuAnchor.y,innerHeight-paintedRadius));
-    displayedCircle={x:centerX,y:centerY,radius:paintedRadius,hoverRadius:paintedRadius+(hasHeading?32:0)};
+    let centerX=Math.max(paintedRadius,Math.min(menuAnchor.x,innerWidth-paintedRadius));
+    let centerY=Math.max(paintedRadius,Math.min(menuAnchor.y,innerHeight-paintedRadius));
     const centerOffset=(hasHeading?56:8)+(looks.length>1?Math.max(frameSize,size):size)/2;
-    panel.style.left=(centerX-width/2)+"px";
-    const top=centerY-centerOffset;
-    panel.style.top=top+"px";
     if(hasHeading) {
       const buttons=[...tabs.children];
       const orbit=paintedRadius+17;
@@ -611,15 +607,30 @@ function renderVariants() {
         const angle=direction+(index-(buttons.length-1)/2)*angleStep;
         return {x:Math.cos(angle)*orbit,y:Math.sin(angle)*orbit};
       });
-      const options=[-Math.PI/2,Math.PI/2,0,Math.PI].map(positions);
-      const overflow=points=>points.reduce((sum,point)=>sum+
-        Math.max(0,15-centerX-point.x,centerX+point.x+15-innerWidth)+
-        Math.max(0,14-centerY-point.y,centerY+point.y+14-innerHeight),0);
-      const best=options.reduce((first,option)=>overflow(option)<overflow(first)?option:first);
+      let best, movement=Infinity;
+      // Prefer the top. Rotate the arc around the ring before shifting its center.
+      const rotations=[0,...Array.from({length:12},(_,index)=>(index+1)*Math.PI/12)
+        .flatMap(angle=>[angle,-angle])];
+      for(const rotation of rotations) {
+        const points=positions(-Math.PI/2+rotation);
+        const extentX=points.map(point=>point.x), extentY=points.map(point=>point.y);
+        const minX=Math.max(paintedRadius,15-Math.min(...extentX));
+        const maxX=Math.min(innerWidth-paintedRadius,innerWidth-15-Math.max(...extentX));
+        const minY=Math.max(paintedRadius,14-Math.min(...extentY));
+        const maxY=Math.min(innerHeight-paintedRadius,innerHeight-14-Math.max(...extentY));
+        if(minX>maxX || minY>maxY)continue;
+        const x=Math.max(minX,Math.min(centerX,maxX));
+        const y=Math.max(minY,Math.min(centerY,maxY));
+        const shift=Math.hypot(x-centerX,y-centerY);
+        if(shift<movement){best={points,x,y};movement=shift;}
+        if(shift===0)break;
+      }
+      const placement=best?.points ?? positions(-Math.PI/2);
+      if(best){centerX=best.x;centerY=best.y;}
       const outside=paintedRadius+30, inside=paintedRadius+4;
       const diameter=outside*2;
       buttons.forEach((button,index)=>{
-        const position=best[index];
+        const position=placement[index];
         const angle=Math.atan2(position.y,position.x);
         const half=angleStep/2-0.012;
         const points=[];
@@ -638,6 +649,9 @@ function renderVariants() {
         }
       });
     }
+    displayedCircle={x:centerX,y:centerY,radius:paintedRadius,hoverRadius:paintedRadius+(hasHeading?32:0)};
+    panel.style.left=(centerX-width/2)+"px";
+    panel.style.top=(centerY-centerOffset)+"px";
   }
 }
 document.addEventListener("pointermove",event=>{
