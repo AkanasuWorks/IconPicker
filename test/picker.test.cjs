@@ -175,6 +175,14 @@ test("eye variants stay radial and an on/off pair has two halves with no center"
  assert.ok(eye.d.querySelectorAll("#variants .radial-item").length>18);
  assert.equal(eye.d.querySelectorAll("#variants .radial-boundary").length,2);
  assert.ok(eye.d.querySelector('.variant-inner-disk [data-icon-name="eye-off"]'));
+ const stage=eye.d.querySelector(".radial-stage");
+ const center=parseFloat(stage.style.width)/2;
+ const radii=[...stage.querySelectorAll(".radial-boundary")]
+   .map(boundary=>parseFloat(boundary.style.width)/2);
+ const glyph=stage.querySelector(".radial-item svg");
+ const orbit=Math.hypot(parseFloat(glyph.style.left)+12-center,parseFloat(glyph.style.top)+12-center);
+ assert.ok(Math.abs(orbit-(radii[0]+radii[1])/2)<1);
+
 
  eye.dom.window.close();
  const t=setup();

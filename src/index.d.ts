@@ -59,7 +59,7 @@ export interface IconPickerLoadMessage {
   selected?: string;
   selectedColor?: string;
   palette?: IconPickerColor[];
-  history?: string[];
+  history?: Array<string | {id: string; colorId?: string}>;
 }
 export type IconPickerMessage =
   | {type: "ready"}

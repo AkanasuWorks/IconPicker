@@ -869,6 +869,21 @@ function renderVariants() {
     inner:index ? (orbits[index-1]+orbit)/2 : fillCenter ? 0 : Math.max(20,(coreOrbit+orbit)/2),
     outer:index+1<orbits.length ? (orbit+orbits[index+1])/2 : orbit+20,
   }));
+  for(let index=ringEdges.length-1;index>0;index--) {
+    const edge=ringEdges[index];
+    const orbit=orbits[index];
+    const reflected=2*orbit-edge.outer;
+    // Keep enough space on each side for the neighboring glyphs.
+    const padding=Math.min(16,(orbit-orbits[index-1])/2);
+    edge.inner=Math.min(orbit-padding,Math.max(orbits[index-1]+padding,reflected));
+    ringEdges[index-1].outer=edge.inner;
+  }
+  if(ringEdges.length && !fillCenter) {
+    const first=ringEdges[0];
+    const orbit=orbits[0];
+    const clearance=Math.min(first.inner,coreOrbit+16);
+    first.inner=Math.max(clearance,2*orbit-first.outer);
+  }
   for(const point of points) {
     const button=point.kind ? characterHub(point.kind,characters) : iconButton(point.id,()=>choose(point.id));
     if(characterKind && point.kind===characterKind) {
@@ -901,7 +916,8 @@ function renderVariants() {
       const next=peers[(index+1)%peers.length].angle;
       const before=peers.length===1?180:((angle-previous+360)%360)/2;
       const after=peers.length===1?180:((next-angle+360)%360)/2;
-      const {inner,outer}=ringEdges[orbits.indexOf(Math.round(distance))];
+      const ringIndex=orbits.indexOf(Math.round(distance));
+      const {inner,outer}=ringEdges[ringIndex];
       const polygon=[];
       if(peers.length>1){
         const separator=element("div");
@@ -923,7 +939,10 @@ function renderVariants() {
       button.style.left="0";button.style.top="0";
       button.style.clipPath="polygon("+polygon.join(",")+")";
       const icon=button.querySelector("svg");
-      const midpoint=distance;
+      const gap=Math.min(before,after)*Math.PI/180;
+      const clearance=peers.length>1 && gap>0
+        ? Math.min(distance,radialIconSize/(2*scale*Math.sin(Math.min(gap,Math.PI/2)))) : 0;
+      const midpoint=ringIndex===orbits.length-1 ? distance : Math.max(clearance,(inner+outer)/2);
       const x=size/2+point.x/distance*midpoint*scale;
       const y=size/2+point.y/distance*midpoint*scale;
       icon.style.position="absolute";icon.style.left=x-radialIconSize/2+"px";icon.style.top=y-radialIconSize/2+"px";
@@ -1022,11 +1041,11 @@ function renderVariants() {
         disk.append(separator);
       }
       const radians=piece.angle*Math.PI/180;
-      // Keep the midpoint for small sets. Larger sets need a wider orbit, not twice that radius.
-      const reach=ranked.length===1 ? 0 : Math.max(coreRadius/2,innerIconOrbit(ranked.length))/coreRadius;
+      const reach=ranked.length===1 ? 0 :
+        Math.max(.5,Math.min(innerIconOrbit(ranked.length)*scale/diskRadius,coreRadius*scale/diskRadius));
       const icon=button.querySelector("svg");
-      icon.style.left=(50+50*reach*(coreRadius*scale/diskRadius)*Math.cos(radians))+"%";
-      icon.style.top=(50+50*reach*(coreRadius*scale/diskRadius)*Math.sin(radians))+"%";
+      icon.style.left=(50+50*reach*Math.cos(radians))+"%";
+      icon.style.top=(50+50*reach*Math.sin(radians))+"%";
       appendRadialChoice(disk,button);
     }
     stage.append(disk);
@@ -1212,7 +1231,19 @@ function draw() {
     recent.append(element("h2", "履歴"));
     const grid = element("div");
     grid.className = "icons";
-    for (const id of history) grid.append(iconButton(id, () => choose(id)));
+    for (const {id,colorId} of history) {
+      const color=palette.find(item=>item.id===colorId);
+      const button=iconButton(id,()=>{
+        selectedColor=color?.id;
+        updatePalette();
+        choose(id);
+      });
+      if(color) {
+        button.style.color=color.value;
+        button.setAttribute("aria-label",button.dataset.iconName+" · "+color.label);
+      }
+      grid.append(button);
+    }
     recent.append(grid);
     $("catalog").append(recent);
   }
@@ -1226,7 +1257,8 @@ function draw() {
         family.ids.some(id => library.get(id).search.includes(word))));
     if (!families.length) continue;
     const category = section.id === "unclassified" ? "無分類" : section.category || "未分類";
-    if (!categoryNodes.has(category)) {
+    const firstInCategory=!categoryNodes.has(category);
+    if (firstInCategory) {
       const details = element("details");
       details.open = category===outlineCategory;
       const summary=element("summary",category);
@@ -1243,6 +1275,7 @@ function draw() {
     }
     const block = element("section");
     block.dataset.section = section.id;
+    block.classList.toggle("category-start",firstInCategory && categoryNodes.size>1);
     const jump = element("button", section.name);
     outlineEntries.push({block,button:jump,category});
     categoryNodes.get(category).append(jump);
@@ -1306,7 +1339,16 @@ window.addEventListener("message", event => {
     selectedColor=palette.some(color=>color.id===message.selectedColor) ? message.selectedColor : undefined;
     updatePalette();
     updateSelectionPreview();
-    history = [...new Set(message.history ?? [])].filter(id => library.get(id)).slice(0,14);
+    const recent=new Map();
+    for(const value of message.history ?? []) {
+      const item=typeof value==="string" ? {id:value} : value;
+      if(!item || !library.get(item.id))continue;
+      const colorId=typeof item.colorId==="string" ? item.colorId : undefined;
+      const key=JSON.stringify([item.id,colorId]);
+      if(!recent.has(key))recent.set(key,{id:item.id,colorId});
+      if(recent.size===14)break;
+    }
+    history=[...recent.values()];
     draw();
   } catch (error) {
     $("status").textContent = String(error);

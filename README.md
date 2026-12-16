@@ -2,6 +2,10 @@
 
 Tabler Icons を検索し、似たアイコンを円形メニューで比較して選べるアイコンピッカーです。アプリのWebViewや、ブラウザのiframeに組み込めます。呼び出し元がパレットを渡すと、アイコンと一緒に色も選べます。
 
+![色付きの履歴とカテゴリ別のアイコン一覧](docs/images/icon-catalog.png)
+
+![カレンダーの差分を比較できる円形メニュー](docs/images/radial-menu.png)
+
 ## 試す
 
 Node.js 26 で以下を実行し、[プレビュー](http://127.0.0.1:4173/preview)を開きます。
@@ -42,7 +46,7 @@ VS CodeのWebViewでは `webview.postMessage(loadMessage)` を使います。ifr
 | `{ type: "selected", id: "tabler:outline:star", colorId: "blue" }` | 選択確定。既定色では `colorId` を省略 |
 | `{ type: "cancel" }` | キャンセル |
 
-パレットは任意です。色には6桁の16進表記を使います。色IDの意味と保存方法は呼び出し元が決めます。
+パレットは任意です。色には6桁の16進表記を使います。色IDの意味と保存方法は呼び出し元が決めます。 履歴は `history` に `{ id, colorId }` の配列を渡すと、再選択時に色も復元されます。
 
 開発中に個別のアセットを読み込む場合は、既存のNode.js API `renderPage("picker", options)` も使えます。
 
