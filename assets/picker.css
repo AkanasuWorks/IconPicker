@@ -20,7 +20,7 @@ h2 {font-size:14px;}
 .tile {position:relative;}
 .icon {width:44px;height:44px;display:grid;place-items:center;}
 .icon[aria-pressed="true"] {border-color:var(--vscode-focusBorder,#58f);}
-svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;shape-rendering:geometricPrecision;stroke-linecap:round;stroke-linejoin:round;}
 .count {position:absolute;right:0;bottom:0;font-size:9px;pointer-events:none;}
 #variants {position:fixed;right:16px;bottom:16px;width:min(420px,90vw);max-height:65vh;overflow:auto;padding:12px;background:var(--vscode-editorWidget-background,#333);border:1px solid var(--vscode-widget-border,#777);box-shadow:0 4px 20px #0005;border-radius:8px;}
 #variants[hidden] {display:none;}
@@ -32,8 +32,10 @@ svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;strok
 .radial-stage {position:relative;}
 .radial-item {position:absolute;border-radius:50%;background:var(--vscode-editor-background,#272727);border:1px solid var(--vscode-widget-border,#666);}
 .character-panel {display:flex;flex-direction:column;justify-content:center;height:100%;gap:12px;}
-.character-controls {display:flex;justify-content:flex-end;gap:4px;}
-.character-controls button:first-child {margin-right:auto;}
+.character-controls {position:relative;display:flex;justify-content:center;gap:4px;}
+.character-controls:has(.character-back) {min-height:22px;}
+.character-controls .character-back {position:absolute;inset-inline-start:0;}
+.character-panel > .appearance-tabs {align-self:center;}
 .character-keys {display:flex;flex-wrap:nowrap;justify-content:center;gap:4px;}
 #variants .variant-heading {height:48px;margin-bottom:8px;align-items:flex-start;}
 
@@ -102,7 +104,14 @@ svg {width:18px;height:18px;}
 .variant-frame {position:relative;display:grid;place-items:start center;margin-inline:auto;}
 #variants.approaching-appearance {pointer-events:auto;}
 .radial-stage {--radial-line:var(--vscode-widget-border,#858585);}
-.radial-stage:has(.radial-item) {background:var(--vscode-list-inactiveSelectionBackground,#414141);}
+/* VS Code themes can supply translucent list and editor colors. */
+.radial-stage {
+  background-color: #272727;
+  background-color: light-dark(#fff,#272727);
+  background-image:
+    linear-gradient(var(--vscode-list-inactiveSelectionBackground,#414141),var(--vscode-list-inactiveSelectionBackground,#414141)),
+    linear-gradient(var(--vscode-editor-background,transparent),var(--vscode-editor-background,transparent));
+}
 .radial-item {background:transparent;}
 .radial-separator {position:absolute;height:1px;background:var(--radial-line);pointer-events:none;transform-origin:left center;z-index:2;}
 .radial-boundary {border-color:var(--radial-line);}
@@ -113,7 +122,7 @@ svg {width:18px;height:18px;}
 #confirm-selection:disabled {opacity:.45;cursor:default;}
 .character-hub {position:relative;}
 .radial-item.character-hub {position:absolute;}
-.character-hub-indicator {position:absolute;right:1px;bottom:0;font-size:9px;line-height:1;pointer-events:none;}
+.character-hub-indicator {position:absolute;right:1px;bottom:0;font-size:12px;line-height:1;pointer-events:none;}
 .radial-item .character-hub-indicator {right:auto;bottom:auto;}
 nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelectionBackground,#414141);color:var(--vscode-list-activeSelectionForeground,#fff);}
 .variant-content {width:100%;min-width:0;display:flex;align-items:center;flex-direction:column;}
@@ -146,3 +155,34 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 
 #variants :is(.radial-item,.variant-inner-disk .icon)[data-search-match="true"]:not([aria-pressed="true"]):not(:hover) {background:var(--vscode-editor-findMatchHighlightBackground,#725829);}
 #variants .variant-grid .icon[data-search-match="true"]:not([aria-pressed="true"]) {outline:1px solid var(--vscode-focusBorder,#80b4ff);outline-offset:-1px;}
+
+.icons {grid-template-columns:repeat(auto-fill,40px);gap:4px;}
+.icons .icon {width:40px;height:40px;}
+#catalog .icon svg,.icons .icon svg,#variants .radial-item svg,#variants .variant-inner-disk .icon svg,#variants .appearance-tabs .icon svg {width:24px;height:24px;}
+#selection-preview svg {width:18px;height:18px;}
+
+.appearance-count {position:absolute;z-index:1;transform:translate(-50%,-50%);padding:0 2px;border-radius:3px;background:var(--vscode-editorWidget-background,#333);color:var(--vscode-foreground,#eee);font-size:9px;line-height:1.2;pointer-events:none;}
+
+body.embedded-picker {--picker-margin:max(12px,calc((100dvh - 400px)/2));height:100dvh;padding-block:var(--picker-margin);background:transparent;}
+.embedded-picker > :is(header,.workspace) {width:min(520px,calc(100vw - 24px));margin-inline:auto;background:var(--vscode-editor-background,#222);border-inline:1px solid var(--vscode-widget-border,#666);}
+.embedded-picker > header {border-top:1px solid var(--vscode-widget-border,#666);border-radius:8px 8px 0 0;}
+.embedded-picker > .workspace {border-bottom:1px solid var(--vscode-widget-border,#666);border-radius:0 0 8px 8px;}
+
+.count,.appearance-count {color:var(--vscode-charts-blue,#83bcff);font-variant-numeric:tabular-nums;}
+
+.character-hub-indicator {color:var(--vscode-charts-blue,#83bcff);}
+#variants .character-hub-open {background:var(--vscode-list-activeSelectionBackground,#365f86);}
+
+.radial-glyph {position:absolute;z-index:2;width:24px;height:24px;pointer-events:none;}
+.variant-inner-disk > .radial-glyph {transform:translate(-50%,-50%);}
+#variants button[aria-pressed="true"] + .radial-glyph {color:var(--vscode-button-foreground,#fff);}
+
+header #search {flex:0 1 34%;min-width:64px;}
+#selection-preview {flex:1;max-width:none;font-size:11px;}
+
+.variants-open .workspace { opacity: .45; }
+
+#icon-color { position:relative; flex:none; }
+.icon-color-palette:not([hidden]) { position:absolute; z-index:10; top:calc(100% + 5px); right:0; display:grid; grid-template-columns:repeat(5, 26px); gap:5px; padding:7px; border:1px solid var(--vscode-widget-border,#666); border-radius:7px; background:var(--vscode-editorWidget-background,#272727); }
+.icon-color-palette button { width:26px; height:26px; padding:0; border:1px solid transparent; background:var(--swatch,transparent); border-radius:4px; font-size:10px; }
+.icon-color-palette button:hover,.icon-color-palette button[aria-pressed="true"] { border-color:var(--vscode-focusBorder,#8ab4f8); outline:1px solid var(--vscode-focusBorder,#8ab4f8); }

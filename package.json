@@ -2,7 +2,7 @@
   "name": "@akanasuworks/icon-picker",
   "version": "0.1.0",
   "description": "Reusable icon catalog, organizer and picker",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "main": "src/index.cjs",
   "types": "src/index.d.ts",
   "files": [
@@ -14,7 +14,8 @@
   "scripts": {
     "build": "node scripts/build-icons.cjs && node scripts/build-templates.cjs",
     "test": "node --test test/*.test.cjs",
-    "start": "node scripts/serve.cjs"
+    "start": "node scripts/serve.cjs",
+    "build:distribution": "node scripts/build-distribution.cjs"
   },
   "devDependencies": {
     "@tabler/icons": "3.55.0",

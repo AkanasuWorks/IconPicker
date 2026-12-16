@@ -13,11 +13,10 @@ test("organizer adds child appearances, edits explicit metadata and promotes sha
   const card=[...t.d.querySelectorAll(".family-card")].find(card=>JSON.parse(card.querySelector(".representative").dataset.selectIds).length>1);
   const familyId=card.dataset.icon;
   card.querySelector('[aria-label="同型を編集"]').click();
-  let input=t.d.querySelector('[aria-label="追加する系統名"]');
-  input.value="別形";input.dispatchEvent(new t.w.Event("input"));
+  let input;
   [...t.d.querySelectorAll(".organizer-editor button")].find(b=>b.textContent==="系統を追加").click();
   assert.equal(t.d.querySelectorAll(".appearance-editor").length,2);
-  assert.equal(t.sent.at(-1).layout.sections.flatMap(s=>s.families).find(f=>f.ids.includes(familyId)).appearances[1].name,"別形");
+  assert.equal(t.sent.at(-1).layout.sections.flatMap(s=>s.families).find(f=>f.ids.includes(familyId)).appearances[1].name,"系統");
   t.d.querySelector(".appearance-icon-list .editor-icon").click();
   input=t.d.querySelector('[aria-label="新しい差分名"]');
   input.value="テスト〈右下〉";input.dispatchEvent(new t.w.Event("input"));
@@ -29,6 +28,11 @@ test("organizer adds child appearances, edits explicit metadata and promotes sha
   const direction=t.d.querySelector('[aria-label="方向"]');
   direction.value="up-right";direction.dispatchEvent(new t.w.Event("change"));
   assert.equal(t.sent.at(-1).layout.iconDetails[familyId].direction,"up-right");
+  const changeKind=t.d.querySelector('[aria-label="変更の種類"]');
+  changeKind.value="inside";
+  changeKind.dispatchEvent(new t.w.Event("change"));
+  assert.equal(t.sent.at(-1).layout.iconDetails[familyId].changeKind,"inside");
+  assert.equal(t.sent.at(-1).layout.matrix.rowByIcon[familyId],modifier.id);
   [...t.d.querySelectorAll(".organizer-editor button")].find(b=>b.textContent==="同型に戻る").click();
   t.d.querySelectorAll(".appearance-icon-list .editor-icon")[1].click();
   const select=t.d.querySelector('[aria-label="差分"]');
@@ -73,7 +77,6 @@ test("appearance families are split into visible matrix rows by default",()=>{
  const t=setup();
  const card=[...t.d.querySelectorAll('.family-card')].find(card=>JSON.parse(card.querySelector('.representative').dataset.selectIds).length>1);
  card.querySelector('[aria-label="同型を編集"]').click();
- const input=t.d.querySelector('[aria-label="追加する系統名"]');input.value='別形';input.dispatchEvent(new t.w.Event('input'));
  [...t.d.querySelectorAll('.organizer-editor button')].find(button=>button.textContent==='系統を追加').click();
  [...t.d.querySelectorAll('.organizer-editor button')].find(button=>button.textContent==='閉じる').click();
  const saved=structuredClone(t.sent.at(-1).layout);saved.matrix.baseRowOrder=[card.dataset.icon];
@@ -98,4 +101,25 @@ test("matrix search finds families by the name of an individual variant",()=>{
  assert.equal(t.d.querySelectorAll("#matrixCanvas .virtual-row").length,0);
  assert.ok(t.d.querySelector(".matrix-search-empty"));
  t.dom.window.close();
+});
+
+test("change review shows one unclassified difference and saves the answer before advancing",()=>{
+  const t=setup();
+  t.d.getElementById("showReview").click();
+  const page=t.d.getElementById("changeReview");
+  const displayed=()=>page.querySelectorAll("figcaption")[1].textContent;
+  const choose=label=>[...page.querySelectorAll("button")].find(button=>button.textContent===label).click();
+  const first=displayed();
+  const before=t.sent.length;
+  choose("あとで判定");
+  assert.notEqual(displayed(),first);
+  assert.equal(t.sent.length,before);
+  const second=displayed();
+  choose("内側の変化");
+  const saved=t.sent.at(-1);
+  assert.equal(saved.type,"save");
+  assert.equal(saved.layout.iconDetails["tabler:outline:"+second].changeKind,"inside");
+  assert.notEqual(displayed(),second);
+  assert.notEqual(displayed(),first);
+  t.dom.window.close();
 });

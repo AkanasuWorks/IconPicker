@@ -75,3 +75,54 @@ test("side column labels override the icon name while manual direction still win
  assert.equal(V.direction(layout,id),"up");
  assert.equal(V.direction({...layout,iconDetails:{[id]:{direction:"left"}}},id),"left");
 });
+
+test("change kind follows the geometry of the mark and can be overridden independently",()=>{
+  const body=["rect",{id:"body"}], inner=["path",{id:"inner"}], outer=["path",{id:"outer"}];
+  const bounds={
+    body:{x:4,y:4,right:20,bottom:20,width:16,height:16},
+    inner:{x:10,y:10,right:14,bottom:14,width:4,height:4},
+    outer:{x:16,y:16,right:23,bottom:23,width:7,height:7},
+  };
+  const measure=([,attributes])=>bounds[attributes.id];
+  const original={id:id("circle"),nodes:[body]};
+  const variant=(mark)=>({id:id("circle-plus"),nodes:[body,mark]});
+  assert.equal(V.inferChangeKind(original,variant(inner),measure),"inside");
+  assert.equal(V.inferChangeKind(original,variant(outer),measure),"exterior");
+  assert.equal(V.inferChangeKind(original,{id:id("circle-plus"),nodes:[outer]},measure),"");
+
+  const layout=sample(), icon=id("circle-plus");
+  layout.iconDetails={[icon]:{changeKind:"shape"}};
+  assert.equal(V.changeKind(layout,icon),"shape");
+  assert.equal(V.modifier(layout,icon),"plus");
+  layout.iconDetails[icon].changeKind="outside";
+  assert.equal(V.changeKind(layout,icon),"shape");
+  layout.iconDetails[icon].changeKind="exterior";
+  assert.equal(V.changeKind(layout,icon),"exterior");
+  assert.ok(V.validate(layout));
+});
+
+test("review recognizes explicit positions and values without treating small badge arrows or shape numbers as such",()=>{
+  for(const name of ["align-box-bottom-left","align-left-justified","align-box-right-middle","border-top","airpods-r","route-alt-right","pilcrow-left","flip-vertical"]) {
+    assert.ok(V.hasDirectionalPlacement({}, {ids:[id(name)]},id(name)),name);
+  }
+  for(const name of ["clock-hour-6","battery-2","square-f4","dice-5","multiplier-1-5x","time-duration-30"]) {
+    assert.ok(V.hasNumericValue({}, {ids:[id(name)]},id(name)),name);
+  }
+  const comparisons={ids:[id("math-greater"),id("math-lower")]};
+  const assigned={matrix:{rowByIcon:{[id("math-greater")]:"left",[id("math-lower")]:"right"}}};
+  assert.ok(comparisons.ids.every(icon=>V.hasDirectionalPlacement(assigned,comparisons,icon)));
+  assert.equal(V.hasDirectionalPlacement({}, {ids:[id("shopping-bag")]},id("shopping-bag-up")),false);
+  assert.equal(V.hasNumericValue({}, {ids:[id("armchair")]},id("armchair-2")),false);
+});
+
+test("setting a matrix original replaces the previous original only in that appearance",()=>{
+  const original=sample();
+  original.matrix.rowByIcon[id("circle")]="base";
+  const changed=V.bindModifier(original,id("circle-plus"),"base",false);
+  const family=changed.sections[0].families[0];
+  assert.equal(family.basicIcon,id("circle-plus"));
+  assert.deepEqual(family.ids.filter(icon=>V.modifier(changed,icon)==="base"),[id("circle-plus")]);
+  const cleared=V.bindModifier(changed,id("circle-plus"),"plus",false);
+  assert.equal(cleared.sections[0].families[0].basicIcon,null);
+  assert.equal(V.modifier(cleared,id("circle-plus")),"plus");
+});

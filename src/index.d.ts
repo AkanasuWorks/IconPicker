@@ -32,6 +32,7 @@ export interface IconLayout {
   matrix?: Record<string, unknown>;
   iconDetails?: Record<string, {
     direction?: IconDirection | "";
+    placementAngle?: number;
     symbolKind?: "letter" | "number" | "none" | "";
     symbolValue?: string;
   }>;
@@ -46,3 +47,21 @@ export const variants: {
   promoteModifier(layout: IconLayout, modifierId: string): IconLayout;
   radialPositions<T extends {id: string; direction?: IconDirection}>(items: T[], innerRadius?: number): Array<T & {x: number; y: number}>;
 };
+
+export interface IconPickerColor {
+  id: string;
+  label: string;
+  value: string;
+}
+export interface IconPickerLoadMessage {
+  type: "load";
+  layout: IconLayout;
+  selected?: string;
+  selectedColor?: string;
+  palette?: IconPickerColor[];
+  history?: string[];
+}
+export type IconPickerMessage =
+  | {type: "ready"}
+  | {type: "selected"; id: string; colorId?: string}
+  | {type: "cancel"};

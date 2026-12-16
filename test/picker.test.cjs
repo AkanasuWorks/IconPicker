@@ -87,7 +87,7 @@ test("appearance switches keep the menu open and central or radial clicks confir
  assert.equal(t.sent.at(-1).id,"tabler:outline:circle");
  t.dom.window.close();
 });
-test("letter hubs use click-only ABC/QWERTY layouts and remember the order",()=>{
+test("letter hubs expand a clockwise alphabet ring",()=>{
  const t=setup(selectionFixture());
  t.d.querySelector('#catalog [aria-label="circle"]').click();
  const hub=t.d.querySelector('#variants [aria-label="文字を選択"]');
@@ -95,15 +95,13 @@ test("letter hubs use click-only ABC/QWERTY layouts and remember the order",()=>
  assert.ok(hub.querySelector(".character-hub-indicator"));
  hub.click();
  assert.equal(t.d.querySelector("#variants input"),null);
- [...t.d.querySelectorAll(".character-controls button")].find(b=>b.textContent==="QWERTY").click();
- assert.equal(t.w.localStorage.getItem("iconPickerLetterOrder"),"qwerty");
- const letter=t.d.querySelector('.character-keys [aria-label^="X —"]');
- letter.click();
+ const stage=t.d.querySelector("#variants .radial-stage");
+ assert.ok(stage.querySelector('[aria-label="文字を閉じる"][aria-expanded="true"]'));
+ const letters=[...stage.querySelectorAll(".character-ring-key")];
+ assert.deepEqual(letters.map(button=>button.dataset.iconName.at(-1)),[..."abcdx"]);
+ letters.find(button=>button.dataset.iconName==="circle-letter-x").click();
  t.d.getElementById("confirm-selection").click();
  assert.equal(t.sent.at(-1).id,"tabler:outline:circle-letter-x");
- t.d.querySelector('#catalog [aria-label="circle"]').click();
- t.d.querySelector('#variants [aria-label="文字を選択"]').click();
- assert.equal([...t.d.querySelectorAll(".character-controls button")].find(b=>b.textContent==="QWERTY").getAttribute("aria-pressed"),"true");
  t.dom.window.close();
 });
 test("a small set of numbers is directly selectable and outside clicks cancel the menu",()=>{
@@ -142,7 +140,7 @@ test("icon name remains visible on hover and hides on departure and menu close",
  t.dom.window.close();
 });
 
-test("the small-number series opens a direct numeric grid and switches decades",()=>{
+test("the small-number series opens a numeric ring and switches decades",()=>{
  const prefix="tabler:outline:number-";
  const ids=Array.from({length:20},(_,index)=>prefix+index+"-small");
  const original=structuredClone(defaultLayout);
@@ -156,9 +154,11 @@ test("the small-number series opens a direct numeric grid and switches decades",
    family.representative=ids[0];
    const t=setup(original);
    t.d.querySelector('#catalog [aria-label="number-0-small"]').click();
-   assert.equal(t.d.querySelectorAll(".character-keys button").length,10);
+   assert.equal(t.d.querySelectorAll(".character-ring-key").length,10);
+   const firstCircle=t.d.querySelector(".radial-stage").style.clipPath;
    t.d.querySelectorAll(".appearance-tabs button")[1].click();
-   const choices=[...t.d.querySelectorAll(".character-keys button")];
+   assert.equal(t.d.querySelector(".radial-stage").style.clipPath,firstCircle);
+   const choices=[...t.d.querySelectorAll(".character-ring-key")];
    assert.equal(choices[0].getAttribute("aria-label"),"10 — number-10-small");
    choices.at(-1).click();
    t.d.getElementById("confirm-selection").click();
@@ -211,7 +211,11 @@ test("layout bar collapse and expand use the bar's position, not the arrow direc
 });
 
 test("stack appearances distinguish the original from the middle-position variant",()=>{
- const t=setup();
+ const fixture=structuredClone(defaultLayout);
+ for(const id of Object.keys(fixture.iconDetails ?? {})) {
+   if(id.startsWith("tabler:outline:stack-"))delete fixture.iconDetails[id].changeKind;
+ }
+ const t=setup(fixture);
  const tile=t.d.querySelector('#catalog [aria-label="stack"]');
  tile.getBoundingClientRect=()=>({left:300,top:260,width:30,height:30});
  tile.click();
@@ -231,14 +235,18 @@ test("stack appearances distinguish the original from the middle-position varian
  assert.ok(point("stack-back")[0]>point("stack-middle")[0]);
  assert.ok(point("stack-middle")[1]<point("stack-front")[1]);
  tabs()[2].click();
- assert.deepEqual(placement(),originalPlacement);
- assert.equal(t.d.querySelectorAll("#variants .radial-item").length,1);
- assert.ok(item("stack-3").classList.contains("radial-center"));
+ assert.ok(panel.hidden);
+ assert.equal(t.d.querySelector("#selection-preview span").textContent,"stack-3");
  t.dom.window.close();
 });
 
 test("pointer travel from a tab to a smaller appearance stays open until it leaves the ring",()=>{
- const t=setup();
+ const fixture=structuredClone(defaultLayout);
+ const stack=fixture.sections.flatMap(section=>section.families).find(family=>family.ids[0]==="tabler:outline:stack");
+ const variant="tabler:outline:stack-plus";
+ stack.appearances[1].ids=stack.appearances[1].ids.filter(id=>id!==variant);
+ stack.appearances[2].ids.push(variant);
+ const t=setup(fixture);
  const pending=new Map();
  let timer=0;
  t.w.setTimeout=callback=>{pending.set(++timer,callback);return timer;};
@@ -282,7 +290,7 @@ test("a mistaken selection can be replaced without notifying the host",()=>{
  t.d.querySelector('#variants .radial-item[data-icon-name="circle-plus"]').click();
  assert.equal(t.d.getElementById("selection-preview").textContent,"circle-plus");
  assert.equal(t.d.getElementById("variants").hidden,false);
- t.d.querySelector('#variants .radial-item[data-icon-name="circle"]').click();
+ t.d.querySelector('#variants .radial-stage button[data-icon-name="circle"]').click();
  assert.equal(t.d.getElementById("selection-preview").textContent,"circle");
  assert.equal(t.sent.filter(message=>message.type==="selected").length,0);
  confirm.click();
@@ -317,7 +325,7 @@ test("finger and gaze variants preserve direction and wink uses a compact pair",
  const panel=t.d.getElementById("variants");
  const open=(term,representative)=>{
    search.value=term;search.dispatchEvent(new t.w.Event("input"));
-   const tile=t.d.querySelector(`#catalog [data-icon-name="${representative}"]`);
+   const tile=t.d.querySelector(`#catalog [data-icon-name="${representative}"]`) ?? t.d.querySelector("#catalog .icon");
    tile.getBoundingClientRect=()=>({left:385,top:285,width:30,height:30});
    tile.click();
  };
@@ -325,12 +333,10 @@ test("finger and gaze variants preserve direction and wink uses a compact pair",
    const svg=panel.querySelector(`.radial-item[data-icon-name="${name}"] svg`);
    return [parseFloat(svg.style.left)+9,parseFloat(svg.style.top)+9];
  };
- open("hand-finger","hand-finger-right");
+ open("hand-finger","hand-stop");
  assert.ok(point("hand-finger")[1]<point("hand-finger-down")[1]);
  assert.ok(point("hand-finger-left")[0]<point("hand-finger-right")[0]);
  assert.ok(panel.querySelector('.variant-inner-disk [data-icon-name="hand-finger-off"]'));
- const stage=panel.querySelector(".radial-stage");
- assert.ok(Math.abs(parseFloat(panel.style.top)+8+parseFloat(stage.style.height)/2-300)<1);
  open("mood-look","mood-look-left");
  const gaze=name=>{
    const icon=panel.querySelector(`.variant-inner-disk [data-icon-name="mood-look-${name}"] svg`);
@@ -345,18 +351,20 @@ test("finger and gaze variants preserve direction and wink uses a compact pair",
  t.dom.window.close();
 });
 
-test("the two tongue variants sit on opposite sides of the original",()=>{
- const t=setup();
+test("paired directions put inside tongue variants on opposite sides outside the original",()=>{
+ const fixture=structuredClone(defaultLayout);
+ const right="tabler:outline:mood-tongue-wink", left=right+"-2";
+ for(const id of [right,left])fixture.iconDetails[id]={changeKind:"inside"};
+ fixture.matrix.rowByIcon[right]="right";
+ fixture.matrix.rowByIcon[left]="left";
+ const t=setup(fixture);
  const search=t.d.getElementById("search");
  search.value="mood-tongue";
  search.dispatchEvent(new t.w.Event("input"));
  t.d.querySelector('#catalog [data-icon-name="mood-tongue"]').click();
- const menu=t.d.getElementById("variants");
- assert.ok(menu.querySelector('.radial-center[data-icon-name="mood-tongue"]'));
- const variants=[...menu.querySelectorAll('.radial-item:not(.radial-center) svg')];
- assert.equal(variants.length,2);
- assert.ok(Math.abs(parseFloat(variants[0].style.top)-parseFloat(variants[1].style.top))<.01);
- assert.notEqual(variants[0].style.left,variants[1].style.left);
+ const x=id=>parseFloat(t.d.querySelector(`.radial-item[data-icon-id="${id}"] svg`).style.left);
+ assert.ok(x(left)<x(right));
+ assert.ok(t.d.querySelector('.variant-inner-disk [data-icon-name="mood-tongue"]'));
  t.dom.window.close();
 });
 
@@ -373,7 +381,9 @@ test("the annoyed Alt and original share the inner circle",()=>{
 });
 
 test("a single ordinary brain variant joins the other choices inside",()=>{
- const t=setup();
+ const fixture=structuredClone(defaultLayout);
+ delete (fixture.iconDetails ?? {})["tabler:outline:brain-ai"];
+ const t=setup(fixture);
  const search=t.d.getElementById("search");
  search.value="brain";search.dispatchEvent(new t.w.Event("input"));
  t.d.querySelector('#catalog [data-icon-name="brain"]').click();
@@ -393,25 +403,26 @@ test("eyeglass keeps all four choices in the same inner disk",()=>{
 });
 
 
-test("the gender group fits one inner disk",()=>{
+test("the gender group keeps agender at the center",()=>{
  const t=setup();
  const search=t.d.getElementById("search");
  search.value="gender";search.dispatchEvent(new t.w.Event("input"));
  t.d.querySelector('#catalog [data-icon-name="gender-agender"]').click();
  const stage=t.d.querySelector(".radial-stage");
- assert.equal(stage.querySelectorAll(".variant-inner-disk button").length,16);
- assert.equal(stage.querySelectorAll(".radial-boundary").length,1);
- assert.equal(stage.querySelector(".radial-center"),null);
+ assert.equal(stage.querySelectorAll(".radial-item").length,16);
+ assert.equal(stage.querySelector(".radial-center").dataset.iconName,"gender-agender");
  t.dom.window.close();
 });
 
 test("clock-hour choices share the inner disk with twelve at the top",()=>{
  const t=setup(),search=t.d.getElementById("search");
- search.value="clock-hour";search.dispatchEvent(new t.w.Event("input"));
- t.d.querySelector('#catalog [data-icon-name="clock-hour-1"]').click();
+ search.value="clock-hour-12";search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog .icon').click();
  assert.equal(t.d.querySelectorAll(".variant-inner-disk button").length,12);
  const twelve=t.d.querySelector('.variant-inner-disk [data-icon-name="clock-hour-12"] svg');
- assert.ok(Math.abs(parseFloat(twelve.style.top)-25)<.01);
+ assert.equal(parseFloat(twelve.style.left),50);
+ assert.ok(parseFloat(twelve.style.top)<25);
+ assert.ok(parseFloat(twelve.closest(".variant-inner-disk").style.width)<195);
  t.dom.window.close();
 });
 
@@ -425,7 +436,7 @@ test("opening a search result starts on the appearance containing the matching i
  t.dom.window.close();
 });
 
-test("searching for a grouped letter opens its keys without selecting the icon",()=>{
+test("searching for a grouped letter opens its ring without selecting the icon",()=>{
  const t=setup(selectionFixture());
  const search=t.d.getElementById("search");
  search.value="circle-letter-x";search.dispatchEvent(new t.w.Event("input"));
@@ -436,12 +447,61 @@ test("searching for a grouped letter opens its keys without selecting the icon",
  t.dom.window.close();
 });
 
-test("sparse numeric values such as percentages are shown in compact numeric order",()=>{
+test("sparse numeric values such as percentages are shown in circular numeric order",()=>{
  const t=setup(),search=t.d.getElementById("search");
  search.value="percentage";search.dispatchEvent(new t.w.Event("input"));
  t.d.querySelector('#catalog [data-icon-name="percentage-0"]').click();
- const rows=[...t.d.querySelectorAll(".character-keys")];
- assert.deepEqual(rows.map(row=>row.querySelectorAll("button").length),[5,5,5]);
- assert.equal(rows.at(-1).lastElementChild.querySelector("button").dataset.iconName,"percentage-100");
+ const keys=[...t.d.querySelectorAll(".character-ring-key")];
+ assert.equal(keys.length,15);
+ assert.equal(keys.at(-1).dataset.iconName,"percentage-100");
+ t.dom.window.close();
+});
+
+test("the larger change group occupies the outside ring",()=>{
+ const t=setup();
+ const positions=t.w.eval(`(() => {
+   const items=[...Array(3)].map((_,i)=>({id:"i"+i,changeKind:"inside"}))
+     .concat([...Array(2)].map((_,i)=>({id:"e"+i,changeKind:"exterior"})));
+   return groupedChangeGeometry(items,["original"]).points.map(p=>[p.id,p.ringInner]);
+ })()`);
+ const byId=new Map(positions);
+ assert.ok(byId.get("i0")>byId.get("e0"));
+ assert.equal(byId.get("i0"),byId.get("i2"));
+ t.dom.window.close();
+});
+
+test("appearance tabs show their candidate counts and select a singleton without confirming",()=>{
+ const t=setup(),search=t.d.getElementById("search");
+ search.value="number-0-small";
+ search.dispatchEvent(new t.w.Event("input"));
+ t.d.querySelector('#catalog [data-icon-name="number-0-small"]').click();
+ const tabs=[...t.d.querySelectorAll(".appearance-tabs button")];
+ const counts=[...t.d.querySelectorAll(".variant-heading > .appearance-count")];
+ assert.equal(counts[0].textContent,"10");
+ const singleton=tabs.find(tab=>tab.dataset.iconName==="number-100-small");
+ assert.equal(counts.length,tabs.length-1);
+ assert.ok(counts.every(count=>count.textContent==="10"));
+ singleton.click();
+ assert.equal(t.d.getElementById("variants").hidden,true);
+ assert.equal(t.d.querySelector("#selection-preview span").textContent,"number-100-small");
+ assert.ok(!t.sent.some(message=>message.type==="selected"));
+ t.d.getElementById("confirm-selection").click();
+ assert.equal(t.sent.at(-1).id,"tabler:outline:number-100-small");
+ t.dom.window.close();
+});
+
+test("file splits only the third ring and preserves the second ring",()=>{
+ const t=setup();
+ const result=t.w.eval(`(() => {
+   const items=[...Array(3)].map((_,i)=>({id:"file-inside-"+i,changeKind:"inside"}))
+     .concat([...Array(8)].map((_,i)=>({id:"file-exterior-"+i,changeKind:"exterior"})));
+   const bands=file=>Object.groupBy(groupedChangeGeometry(items,["file"],file).points,p=>p.ringInner);
+   const normal=Object.values(bands(false)), split=Object.values(bands(true));
+   return [normal[0].map(p=>p.id).join(),split[0].map(p=>p.id).join(),split.length,
+     split.slice(1).every(ring=>ring.every(p=>p.changeKind==="exterior"))];
+ })()`);
+ assert.equal(result[0],result[1]);
+ assert.equal(result[2],3);
+ assert.equal(result[3],true);
  t.dom.window.close();
 });

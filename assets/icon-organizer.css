@@ -591,8 +591,8 @@ body[data-organizer-screen="matrix"] .organizer-left { display: none; }
 .virtual-family { width:180px; display:flex; align-items:center; gap:8px; z-index:2; background:var(--vscode-editor-background, #252526); overflow:hidden; }
 .virtual-family svg { width:24px; height:24px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.5; }
 .virtual-family span { overflow-wrap:anywhere; font-size:11px; }
-.virtual-cell { width:72px; }
-.transposed-icons { align-content:center; height:100%; }
+.virtual-cell { width:72px;padding-inline:5px; }
+.transposed-icons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;align-content:center;height:100%;}
 
 .virtual-column { cursor:grab; padding:3px; gap:2px; }
 .virtual-column button { padding:1px 4px; }
@@ -634,3 +634,15 @@ body[data-organizer-screen="matrix"] .organizer-left { display: none; }
 #matrixPanel .pair-mark svg {width:10px;height:10px;vertical-align:bottom;}
 body[data-organizer-screen="matrix"] :is(#add,#addCategory,#expand,.catalog-instructions,header .notice) {display:none;}
 .matrix-search-empty {position:absolute;top:56px;margin:0;padding:12px;color:var(--vscode-descriptionForeground,#aaa);}
+
+.matrix-icon {position:relative;}
+.matrix-icon:has(.matrix-change-kind) {padding-inline-end:11px;}
+.matrix-change-kind {position:absolute;inset-inline-end:1px;bottom:0;font-size:8px;line-height:1;background:var(--vscode-editor-background,#222);pointer-events:none;}
+
+body[data-organizer-screen="review"] :is(.organizer-split,#search,#add,#addCategory,#expand,#selectionStatus,#clearSelection,.catalog-instructions,header .notice) {display:none;}
+#changeReview {max-width:620px;margin:24px auto;padding:0 16px;text-align:center;}
+.review-comparison {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0;}
+.review-comparison figure {display:grid;justify-items:center;gap:10px;min-width:0;margin:0;padding:12px;border:1px solid var(--vscode-widget-border,#555);border-radius:6px;}
+.review-comparison svg {width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.review-comparison figcaption {overflow-wrap:anywhere;}
+.review-choices {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;}

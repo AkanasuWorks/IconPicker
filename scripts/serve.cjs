@@ -1,5 +1,6 @@
 const http = require("node:http");
 const fs = require("node:fs");
+const {createHash} = require("node:crypto");
 const path = require("node:path");
 const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
@@ -9,6 +10,7 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(path.join(root,"assets/tabler-icons.js"),"utf8"),context);
 const icons = context.IconPickerIcons.icons;
 const layoutFile = path.join(root,"data/layout.json");
+const layoutTag=body=>'"'+createHash("sha256").update(body).digest("hex")+'"';
 let saves = Promise.resolve();
 const server = http.createServer(async (request,response) => {
   try {
@@ -20,7 +22,9 @@ const server = http.createServer(async (request,response) => {
     if (address.pathname === "/layout" && request.method === "GET") {
       await saves;
       response.setHeader("Content-Type","application/json");
-      response.end(fs.readFileSync(layoutFile));
+      const body=fs.readFileSync(layoutFile);
+      response.setHeader("ETag",layoutTag(body));
+      response.end(body);
       return;
     }
     if (address.pathname === "/layout" && request.method === "POST") {
@@ -39,12 +43,22 @@ const server = http.createServer(async (request,response) => {
       const layout = JSON.parse(body);
       model.validate(layout,icons);
       variants.validate(layout);
-      const write = saves.then(async () => {
-        await fs.promises.writeFile(layoutFile+".tmp",JSON.stringify(layout,null,2)+"\n");
-        await fs.promises.rename(layoutFile+".tmp",layoutFile);
+      const write = saves.then(() => {
+        const currentTag=layoutTag(fs.readFileSync(layoutFile));
+        if(request.headers["if-match"]!==currentTag)return undefined;
+        const updated=JSON.stringify(layout,null,2)+"\n";
+        fs.writeFileSync(layoutFile+".tmp",updated);
+        fs.renameSync(layoutFile+".tmp",layoutFile);
+        return layoutTag(updated);
       });
       saves = write.catch(()=>{});
-      await write;
+      const tag=await write;
+      if(!tag) {
+        response.writeHead(409);
+        response.end("分類データが外部で更新されました。編集を残す場合は書き出してから、画面を再読み込みしてください。");
+        return;
+      }
+      response.setHeader("ETag",tag);
       response.end("{}");
       return;
     }
@@ -69,7 +83,14 @@ const server = http.createServer(async (request,response) => {
     response.end(String(error));
   }
 });
-server.listen(Number(process.env.PORT ?? 4173),"127.0.0.1",() => {
+const port=Number(process.env.PORT ?? 4173);
+server.on("error",error=>{
+  console.error(error.code==="EADDRINUSE"
+    ? `Port ${port} is already in use. Check http://127.0.0.1:${port}/preview or run PORT=4174 npm start.`
+    : error.message);
+  process.exitCode=1;
+});
+server.listen(port,"127.0.0.1",() => {
   console.log("Organizer: http://127.0.0.1:"+server.address().port+"/organizer");
   console.log("Picker preview: http://127.0.0.1:"+server.address().port+"/preview");
 });

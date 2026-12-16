@@ -3,6 +3,8 @@ const library = IconPickerIcons;
 const model = IconPickerOrganizer;
 const $ = id => document.getElementById(id);
 let pickerMatrix;
+let framedLinks, catalogIds;
+const framedIcons=new Set();
 let layout, selected, history = [], observers = [];
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -59,6 +61,39 @@ function iconButton(id, choose) {
   button.onclick = choose;
   return button;
 }
+let palette=[],selectedColor;
+function updatePalette() {
+  const control=$("icon-color");
+  if(!control)return;
+  control.hidden=!palette.length;
+  const selected=palette.find(color=>color.id===selectedColor);
+  const trigger=element("button","色");
+  trigger.type="button";
+  trigger.setAttribute("aria-label","アイコンの色");
+  trigger.setAttribute("aria-expanded","false");
+  const choices=element("div");
+  choices.className="icon-color-palette";
+  choices.hidden=true;
+  trigger.onclick=()=>{
+    choices.hidden=!choices.hidden;
+    trigger.setAttribute("aria-expanded",String(!choices.hidden));
+  };
+  if(selected)trigger.style.color=selected.value;
+  for(const color of [{label:"既定色"},...palette]){
+    const swatch=element("button",color.value ? "" : "既定");
+    swatch.type="button";
+    swatch.title=color.label;
+    swatch.setAttribute("aria-label",color.label);
+    swatch.setAttribute("aria-pressed",String(color.id===selectedColor));
+    if(color.value)swatch.style.setProperty("--swatch",color.value);
+    swatch.onclick=()=>{selectedColor=color.id;updatePalette();updateSelectionPreview();$("icon-color").firstChild.focus();};
+    choices.append(swatch);
+  }
+  control.replaceChildren(trigger,choices);
+  control.onfocusout=event=>{
+    if(!control.contains(event.relatedTarget)){choices.hidden=true;trigger.setAttribute("aria-expanded","false");}
+  };
+}
 function updateSelectionPreview() {
   const preview=$("selection-preview");
   preview.replaceChildren();
@@ -68,7 +103,10 @@ function updateSelectionPreview() {
     return;
   }
   const icon=library.get(selected);
-  preview.append(iconButton(selected,()=>{}).firstChild,element("span",icon.name));
+  const previewIcon=iconButton(selected,()=>{}).firstChild;
+  const color=palette.find(item=>item.id===selectedColor);
+  if(color)previewIcon.style.color=color.value;
+  preview.append(previewIcon,element("span",icon.name));
   preview.title=icon.name;
 }
 function choose(id) {
@@ -82,7 +120,7 @@ function choose(id) {
 function confirmSelection() {
   if(!selected)return;
   closeVariants();
-  host.postMessage({type:"selected",id:selected});
+  host.postMessage({type:"selected",id:selected,...(selectedColor ? {colorId:selectedColor} : {})});
 }
 function characterHub(kind,characters) {
   const candidates=characters.filter(item=>item.kind===kind);
@@ -95,6 +133,7 @@ function characterHub(kind,characters) {
   button.removeAttribute("aria-pressed");
   button.setAttribute("aria-label",kind==="letter"?"文字を選択":"数字を選択");
   button.setAttribute("aria-haspopup","dialog");
+  button.setAttribute("aria-expanded","false");
   const indicator=element("span","▾");
   indicator.className="character-hub-indicator";
   indicator.setAttribute("aria-hidden","true");
@@ -108,7 +147,7 @@ function cancelRadialClose() { clearTimeout(closeTimer); }
 function scheduleRadialClose(event) {
   if(event.pointerType==="touch" || approachingAppearance)return;
   cancelRadialClose();
-  closeTimer=setTimeout(closeVariants,120);
+  closeTimer=setTimeout(closeVariants,55);
 }
 let pointerDot;
 function hidePointerDot() {
@@ -134,15 +173,148 @@ function closeVariants() {
   cancelRadialClose();
   hideIconName();
   $("variants").hidden=true;
+  document.body.classList.remove("variants-open");
   openFamily=undefined;
   searchedIcon=undefined;
   approachingAppearance=false;
   previousCircle=displayedCircle=undefined;
   $("variants").classList.remove("approaching-appearance");
 }
-function characterOrder() {
-  try { return localStorage.getItem("iconPickerLetterOrder")==="qwerty" ? "qwerty" : "abc"; }
-  catch { return "abc"; }
+const frameNames=["square-rounded","circle-dashed","circle-dotted","square-dashed",
+  "square-rotated","circle","square","pentagon","hexagon","octagon","triangle","diamond","rosette"];
+function indexFramedIcons() {
+  const links=new Map();
+  const nodeKey=node=>JSON.stringify(node).replace("a9 9 0 0 0 -18 0","a9 9 0 1 0 -18 0");
+  for(const icon of library.icons) {
+    if(icon.nodes.length<2)continue;
+    for(const frame of frameNames) {
+      const prefix=frame+"-", suffix="-"+frame;
+      const name=icon.name.startsWith(prefix) ? icon.name.slice(prefix.length)
+        : icon.name.endsWith(suffix) ? icon.name.slice(0,-suffix.length) : undefined;
+      if(!name)continue;
+      const plain=library.get(name==="dot"?"point":name);
+      const outline=library.get(frame);
+      const namedSymbol=icon.name.startsWith(prefix) && /^(?:letter-[a-z]|number-\d+)$/.test(name);
+      const matchingOutline=outline?.nodes.every(node=>icon.nodes.some(part=>nodeKey(part)===nodeKey(node)));
+      const photoFrame=(name==="photo" || name==="user") && ["square","square-rounded","pentagon","hexagon"].includes(frame);
+      if(!plain || !outline || !namedSymbol && !photoFrame && !matchingOutline)continue;
+      framedIcons.add(icon.id);
+      const directions=icon.name==="circle-rectangle"
+        ? [[plain.id,icon.id]] : [[icon.id,plain.id],[plain.id,icon.id]];
+      for(const [source,target] of directions) {
+        if(!links.has(source))links.set(source,new Set());
+        links.get(source).add(target);
+      }
+      break;
+    }
+  }
+  return links;
+}
+function relatedFrames(ids) {
+  const own=new Set(ids);
+  return [...new Set(ids.flatMap(id=>[...(layout.matrix?.componentLinks?.[id] ?? framedLinks.get(id) ?? [])]))]
+    .filter(id=>!own.has(id) && catalogIds.has(id));
+}
+function framesForAppearance(family,ids) {
+  const owned=new Set(family.ids);
+  const explicit=ids.flatMap(id=>Object.keys(layout.linkChangeKinds?.[id] ?? {}))
+    .filter(id=>!owned.has(id) && library.get(id));
+  const enabledColumns=new Set((layout.matrix?.rows ?? [])
+    .filter(row=>(row.showOnComponent || row.frameComponent) &&
+      (row.componentSources ?? [row.frameComponent ?? row.icon]).some(source=>ids.includes(source)))
+    .map(row=>row.id));
+  if(enabledColumns.size)for(const [id,column] of Object.entries(layout.matrix?.rowByIcon ?? {})) {
+    if(enabledColumns.has(column) && !owned.has(id) && isComponentColumnCandidate(ids,id))explicit.push(id);
+  }
+  const automatic=IconPickerVariants.isDirectionalFamily(family.ids[0]) || family.ids[0]==="tabler:outline:point"
+    ? [] : relatedFrames(ids);
+  const fromPairs=relatedFrames(pairedCandidates(ids)).filter(id=>framedIcons.has(id));
+  const links=[...new Set([...explicit,...automatic,...fromPairs])].filter(id=>!owned.has(id));
+  const bareLinks=links.filter(id=>!framedIcons.has(id));
+  // A set of framed symbols already exposes its contents through its own choices.
+  const frameFamily=frameNames.includes(family.ids[0].split(":").at(-1));
+  return frameFamily || ids.length>1 && bareLinks.length>8 ? links.filter(id=>framedIcons.has(id) || explicit.includes(id)) : links;
+}
+function isEnclosedComponent(id) {
+  if(framedIcons.has(id))return true;
+  const icon=library.get(id);
+  if(!icon)return false;
+  for(const name of [...frameNames,"file"]) {
+    if(!icon.name.startsWith(name+"-") && !icon.name.endsWith("-"+name))continue;
+    const frame=library.get(name);
+    if(!frame || icon.nodes.length<=frame.nodes.length)continue;
+    const paths=new Set(icon.nodes.map(node=>JSON.stringify(node)));
+    if(frame.nodes.every(node=>paths.has(JSON.stringify(node))))return true;
+    if(IconPickerVariants.inferChangeKind(frame,icon)==="inside")return true;
+  }
+  return false;
+}
+function isComponentColumnCandidate(ids,id,frameOnly=false) {
+  const column=layout.matrix?.rowByIcon?.[id];
+  const row=(layout.matrix?.rows ?? []).find(row=>row.id===column);
+  if(!row || !(row.frameComponent || (!frameOnly && row.showOnComponent)))return false;
+  const sources=row.componentSources ?? [row.frameComponent ?? row.icon];
+  return sources.some(source=>ids.includes(source)) &&
+    (row.componentScope==="all" || row.componentIncludes?.includes(id) || isEnclosedComponent(id));
+}
+function framesUseTabs(family,frames) {
+  return frames.length>8 || frames.length>0 && family.ids.includes("tabler:outline:forbid");
+}
+function pairNeighbors(ids) {
+  const {pairedIcons:pairs={},pairMarks:marks={},movedToPair:moved={}}=layout.matrix ?? {};
+  const sources=new Set(ids);
+  const neighbors=new Set(ids.flatMap(id=>model.pairedWith(layout,id)));
+  for(const [id,partners] of Object.entries(pairs)) {
+    for(const partner of [partners].flat()) {
+      if(sources.has(partner))neighbors.add(id);
+      const key=model.iconPairKey(id,partner);
+      const mark=Object.hasOwn(marks,key) ? marks[key] : marks[id];
+      if(!mark)continue;
+      const variant=moved[id]===partner ? id : partner;
+      if(sources.has(mark))neighbors.add(variant);
+    }
+  }
+  return [...neighbors].filter(id=>library.get(id));
+}
+function pairedCandidates(ids) {
+  const own=new Set(ids);
+  return pairNeighbors(ids).filter(id=>!own.has(id));
+}
+const currencyPriority=new Map([
+  "bitcoin","ethereum","yuan","renminbi","won","rupee","ruble","dollar-canadian",
+  "dollar-australian","dollar-singapore","real","peso","cent","taiwan-dollar",
+  "baht","dirham","riyal","lira","shekel","dong","zloty","krone-swedish",
+  "krone-danish","krone-czech","forint","hryvnia","bahraini","dinar","taka",
+  "naira","rupee-nepalese","tether","solana","xrp","ripple","dogecoin","litecoin",
+  "monero","zcash","nano","husd",
+].map((name,index)=>[name,index]));
+function currencyRank(id) {
+  return currencyPriority.get(id.split(":").at(-1).replace(/^currency-/,"")) ?? Infinity;
+}
+function horizontalPairOrder(direction) {
+  if(direction.includes("left"))return 0;
+  if(direction.includes("right"))return 3;
+  return direction==="up" ? 1 : 2;
+}
+const fileNeighbors=[
+  ["neutral","natural","smile","sad","like","dislike","heart","star"],
+  ["check","x","plus","minus","alert","unknown","info","lock"],
+  ["arrow-left","arrow-right","move","import","export","download","upload","symlink","orientation"],
+  ["dollar","bitcoin","euro","invoice","percent","certificate","cv"],
+  ["code","code-2","function","lambda","delta","digit","3d","ai","diff","vector"],
+  ["description","word","typography","excel","spreadsheet","chart","analytics","report","database"],
+  ["music","phone","rss","signal","time","power"],
+  ["settings","search","pencil","scissors","barcode","dots","infinity"],
+];
+const scanNeighbors=[
+  ["body-scan","health-recognition","ear-scan","scan-eye"],
+  ["scan-letter-a","scan-letter-t","text-scan-2","text-scan-ai","line-scan"],
+  ["scan-cube","object-scan","scan-position","scan-traces"],
+];
+function groupIndex(groups,id,prefix="") {
+  const name=id.split(":").at(-1).replace(prefix,"");
+  const index=groups.findIndex(group=>group.includes(name));
+  return index<0 ? groups.length : index;
 }
 function appearanceChoices(family, appearance) {
   const V=IconPickerVariants;
@@ -156,68 +328,108 @@ function appearanceChoices(family, appearance) {
     id:appearance.ids[index],kind:"number",value:match[2],
   })) : symbols;
   const groups=["letter","number"].filter(kind=>characters.filter(item=>item.kind===kind).length>=5);
-  const directKind=groups.length===1 && characters.length===appearance.ids.length ? groups[0] : undefined;
+  const characterOnly=characters.length===appearance.ids.length;
+  const ordinaryCount=appearance.ids.length-characters.length;
+  const mostlyCharacters=ordinaryCount<=2 && characters.length>=ordinaryCount*5;
+  const directKind=groups.length===1 && (characterOnly || mostlyCharacters) ? groups[0] : undefined;
   const hidden=new Set(characters.filter(item=>groups.includes(item.kind)).map(item=>item.id));
   const base=family.ids[0];
   const ordinary=model.orderMatrixMembers(layout,base,appearance.ids.filter(id=>!hidden.has(id)));
-  const rowFor=id=>appearance.basicIcon===id ? "base" : pickerMatrix.rowFor(id,base);
+  const frames=appearance.related ? [] : framesForAppearance(family,appearance.ids);
+  const componentLinks=frames.filter(id=>isComponentColumnCandidate(appearance.ids,id));
+  const otherFrames=frames.filter(id=>!componentLinks.includes(id));
+  const inlineLinks=framesUseTabs(family,otherFrames) ? componentLinks : frames;
+  ordinary.push(...new Set([...pairedCandidates(appearance.ids),...inlineLinks]
+    .filter(id=>!ordinary.includes(id) && !hidden.has(id))));
+  const rowFor=id=>pickerMatrix.rowFor(id,base);
   const ranks=new Map();
   pickerMatrix.rows.forEach((row,index)=>{
     if(!row.singleton && row.id!=="other")ranks.set(row.id,index);
   });
-  const held=new Set(layout.matrix?.heldInOther ?? []);
-  const rank=id=>held.has(id)?Infinity:ranks.get(rowFor(id))??Infinity;
-  ordinary.sort((a,b)=>rank(a)-rank(b));
+  const frameColumns=new Map((layout.matrix?.rows ?? []).filter(row=>row.frameComponent)
+    .map(row=>[row.id,row.frameComponent]));
+  const linkKind=id=>{
+    const frame=frameColumns.get(layout.matrix?.rowByIcon?.[id]);
+    if(frame)return appearance.ids.includes(frame) ? "inside" : "shape";
+    return layout.linkChangeKinds?.[appearance.basicIcon ?? appearance.ids[0]]?.[id] ?? layout.linkChangeKinds?.[base]?.[id];
+  };
+  const reversedShapeLink=id=>linkKind(id)==="shape";
+  const paired=new Set(pairNeighbors(appearance.ids));
+  const pairedShape=id=>id!==(appearance.basicIcon ?? appearance.ids[0]) && paired.has(id);
+  const linkedFrame=id=>frames.includes(id) && framedIcons.has(id) && !reversedShapeLink(id);
+  const markRows=new Map((layout.matrix?.rows ?? []).map(row=>[row.id,row.icon]));
+  const markRanks=new Map();
+  for(const [row,rank] of ranks)if(markRows.get(row) && !markRanks.has(markRows.get(row)))markRanks.set(markRows.get(row),rank);
+  const rank=id=>ranks.get(rowFor(id)) ?? markRanks.get(markRows.get(rowFor(id))) ?? Infinity;
+  if(!/^tabler:outline:brand-(?:google|windows|meta)$/.test(base))ordinary.sort((a,b)=>rank(a)-rank(b));
+  const currencyCenter=base==="tabler:outline:currency" && ordinary.length>24 &&
+    ordinary.find(id=>id.endsWith(":currency-bitcoin"));
+  if(currencyCenter)ordinary.sort((a,b)=>currencyRank(a)-currencyRank(b));
   const axis=/(?:^|[-:])(?:both|horizontal|vertical|up-down|down-up|left-right|right-left)(?=-|$)/;
-  const directionFamilies=/^(?:hand-finger|mood-look|arrows?|chevrons?|caret|corner|u-turn|s-turn|trending|direction)(?:-|$)|^(?:circle|square|square-rounded)-(?:open-)?(?:arrow|chevrons?|caret)(?:-|$)/;
-  const directionalFamily=directionFamilies.test(family.ids[0].split(":").at(-1));
+  const directionalFamily=V.isDirectionalFamily(family.ids[0]) ||
+    appearance.ids.every(id=>V.isDirectionalFamily(id));
   const rowLabels=new Map((layout.matrix?.rows ?? []).map(row=>[row.id,row.label?.trim().toLowerCase()]));
+  const scanLayout=base==="tabler:outline:scan";
+  const insideSides=new Set(ordinary.filter(id=>layout.iconDetails?.[id]?.changeKind==="inside")
+    .map(id=>V.matrixDirection(layout,id)));
+  const pairedInsideDirection=id=>{
+    const direction=V.matrixDirection(layout,id);
+    const opposite={left:"right",right:"left",up:"down",down:"up"}[direction];
+    if(opposite && insideSides.has(opposite) && layout.iconDetails?.[id]?.changeKind==="inside")return direction;
+  };
+  const alignmentPositions=ordinary.every(id=>id.startsWith("tabler:outline:align-box-"));
+  const fixedPosition=id=>directionalFamily || alignmentPositions ? V.matrixDirection(layout,id) :
+    layout.iconDetails?.[id]?.direction || pairedInsideDirection(id);
+  const rowAngles=new Map((layout.matrix?.rows ?? []).map(row=>[row.id,row.placementAngle]));
+  const angularPosition=id=>directionalFamily ? rowAngles.get(rowFor(id)) : layout.iconDetails?.[id]?.placementAngle;
   const isAlt=id=>{
     const row=rowFor(id);
     const label=rowLabels.get(row);
-    return /^(?:alt|alternative)(?:-|$)/i.test(label || row);
+    return /^(?:alt|alternative)(?:-|$)/i.test(label || row) &&
+      (linkKind(id) ?? V.changeKind(layout,id,row))==="shape" && !scanLayout && !fixedPosition(id);
   };
-  const brandFamily=family.ids[0].split(":").at(-1).startsWith("brand-");
+  const brandCenter=/^tabler:outline:brand-(?:google|windows|meta)$/.test(base);
+  const brandFamily=brandCenter || /^tabler:outline:brand-(?:apple|adobe)$/.test(base);
   const hasOrdinaryDifference=ordinary.some(id=>rowFor(id)!=="base" && !isAlt(id));
-  const altChoices=ordinary.filter(isAlt);
+  const altChoices=ordinary.filter(id=>isAlt(id) && !linkedFrame(id));
   const originalWithOneAlt=ordinary.length===2 && altChoices.length===1 &&
     ordinary.some(id=>rowFor(id)==="base");
   const altFamily=altChoices.length>=3 && altChoices.length===ordinary.length-1 &&
     ordinary.some(id=>rowFor(id)==="base");
-  const alternatives=!brandFamily && (hasOrdinaryDifference || originalWithOneAlt || altFamily) ? altChoices : [];
-  const candidates=ordinary.filter(id=>!alternatives.includes(id)).map(id=>{
+  const genderCenter=ordinary.find(id=>id.endsWith(":gender-agender"));
+  const alternatives=!currencyCenter && !genderCenter && !brandFamily && (hasOrdinaryDifference || originalWithOneAlt || altFamily) ? altChoices : [];
+  const creativeCommons=base==="tabler:outline:creative-commons";
+  const centerAlternatives=creativeCommons ? [] : alternatives.length>24 ? alternatives.slice(0,4) : alternatives;
+  const candidates=ordinary.filter(id=>!centerAlternatives.includes(id)).map(id=>{
     const row=rowFor(id);
-    const name=id.split(":").at(-1);
-    const placement=/^(?:(top|bottom|left|right)-side|center|cneter|middle)$/;
-    const manual=layout.iconDetails?.[id]?.direction;
-    // The arrow reverses between expand and collapse, while the bar stays put.
-    const bar=name.match(/^layout-(navbar|bottombar|sidebar-left|sidebar-right)-(?:collapse|expand)$/)?.[1];
-    const barPosition={navbar:"up",bottombar:"down","sidebar-left":"left","sidebar-right":"right"}[bar];
     const label=rowLabels.get(row) || row;
-    const centerPosition=/^(?:center|cneter|middle)$/.test(label) ? "center" : undefined;
     const side=label.endsWith("-side") ? label : undefined;
-    const usePosition=manual!==undefined || Boolean(barPosition) || directionalFamily || placement.test(label);
-    const assigned=manual ?? barPosition ?? centerPosition ?? (usePosition ? V.assignedDirection(layout,id) : undefined);
-    const outer=directionalFamily && !assigned && (axis.test(row) || axis.test(name));
-    const direction=usePosition && !outer ? assigned ?? V.direction(layout,id) : undefined;
-    return {id,outer,assigned,side,off:row==="off" || /-off$/.test(id),direction};
+    const fixed=fixedPosition(id);
+    const assigned=fixed ?? (side || /^(?:center|cneter|middle)$/.test(label)
+      ? V.matrixDirection(layout,id) : undefined);
+    const usePosition=Boolean(assigned);
+    const outer=directionalFamily && !assigned && axis.test(row);
+    const direction=(usePosition || Boolean(fixedPosition(id))) && !outer ? assigned : undefined;
+    return {id,fixed:fixedPosition(id),changeKind:linkKind(id) ?? (pairedShape(id) ? "shape" : linkedFrame(id) ? "exterior" : V.appearanceChangeKind(layout,library,family,appearance,id,row)),outer,assigned,side,off:row==="off",direction};
   });
   const directional=candidates.filter(item=>item.direction && item.direction!=="center");
   const unique=new Set(directional.map(item=>item.direction));
+  const turnRing=ordinary.length>1 && ordinary.every(id=>angularPosition(id)!==undefined);
   const turns=ordinary.filter(id=>/:corner-(?:up|down|left|right)-(?:up|down|left|right)(?:-|$)/.test(id));
   const hasAssignedPosition=candidates.some(item=>item.assigned);
-  const compareShapes=!hasAssignedPosition && (turns.length>1 || (directional.length>=ordinary.length/2 && directional.length!==unique.size));
+  const compareShapes=!turnRing && !hasAssignedPosition && (turns.length>1 || (directional.length>=ordinary.length/2 && directional.length!==unique.size));
   const useCompass=!compareShapes && unique.size>=2 && directional.length>=ordinary.length/2;
   const fallbackBasic=!useCompass && !characters.some(item=>item.id===ordinary[0]) ? ordinary[0] : undefined;
   const allOriginal=ordinary.length>1 && ordinary.every(id=>rowFor(id)==="base");
   const original=allOriginal ? undefined : ordinary.find(id=>rowFor(id)==="base");
-  const basic=appearance.basicIcon ?? original ??
-    (appearance.basicIcon===null || family.basicIcon===null ? undefined : family.basicIcon ?? (allOriginal?undefined:fallbackBasic));
-  const items=candidates.map(item=>({...item,direction:useCompass ? item.direction : item.assigned}));
+  const basic=currencyCenter || (genderCenter ?? appearance.basicIcon ?? original ??
+    (appearance.basicIcon===null || family.basicIcon===null ? undefined : family.basicIcon ?? (allOriginal?undefined:fallbackBasic)));
+  const items=candidates.map(item=>({...item,direction:item.fixed ? item.assigned :
+    item.changeKind==="exterior" ? undefined : useCompass ? item.direction : item.assigned}));
   const center=items.find(item=>item.id===basic);
-  if(center && !center.direction && !center.outer && !center.off) {
+  if(center && (currencyCenter || !center.direction && !center.outer && !center.off)) {
     center.direction="center";
-    const middle=items.find(item=>item!==center && item.direction==="center");
+    const middle=items.find(item=>item!==center && item.direction==="center" && !item.fixed);
     if(middle) {
       middle.direction="up";
       middle.outer=true;
@@ -234,13 +446,8 @@ function appearanceChoices(family, appearance) {
     items[0].direction="center";
     items[0].outer=false;
   }
-  const wink=family.ids[0].endsWith(":mood-wink");
-  if(wink && items.length===2) {
-    items[0].direction="left";
-    items[1].direction="right";
-  }
   const off=items.find(item=>item.off);
-  if(off) {
+  if(off && !off.fixed) {
     if(items.length===2 && groups.length===0 && alternatives.length===0){
       for(const item of items){item.direction=item===off?"right":"left";item.outer=false;}
     } else if(useCompass || hasAssignedPosition) {
@@ -249,28 +456,135 @@ function appearanceChoices(family, appearance) {
     }
   }
   for(const kind of groups)items.push({id:"hub-"+kind,kind});
-  const binary=Boolean(items.length===2 && (wink || off && alternatives.length===0));
+  const leftRightPair=items.length===2 && items.every(item=>item.direction && item.direction!=="center") &&
+    items[0].direction!==items[1].direction;
+  if(leftRightPair) {
+    items.sort((a,b)=>horizontalPairOrder(a.direction)-horizontalPairOrder(b.direction));
+    items[0].direction="left";
+    items[1].direction="right";
+  }
+  const binary=Boolean(items.length===2 && (leftRightPair || off && alternatives.length===0));
   const inward=off && !binary && items.some(item=>!item.off && item.direction!=="center");
-  const core=[...alternatives];
-  if(inward || core.length && off && !binary)core.push(...items.filter(item=>item.off).map(item=>item.id));
+  const core=[...centerAlternatives,
+    ...items.filter(item=>item.id!==basic && !item.fixed && (item.changeKind==="shape" && (reversedShapeLink(item.id) || pairedShape(item.id) || rowFor(item.id)==="base" || Boolean(layout.iconDetails?.[item.id]?.changeKind)))).map(item=>item.id)];
+  if(inward && !off.fixed || core.length && off && !off.fixed && !binary)core.push(...items.filter(item=>item.off).map(item=>item.id));
   if(core.length) {
     const original=items.find(item=>item.direction==="center");
     if(original)core.unshift(original.id);
   }
   const compassOnly=!core.length && !binary && items.length===4 &&
-    ["up","right","down","left"].every(direction=>items.some(item=>item.direction===direction));
+    [["up","right","down","left"],["up-left","up-right","down-right","down-left"]]
+      .some(directions=>directions.every(direction=>items.some(item=>item.direction===direction)));
   if(compassOnly || binary)core.push(...items.map(item=>item.id));
-  const isClockDial=appearance.ids.length===12 && appearance.ids.every(id=>/:clock-hour-(?:[1-9]|1[0-2])$/.test(id));
   const smallPair=ordinary.length===2 && !groups.length &&
-    !items.some(item=>item.outer || item.direction && item.direction!=="center");
-  if(isClockDial || smallPair) {
+    !items.some(item=>item.changeKind==="exterior" || item.outer || item.direction && item.direction!=="center");
+  const allShapes=ordinary.length>1 && altChoices.length===ordinary.length;
+  const mathematicalSet=ordinary.length>1 && ordinary.every(id=>
+    /:(?:math-(?:1|pi)-divide-\d+|multiplier-[\d-]+x|tallymarks?(?:-\d+)?)$/.test(id));
+  const compactTrio=items.length===3 && !groups.length && !core.length &&
+    items.every(item=>!item.direction && !item.outer && item.changeKind!=="exterior");
+  const insideTrio=ordinary.length===3 && basic && ordinary.includes(basic) &&
+    ordinary.every(id=>id===basic || (!items.find(item=>item.id===id)?.direction &&
+      ["inside","shape"].includes(V.appearanceChangeKind(layout,library,family,appearance,id,rowFor(id)))));
+  if(allOriginal || smallPair || compactTrio || insideTrio || allShapes || mathematicalSet || turnRing) {
     core.splice(0,core.length,...ordinary);
-    if(isClockDial)core.sort((a,b)=>Number(a.split("-").at(-1))-Number(b.split("-").at(-1)));
   }
-  const outerItems=items.filter(item=>!core.includes(item.id));
+  const placedByChange=items.some(item=>item.changeKind==="inside" || item.changeKind==="exterior");
+  if(placedByChange && !turnRing && !compassOnly && !binary) {
+    for(const item of items) {
+      if(item.direction==="center" || item.id===basic || item.off)core.push(item.id);
+    }
+    for(const changeKind of ["inside","exterior"]) {
+      const group=items.filter(item=>item.changeKind===changeKind && !item.direction && !core.includes(item.id));
+      if(group.length===1)core.push(group[0].id);
+    }
+  }
+  if(creativeCommons) {
+    core.splice(0,core.length,...items.filter(item=>item.id===base || item.id===base+"-off").map(item=>item.id));
+    for(const item of items) {
+      item.direction=undefined;
+      item.changeKind="";
+    }
+  }
+  const directBase=items.filter(item=>!item.kind);
+  if(directKind && directBase.length===2 && directBase.every(item=>
+    (!item.direction || item.direction==="center") && item.changeKind!=="exterior")) {
+    core.push(...directBase.map(item=>item.id));
+  }
+  const compactAxes=!items.some(item=>item.fixed==="center") && ordinary.length===3 && ["horizontal","vertical"].every(axis=>
+    ordinary.some(id=>id===base+"-"+axis));
+  if(compactAxes)core.splice(0,core.length,...ordinary);
+  const centerChoices=items.filter(item=>item.fixed==="center");
+  if(centerChoices.length>1)core.push(...centerChoices.map(item=>item.id));
+  if(scanLayout) {
+    core.splice(0,core.length,base);
+    for(const item of items)if(item.id!==base)item.direction=undefined;
+  }
+  const linkedOrder=model.orderMatrixMembers(layout,base,[
+    ...layout.sections.flatMap(section=>section.families.flatMap(family=>family.ids))
+      .filter(id=>frames.includes(id) || paired.has(id)),
+  ]);
+  const linkedRanks=new Map(linkedOrder.map((id,index)=>[id,index]));
+  const linkedFamily=new Map(layout.sections.flatMap(section=>section.families)
+    .flatMap(group=>group.ids.filter(id=>linkedRanks.has(id)).map(id=>[id,group.ids[0]])));
+  const orderLinked=ids=>{
+    const ordered=ids.filter(id=>linkedRanks.has(id)).sort((a,b)=>linkedRanks.get(a)-linkedRanks.get(b));
+    const groups=new Map();
+    for(const id of ordered) {
+      const key=linkedFamily.get(id) ?? id;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(id);
+    }
+    const queue=[...groups.values()];
+    return ids.flatMap(id=>{
+      if(!linkedRanks.has(id))return [id];
+      return queue.shift() ?? [];
+    });
+  };
+  core.splice(0,core.length,...orderLinked(core));
+  if(base==="tabler:outline:info-small") {
+    core.length=0;
+    for(const item of items) {
+      item.direction=item.id===base ? "center" : undefined;
+      item.outer=false;
+      item.changeKind="";
+    }
+  }
+  const cardOrder=ordinary.length>1 && ordinary.every(id=>/:(?:play-card)/.test(id));
+  if(cardOrder) {
+    const value=id=>{
+      const name=id.split(":").at(-1);
+      const rank=name.match(/^play-card-(a|j|q|k|\d+)$/)?.[1];
+      return ({a:11,j:12,q:13,k:14}[rank] ?? Number(rank)) || (name==="play-card" ? 0 : name.endsWith("-off") ? 99 : 90);
+    };
+    items.sort((a,b)=>value(a.id)-value(b.id));
+    core.splice(0,core.length,...ordinary.filter(id=>/:play-card(?:-off)?$/.test(id)));
+  }
+  if(currencyCenter || brandCenter) {
+    core.splice(0,core.length,...(currencyCenter ? ordinary.slice(0,5) : []));
+    for(const item of items) {
+      item.direction=brandCenter && item.id===base ? "center" : undefined;
+      item.outer=false;
+      item.changeKind="";
+    }
+  }
+  const aiLayout=base==="tabler:outline:ai";
+  if(aiLayout) {
+    core.splice(0,core.length,...items.filter(item=>item.id===base || item.id==="tabler:outline:settings-ai").map(item=>item.id));
+    for(const item of items) {
+      item.direction=undefined;
+      item.outer=false;
+      item.changeKind="";
+    }
+  }
+  const remainingItems=items.filter(item=>!core.includes(item.id));
+  const byId=new Map(remainingItems.map(item=>[item.id,item]));
+  const outerItems=orderLinked(remainingItems.map(item=>item.id)).map(id=>byId.get(id));
+  if(base==="tabler:outline:file")outerItems.sort((a,b)=>groupIndex(fileNeighbors,a.id,"file-")-groupIndex(fileNeighbors,b.id,"file-"));
+  if(scanLayout)outerItems.sort((a,b)=>groupIndex(scanNeighbors,a.id)-groupIndex(scanNeighbors,b.id));
   if(core.length && outerItems.length===1) {
     const lone=outerItems[0];
-    if(!lone.kind)core.push(outerItems.pop().id);
+    if(!lone.kind && !lone.direction)core.push(outerItems.pop().id);
   }
   const surrounding=outerItems.filter(item=>item.direction!=="center");
   if((core.length || outerItems.some(item=>item.direction==="center")) &&
@@ -278,20 +592,38 @@ function appearanceChoices(family, appearance) {
     surrounding[0].direction="left";
     surrounding[1].direction="right";
   }
-  return {characters,valueSeries,directKind,items:outerItems,core,coreOriginal:compassOnly || isClockDial ? undefined : basic,coreOff:off?.id,isClockDial,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary,grid:compareShapes || items.length>44 || core.length>18};
+  return {characters,valueSeries,directKind,singleOuterRing:aiLayout || brandCenter || cardOrder || base==="tabler:outline:info-small" || outerItems.some(item=>isComponentColumnCandidate(appearance.ids,item.id,true)),fileLayout:base==="tabler:outline:file",items:outerItems,core:[...new Set(core)],turnRing,angles:Object.fromEntries(ordinary.map(id=>[id,angularPosition(id)])),coreOriginal:aiLayout ? base : compassOnly || allOriginal || turnRing ? undefined : basic,coreOff:off?.id,compassOnly,coreDirections:Object.fromEntries(items.map(item=>[item.id,item.direction])),binary};
+}
+function selectionAppearances(family) {
+  const looks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
+  const related=new Set();
+  for(const look of looks) {
+    const otherFrames=framesForAppearance(family,look.ids)
+      .filter(id=>!isComponentColumnCandidate(look.ids,id));
+    if(framesUseTabs(family,otherFrames))for(const id of otherFrames)related.add(id);
+  }
+  const extraLooks=[];
+  if(related.size)for(const section of layout.sections)for(const other of section.families) {
+    for(const candidate of IconPickerVariants.appearances(other)) {
+      const ids=candidate.ids.filter(id=>related.has(id));
+      if(ids.length)extraLooks.push({id:"frame:"+ids[0],ids,basicIcon:null,related:true});
+    }
+  }
+  return [...looks,...extraLooks];
 }
 function openVariants(family, anchor, event, query=[]) {
   openFamily=family;
+  document.body.classList.add("variants-open");
   approachingAppearance=false;
   previousCircle=displayedCircle=undefined;
-  openLooks=IconPickerVariants.appearances(family).filter(look=>look.ids.length);
+  openLooks=selectionAppearances(family);
   appearancePlans=openLooks.map(look=>appearanceChoices(family,look));
   const matches=query.length ? family.ids.filter(id=>
     query.every(word=>library.get(id).search.includes(word))) : [];
   searchedIcon=matches.find(id=>library.get(id).name===query.join("-")) ??
     (matches.length===1 ? matches[0] : undefined);
   const match=openLooks.find(look=>look.ids.includes(searchedIcon)) ??
-    openLooks.find(look=>look.ids.some(id=>matches.includes(id))) ?? openLooks[0];
+    openLooks[0];
   activeAppearance=match.id;
   const plan=appearancePlans[openLooks.indexOf(match)];
   const token=plan.characters.find(item=>item.id===searchedIcon);
@@ -307,20 +639,151 @@ function openVariants(family, anchor, event, query=[]) {
     }
   }
 }
-function innerRingRadius(count) {
-  return count<2 ? (count?28:0) : Math.max(37,Math.ceil(23/(0.64*Math.sin(Math.PI/count))));
+const innerIconPadding = 23;
+const visualScale = 0.85;
+const radialIconSize = 24;
+function innerIconOrbit(count) {
+  return count < 2 ? 0 : (radialIconSize + 7.5) / (2 * visualScale * Math.sin(Math.PI / count));
 }
-function ringGeometry(items,core,available) {
+function innerRingRadius(count) {
+  if (count < 2) return count ? 28 : 0;
+  return Math.max(37, Math.ceil(innerIconOrbit(count) + innerIconPadding));
+}
+function groupedChangeGeometry(items,core,fileLayout=false) {
+  const inside=items.filter(item=>item.changeKind==="inside" && !item.direction);
+  const exterior=items.filter(item=>item.changeKind==="exterior" && !item.direction);
+  if(!inside.length || !exterior.length || items.some(item=>item.direction==="center"))return;
+  const outer=inside.length>exterior.length ? inside : exterior;
+  const middle=outer===inside ? exterior : inside;
+  const ungrouped=items.filter(item=>!inside.includes(item) && !exterior.includes(item));
+  const third=[...outer,...ungrouped];
+  let rings=[middle,third];
+  if(fileLayout && third.length>2) {
+    third.sort((a,b)=>groupIndex(fileNeighbors,a.id,"file-")-groupIndex(fileNeighbors,b.id,"file-"));
+    const halfway=Math.ceil(third.length/2);
+    const boundaries=third.flatMap((item,index)=>index>0 &&
+      groupIndex(fileNeighbors,item.id,"file-")!==groupIndex(fileNeighbors,third[index-1].id,"file-") ? [index] : []);
+    const split=boundaries.reduce((best,index)=>Math.abs(index-halfway)<Math.abs(best-halfway)?index:best,
+      boundaries[0] ?? halfway);
+    rings=[middle,third.slice(0,split),third.slice(split)];
+  }
+  const coreRadius=innerRingRadius(core.length);
+  const innerBoundary=coreRadius || 28;
+  const points=[];
+  let previousOrbit=core.length>1 ? Math.max(coreRadius/2,innerIconOrbit(core.length)) : 0;
+  let radius=innerBoundary;
+  for(const group of rings.filter(group=>group.length)) {
+    const orbit=Math.max(previousOrbit+36,innerIconOrbit(group.length));
+    const slots=Array.from({length:group.length},(_,index)=>({angle:-90+index*360/group.length}));
+    const directionAngles={up:-90,"up-right":-45,right:0,"down-right":45,down:90,
+      "down-left":135,left:180,"up-left":225};
+    for(const item of group.filter(item=>item.direction in directionAngles)) {
+      const distance=slot=>Math.abs((slot.angle-directionAngles[item.direction]+540)%360-180);
+      slots.filter(slot=>!slot.item).reduce((best,slot)=>distance(slot)<distance(best)?slot:best).item=item;
+    }
+    const remaining=group.filter(item=>!(item.direction in directionAngles));
+    for(const slot of slots) {
+      const angle=slot.angle*Math.PI/180;
+      points.push({...slot.item ?? remaining.shift(),ringInner:radius,
+        x:orbit*Math.cos(angle),y:orbit*Math.sin(angle)});
+    }
+    previousOrbit=orbit;
+    radius=orbit+20;
+  }
+  return {coreRadius,innerBoundary,points,radius};
+}
+function ringGeometry(items,core,available,fileLayout=false,singleOuterRing=false) {
+  if(items.length && items.every(item=>item.angle!==undefined)) {
+    const coreRadius=innerRingRadius(core.length), innerBoundary=coreRadius || 25;
+    const orbit=Math.max(innerBoundary+23,innerIconOrbit(16));
+    return {coreRadius,innerBoundary,radius:orbit+23,points:items.map(item=>({
+      ...item,ringInner:core.length?innerBoundary:0,
+      x:orbit*Math.cos(item.angle*Math.PI/180),y:orbit*Math.sin(item.angle*Math.PI/180),
+    }))};
+  }
+  const grouped=groupedChangeGeometry(items,core,fileLayout);
+  if(grouped)return grouped;
   let coreRadius=innerRingRadius(core.length);
   const outside=items.filter(item=>item.direction!=="center");
-  if((coreRadius || !items.some(item=>item.direction==="center")) && outside.length>1 && outside.every(item=>!item.direction && !item.outer)) {
-    const required=Math.max(coreRadius || 47,Math.ceil(20/Math.sin(Math.PI/outside.length))-23);
-    if((2*(required+46)+8)*0.64<=available)coreRadius=required;
+  const positions={up:0,"up-right":1,right:2,"down-right":3,down:4,"down-left":5,left:6,"up-left":7};
+  const slots=[...new Set(outside.map(item=>positions[item.direction]).filter(Number.isInteger))].sort((a,b)=>a-b);
+  const angularGap=slots.length>1 ? Math.min(...slots.map((slot,index)=>
+    (slots[index+1] ?? slots[0]+8)-slot)) : 4;
+  const neededBoundary=Math.ceil(20/Math.sin(angularGap*Math.PI/8))-23;
+  const minimumBoundary=Math.max(outside.length<items.length && outside.length>=55 ? 66 : 28,neededBoundary);
+  if(coreRadius && coreRadius<neededBoundary)coreRadius=neededBoundary;
+  if(outside.length>1 && outside.every(item=>!item.direction && !item.outer)) {
+    const required=Math.max(coreRadius || minimumBoundary,Math.ceil(20/Math.sin(Math.PI/outside.length))-23);
+    if((2*(required+46)+8)*visualScale<=available)coreRadius=required;
   }
-  const innerBoundary=coreRadius || (items.some(item=>item.direction==="center")?28:47);
+  if(singleOuterRing || outside.length>20 && outside.length<55 && outside.every(item=>!item.outer)) {
+    const orbit=Math.max((coreRadius || minimumBoundary)+23,innerIconOrbit(outside.length));
+    if(singleOuterRing || (2*(orbit+23)+8)*visualScale<=available) {
+      const slots=Array.from({length:outside.length},(_,index)=>({angle:-90+360*index/outside.length}));
+      const cardinal={"up":-90,"up-right":-45,"right":0,"down-right":45,"down":90,
+        "down-left":135,"left":180,"up-left":225};
+      for(const item of outside.filter(item=>item.direction)) {
+        const distance=slot=>Math.abs((slot.angle-cardinal[item.direction]+540)%360-180);
+        slots.filter(slot=>!slot.item).reduce((best,slot)=>distance(slot)<distance(best)?slot:best).item=item;
+      }
+      const remaining=outside.filter(item=>!item.direction);
+      const points=slots.map(({angle,item})=>({...item ?? remaining.shift(),
+        x:orbit*Math.cos(angle*Math.PI/180),y:orbit*Math.sin(angle*Math.PI/180)}));
+      points.push(...items.filter(item=>item.direction==="center").map(item=>({...item,x:0,y:0})));
+      const innerBoundary=orbit-23;
+      return {coreRadius:core.length?innerBoundary:0,innerBoundary,points,radius:orbit+23};
+    }
+  }
+  const innerBoundary=coreRadius || minimumBoundary;
   const points=IconPickerVariants.radialPositions(items,innerBoundary);
   const radius=Math.max(coreRadius,30,...points.map(point=>Math.hypot(point.x,point.y)+23));
   return {coreRadius,innerBoundary,points,radius};
+}
+function characterGeometry(characters, kind, base) {
+  const tokens=characters.filter(item=>item.kind===kind)
+    .sort((a,b)=>kind==="number" ? Number(a.value)-Number(b.value) : String(a.value).localeCompare(String(b.value),"en"));
+  const orbit=Math.max(52,innerIconOrbit(tokens.length),base ? base.radius+23 : 0);
+  const loneCenter=base?.points.length===1 && Math.hypot(base.points[0].x,base.points[0].y)<1;
+  const innerBoundary=loneCenter ? Math.max(base.innerBoundary,Math.min(orbit-23,orbit*0.56)) : base?.innerBoundary ?? 0;
+  const ringInner=loneCenter ? innerBoundary : base?.radius ?? 0;
+  const points=tokens.map((item,index)=>{
+    const angle=(index/tokens.length-0.25)*2*Math.PI;
+    return {...item,kind:undefined,character:item.value,ringInner,x:Math.cos(angle)*orbit,y:Math.sin(angle)*orbit};
+  });
+  return {coreRadius:base?.coreRadius ?? 0,innerBoundary,
+    points:[...(base?.points ?? []),...points],radius:orbit+23};
+}
+function arrangeTwoChoicesHorizontally(points) {
+  const rings=new Map();
+  for(const point of points) {
+    const radius=Math.hypot(point.x,point.y);
+    if(radius<1)continue;
+    const key=Math.round(radius);
+    if(!rings.has(key))rings.set(key,[]);
+    rings.get(key).push({point,radius});
+  }
+  for(const ring of rings.values()) {
+    if(ring.length!==2)continue;
+    ring.sort((a,b)=>Math.abs(a.point.x-b.point.x)>1
+      ? a.point.x-b.point.x : a.point.y-b.point.y);
+    for(const [index,{point,radius}] of ring.entries()) {
+      point.x=index===0 ? -radius : radius;
+      point.y=0;
+    }
+  }
+}
+function appendRadialChoice(container,button) {
+  const source=button.querySelector("svg");
+  const glyph=source.cloneNode(true);
+  glyph.classList.add("radial-glyph");
+  source.style.opacity="0";
+  container.append(button,glyph);
+}
+function fadeRadialSeparator(separator, count) {
+  if (count <= 4) return;
+  const strength=Math.min(1,(count-4)/12);
+  separator.style.background="linear-gradient(to right, color-mix(in srgb, var(--radial-line) "+
+    (1-strength)*100+"%, transparent), var(--radial-line) "+(25+65*strength)+"%)";
 }
 function renderVariants() {
   hidePointerDot();
@@ -336,13 +799,26 @@ function renderVariants() {
   const tabs=element("div");
   tabs.className="appearance-tabs";
   for(const look of looks) {
-    const representative=look.basicIcon ?? look.ids[0];
+    const representative=look.basicIcon ?? IconPickerVariants.catalogRepresentative(layout,{
+      ...family,appearances:undefined,ids:look.ids,basicIcon:look.basicIcon,representativeKind:undefined,
+    });
     const tab=representative ? iconButton(representative,()=>{}) : element("button","○");
     tab.setAttribute("aria-label",representative ? "系統を切り替え — "+library.get(representative).name : "空の系統");
+    if(look.ids.length>1) {
+      const count=element("span",String(look.ids.length));
+      count.className="appearance-count";
+      count.setAttribute("aria-hidden","true");
+      tab.append(count);
+    }
     tab.setAttribute("aria-pressed",String(look===appearance));
     tab.onclick=event=>{
       activeAppearance=look.id;
       activeCharacterKind=undefined;
+      if(look.ids.length===1) {
+        choose(look.ids[0]);
+        closeVariants();
+        return;
+      }
       previousCircle=event.detail>0 ? displayedCircle : undefined;
       approachingAppearance=Boolean(previousCircle);
       renderVariants();
@@ -351,38 +827,73 @@ function renderVariants() {
         previousCircle=undefined;
         panel.classList.remove("approaching-appearance");
       }
-      if(!event.detail)$("variants").querySelector(".variant-heading [aria-pressed='true']")?.focus({preventScroll:true});
+      if(!event.detail)$("variants").querySelector(".appearance-tabs [aria-pressed='true']")?.focus({preventScroll:true});
     };
     tabs.append(tab);
   }
   cancelRadialClose();
-  const {characters,valueSeries,directKind,items,core,coreOriginal,coreOff,isClockDial,compassOnly,coreDirections,binary,grid}=appearancePlans[looks.indexOf(appearance)];
+  const {characters,directKind,items,core,turnRing,angles,fileLayout,singleOuterRing,coreOriginal,coreOff,compassOnly,coreDirections,binary}=appearancePlans[looks.indexOf(appearance)];
   const characterKind=activeCharacterKind ?? directKind;
-  const list=grid || Boolean(characterKind);
   if(looks.length>1)heading.append(tabs);
   const hasHeading=heading.childElementCount>0;
   heading.hidden=!hasHeading;
   const available=Math.max(1,Math.min(innerWidth-32,innerHeight-(looks.length>1?68:32)-20));
-  const {coreRadius,innerBoundary,points,radius}=list
-    ? {coreRadius:0,innerBoundary:0,points:[],radius:30}
-    : ringGeometry(items,core,available);
+  const baseGeometry=ringGeometry(directKind ? items.filter(item=>!item.kind) : items,core,available,fileLayout,singleOuterRing);
+  const characterBase=directKind && !core.length && !items.some(item=>!item.kind) ? undefined : baseGeometry;
+  const expansions=new Map([...new Set([directKind,...items.map(item=>item.kind)].filter(Boolean))]
+    .map(kind=>[kind,characterGeometry(characters,kind,characterBase)]));
+  const {coreRadius,innerBoundary,points,radius}=expansions.get(characterKind) ?? baseGeometry;
+  const largestRadius=Math.max(...[baseGeometry,...expansions.values()].map(geometry=>geometry.radius));
+  const scale=Math.min(visualScale,available/(largestRadius*2+8));
+  const reservedRadius=largestRadius*scale;
+  arrangeTwoChoicesHorizontally(points);
   const frame=element("div");
   frame.className="variant-frame";
-  const scale=Math.min(0.64,available/(radius*2+8));
-  const size=(radius*2+8)*scale;
+  const tabHalfWidth=21;
+  const tabOrbitOffset=22;
+  // Leave at least one tab-sized gap so the ends of the arc never overlap.
+  const minimumTabOrbit=hasHeading ? tabHalfWidth/Math.sin(Math.PI/(looks.length+1)) : 0;
+  const minimumPaintedRadius=Math.min(Math.max(0,available/2-4),
+    Math.max(0,minimumTabOrbit-tabOrbitOffset,hasHeading && looks.length>=8 ? 52 : 0));
+  const size=Math.max((radius*2+8)*scale,2*(minimumPaintedRadius+4));
   const stage=element("div");
   stage.className="radial-stage";
   stage.style.width=size+"px";stage.style.height=size+"px";
+  const hasCenter=points.some(point=>Math.hypot(point.x,point.y)<1);
+  const fillCenter=!hasCenter && !core.length;
+  const singleton=hasCenter && points.length===1;
+  const orbits=[...new Set(points.map(point=>Math.round(Math.hypot(point.x,point.y))).filter(r=>r>1))]
+    .sort((a,b)=>a-b);
+  const coreOrbit=core.length>1 ? Math.max(coreRadius/2,innerIconOrbit(core.length)) : 0;
+  const ringEdges=orbits.map((orbit,index)=>({
+    inner:index ? (orbits[index-1]+orbit)/2 : fillCenter ? 0 : Math.max(20,(coreOrbit+orbit)/2),
+    outer:index+1<orbits.length ? (orbit+orbits[index+1])/2 : orbit+20,
+  }));
   for(const point of points) {
     const button=point.kind ? characterHub(point.kind,characters) : iconButton(point.id,()=>choose(point.id));
+    if(characterKind && point.kind===characterKind) {
+      button.setAttribute("aria-label",characterKind==="number" ? "数字を閉じる" : "文字を閉じる");
+      button.setAttribute("aria-expanded","true");
+      button.classList.add("character-hub-open");
+      button.removeAttribute("aria-haspopup");
+      delete button.dataset.iconId;
+      delete button.dataset.searchMatch;
+      button.querySelector(".character-hub-indicator").textContent="▴";
+      button.onclick=()=>{activeCharacterKind=undefined;renderVariants();};
+    }
+    if(point.character!==undefined) {
+      button.classList.add("character-ring-key");
+      button.setAttribute("aria-label",String(point.character).toUpperCase()+" — "+library.get(point.id).name);
+      if(point.id===searchedIcon)button.classList.add("character-search-match");
+    }
     button.classList.add("radial-item");
     const distance=Math.hypot(point.x,point.y);
     if(distance<1) {
       button.classList.add("radial-center");
-      button.style.left=size/2-27*scale+"px";button.style.top=size/2-27*scale+"px";
-      button.style.width=54*scale+"px";button.style.height=54*scale+"px";
+      const centerRadius=singleton ? Math.max(27*scale,minimumPaintedRadius) : (ringEdges[0]?.inner ?? innerBoundary)*scale;
+      button.style.left=size/2-centerRadius+"px";button.style.top=size/2-centerRadius+"px";
+      button.style.width=2*centerRadius+"px";button.style.height=2*centerRadius+"px";
     } else {
-      const ring=Math.round((distance-innerBoundary-23)/46);
       const peers=points.filter(other=>Math.abs(Math.hypot(other.x,other.y)-distance)<1)
         .map(other=>({point:other,angle:(Math.atan2(other.y,other.x)*180/Math.PI+360)%360})).sort((a,b)=>a.angle-b.angle);
       const index=peers.findIndex(entry=>entry.point===point), angle=peers[index].angle;
@@ -390,11 +901,12 @@ function renderVariants() {
       const next=peers[(index+1)%peers.length].angle;
       const before=peers.length===1?180:((angle-previous+360)%360)/2;
       const after=peers.length===1?180:((next-angle+360)%360)/2;
-      const inner=ring===0?innerBoundary:distance-23;
-      const outer=distance+23, polygon=[];
+      const {inner,outer}=ringEdges[orbits.indexOf(Math.round(distance))];
+      const polygon=[];
       if(peers.length>1){
         const separator=element("div");
         separator.className="radial-separator";
+        if(inner===0)fadeRadialSeparator(separator,peers.length);
         const radians=(angle-before)*Math.PI/180;
         separator.style.left=size/2+Math.cos(radians)*inner*scale+"px";
         separator.style.top=size/2+Math.sin(radians)*inner*scale+"px";
@@ -411,17 +923,18 @@ function renderVariants() {
       button.style.left="0";button.style.top="0";
       button.style.clipPath="polygon("+polygon.join(",")+")";
       const icon=button.querySelector("svg");
-      const midpoint=(inner+outer)/2;
+      const midpoint=distance;
       const x=size/2+point.x/distance*midpoint*scale;
       const y=size/2+point.y/distance*midpoint*scale;
-      icon.style.position="absolute";icon.style.left=x-9+"px";icon.style.top=y-9+"px";
+      icon.style.position="absolute";icon.style.left=x-radialIconSize/2+"px";icon.style.top=y-radialIconSize/2+"px";
       if(point.kind) {
         const indicator=button.querySelector(".character-hub-indicator");
         indicator.style.left=x+7+"px";
         indicator.style.top=y+5+"px";
       }
     }
-    stage.append(button);
+    if(distance<1)stage.append(button);
+    else appendRadialChoice(stage,button);
   }
   stage.onpointerenter=()=>{
     cancelRadialClose();
@@ -432,22 +945,24 @@ function renderVariants() {
     hidePointerDot();
     scheduleRadialClose(event);
   };
-  if(!list)stage.onpointermove=showPointerDot;
+  stage.onpointermove=showPointerDot;
   tabs.onpointerenter=cancelRadialClose;
   tabs.onpointerleave=scheduleRadialClose;
+  const diskRadius=core.length && !points.length ? Math.max(coreRadius*scale,minimumPaintedRadius) : (ringEdges[0]?.inner ?? coreRadius)*scale;
   let paintedRadius=size/2;
-  if(!list) {
-    const circleRadius=points.length ? Math.max(coreRadius,0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+23))*scale : size/2;
-    paintedRadius=circleRadius;
-    stage.style.clipPath="circle("+circleRadius+"px)";
+  {
+    const circleRadius=points.length ? Math.max(coreRadius,0,...points.map(point=>Math.hypot(point.x,point.y)<1?27:Math.hypot(point.x,point.y)+20))*scale : diskRadius || size/2;
+    paintedRadius=Math.max(circleRadius,minimumPaintedRadius);
+    stage.style.clipPath="circle("+paintedRadius+"px)";
     stage.style.pointerEvents="auto";
   }
-  const boundaries=new Set(points.filter(point=>Math.hypot(point.x,point.y)>1).map(point=>Math.round(Math.hypot(point.x,point.y))+23));
-  if(points.some(point=>Math.hypot(point.x,point.y)<1)) boundaries.add(28);
-  if(innerBoundary)boundaries.add(innerBoundary);
+  const boundaries=new Set(ringEdges.map(edge=>edge.outer));
+  if(ringEdges[0]?.inner)boundaries.add(ringEdges[0].inner);
+  if(!orbits.length && core.length)boundaries.add(diskRadius/scale);
   for(const boundary of boundaries) {
     const line=element("div");line.className="radial-boundary";
     const diameter=boundary*2*scale;
+    line.style.boxSizing="border-box";
     line.style.width=diameter+"px";line.style.height=diameter+"px";
     line.style.left=(size-diameter)/2+"px";line.style.top=(size-diameter)/2+"px";
     stage.append(line);
@@ -462,15 +977,15 @@ function renderVariants() {
   fixedName.hidden=true;
   nameRow.append(fixedName);
   content.append(stage,nameRow);
-  if(!list && core.length) {
+  if(core.length) {
     const disk=element("div");
     disk.className="variant-inner-disk";
-    disk.style.width=coreRadius*2*scale+"px";
-    disk.style.height=coreRadius*2*scale+"px";
+    disk.style.width=diskRadius*2+"px";
+    disk.style.height=diskRadius*2+"px";
     const step=360/core.length;
     const original=coreOriginal!==coreOff && core.includes(coreOriginal) ? coreOriginal : undefined;
     const off=core.includes(coreOff) ? coreOff : undefined;
-    const start=isClockDial ? 300 : original ? 180 : off ? 315 : 270;
+    const start=original || core.length===2 ? 180 : off ? 315 : 270;
     const slots=Array.from({length:core.length},(_,index)=>({angle:(start+index*step)%360,id:undefined}));
     if(original)slots[0].id=original;
     if(off) {
@@ -481,8 +996,9 @@ function renderVariants() {
     }
     const remaining=core.filter(id=>id!==original && id!==off);
     for(const slot of slots)if(!slot.id)slot.id=remaining.shift();
-    const cardinal={right:0,down:90,left:180,up:270};
-    const ranked=(compassOnly || binary ?core.map(id=>({id,angle:cardinal[coreDirections[id]]})):slots)
+    const cardinal={right:0,"down-right":45,down:90,"down-left":135,left:180,"up-left":225,up:270,"up-right":315};
+    const ranked=(turnRing ? core.map(id=>({id,angle:angles[id]})) :
+      compassOnly || binary ? core.map(id=>({id,angle:cardinal[coreDirections[id]]})) : slots)
       .sort((a,b)=>a.angle-b.angle);
     for(const [index,piece] of ranked.entries()) {
       const button=iconButton(piece.id,()=>choose(piece.id));
@@ -502,174 +1018,125 @@ function renderVariants() {
         const separator=element("div");
         separator.className="radial-separator";
         separator.style.cssText="left:50%;top:50%;width:50%;transform:rotate("+start+"deg)";
+        fadeRadialSeparator(separator,ranked.length);
         disk.append(separator);
       }
-      const radians=piece.angle*Math.PI/180, reach=ranked.length===1?0:0.5;
+      const radians=piece.angle*Math.PI/180;
+      // Keep the midpoint for small sets. Larger sets need a wider orbit, not twice that radius.
+      const reach=ranked.length===1 ? 0 : Math.max(coreRadius/2,innerIconOrbit(ranked.length))/coreRadius;
       const icon=button.querySelector("svg");
-      icon.style.left=(50+50*reach*Math.cos(radians))+"%";
-      icon.style.top=(50+50*reach*Math.sin(radians))+"%";
-      disk.append(button);
+      icon.style.left=(50+50*reach*(coreRadius*scale/diskRadius)*Math.cos(radians))+"%";
+      icon.style.top=(50+50*reach*(coreRadius*scale/diskRadius)*Math.sin(radians))+"%";
+      appendRadialChoice(disk,button);
     }
     stage.append(disk);
   }
   frame.append(content);
   panel.replaceChildren(heading,frame);
-  panel.classList.toggle("character-open",list);
   panel.classList.toggle("approaching-appearance",approachingAppearance);
-  if(characterKind) {
-    const keyboard=element("div");keyboard.className="character-panel";
-    const controls=element("div");controls.className="character-controls";
-    const back=element("button","戻る");back.onclick=()=>{activeCharacterKind=undefined;renderVariants();};if(!directKind)controls.append(back);
-    const order=characterOrder();
-    if(characterKind==="letter") for(const value of ["abc","qwerty"]) {
-      const button=element("button",value.toUpperCase());
-      button.setAttribute("aria-pressed",String(order===value));
-      button.onclick=()=>{
-        try {localStorage.setItem("iconPickerLetterOrder",value);} catch {}
-        renderVariants();
-      };
-      controls.append(button);
-    }
-    if(controls.childElementCount)keyboard.append(controls);
-    const alphabet=order==="qwerty"?["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]:["ABCDEFGHI","JKLMNOPQR","STUVWXYZ"];
-    const tokens=characters.filter(item=>item.kind===characterKind);
-    const tokensByValue=new Map();
-    for(const token of tokens) {
-      const value=token.value.toUpperCase();
-      if(!tokensByValue.has(value))tokensByValue.set(value,[]);
-      tokensByValue.get(value).push(token);
-    }
-    const numericRows=new Map();
-    if(characterKind==="number") {
-      const sorted=[...tokensByValue.keys()].sort((a,b)=>Number(a)-Number(b));
-      for(const [index,value] of sorted.entries()) {
-        const row=valueSeries ? Math.floor(index/5) : Math.floor(Number(value)/10);
-        if(!numericRows.has(row))numericRows.set(row,[]);
-        numericRows.get(row).push(value);
-      }
-    }
-    const rows=characterKind==="letter" ? alphabet.map(row=>[...row]) : [...numericRows.values()];
-    for(const row of rows) {
-      const keys=element("div");keys.className="character-keys";
-      for(const value of row) {
-        const matches=tokensByValue.get(value);
-        if(!matches)continue;
-        const slot=element("div");slot.className="character-key-slot";
-        for(const item of matches) {
-          const key=iconButton(item.id,()=>choose(item.id));
-          key.setAttribute("aria-label",value+" — "+library.get(item.id).name);
-          if(item.id===searchedIcon)key.classList.add("character-search-match");
-          slot.append(key);
-        }
-        keys.append(slot);
-      }
-      if(keys.childElementCount)keyboard.append(keys);
-    }
-    stage.replaceChildren(keyboard);
-  } else if(grid) {
-    const choices=element("div");
-    choices.className="character-panel variant-grid";
-    for(const item of [...core.map(id=>({id})),...items]) {
-      const button=item.kind ? characterHub(item.kind,characters) : iconButton(item.id,()=>choose(item.id));
-      choices.append(button);
-    }
-    stage.replaceChildren(choices);
-  }
-  if(list) {
-    stage.style.width=Math.min(308,Math.max(1,innerWidth-32))+"px";
-    stage.style.height="auto";
-    stage.style.maxHeight=Math.max(40,innerHeight-80)+"px";
-  }
   panel.hidden=false;
   let frameSize=size;
   if(looks.length>1) {
     const largest=Math.max(...appearancePlans.map(plan=>{
-      if(plan.grid || plan.directKind)return Math.min(308,available);
-      const {radius}=ringGeometry(plan.items,plan.core,available);
-      return Math.min(available,(radius*2+8)*0.64);
+      if(plan.directKind)return Math.min(308,available);
+      const {radius}=ringGeometry(plan.items,plan.core,available,plan.fileLayout,plan.singleOuterRing);
+      return Math.min(available,(radius*2+8)*visualScale);
     }));
     frameSize=largest;
     frame.style.width=frameSize+"px";
     frame.style.height=(frameSize+20)+"px";
-    if(list) {
-      stage.style.width=frameSize+"px";
-      stage.style.maxHeight=frameSize+"px";
-    }
   }
-  if(!list && looks.length>1) {
+  if(looks.length>1) {
     const offset=Math.max(0,(frameSize-size)/2);
     content.style.marginTop=offset+"px";
     heading.classList.add("variant-heading-docked");
   }
   const width=Math.max(parseFloat(stage.style.width)+16,frameSize+16,Math.min(looks.length>1?240:190,innerWidth-16));
-  const height=(looks.length>1 ? frameSize : list ? stage.offsetHeight : size)
-    +(hasHeading?64:16)+20;
   panel.style.width=width+"px";
   stage.style.marginInline="auto";
   tabs.scrollLeft=tabScroll;
-  if(list) {
-    displayedCircle=undefined;
-    panel.style.left=Math.max(8,Math.min(menuAnchor.x-width/2,innerWidth-width-8))+"px";
-    panel.style.top=Math.max(8,Math.min(menuAnchor.y-height/2,innerHeight-height-8))+"px";
-  } else {
-    // Only the visible circle determines whether its center needs moving.
-    let centerX=Math.max(paintedRadius,Math.min(menuAnchor.x,innerWidth-paintedRadius));
-    let centerY=Math.max(paintedRadius,Math.min(menuAnchor.y,innerHeight-paintedRadius));
-    const centerOffset=(hasHeading?56:8)+(looks.length>1?Math.max(frameSize,size):size)/2;
-    if(hasHeading) {
-      const buttons=[...tabs.children];
-      const orbit=paintedRadius+17;
-      const angleStep=2*Math.asin(Math.min(1,16/orbit));
-      const positions=direction=>buttons.map((_,index)=>{
-        const angle=direction+(index-(buttons.length-1)/2)*angleStep;
-        return {x:Math.cos(angle)*orbit,y:Math.sin(angle)*orbit};
-      });
-      let best, movement=Infinity;
-      // Prefer the top. Rotate the arc around the ring before shifting its center.
-      const rotations=[0,...Array.from({length:12},(_,index)=>(index+1)*Math.PI/12)
-        .flatMap(angle=>[angle,-angle])];
-      for(const rotation of rotations) {
-        const points=positions(-Math.PI/2+rotation);
-        const extentX=points.map(point=>point.x), extentY=points.map(point=>point.y);
-        const minX=Math.max(paintedRadius,15-Math.min(...extentX));
-        const maxX=Math.min(innerWidth-paintedRadius,innerWidth-15-Math.max(...extentX));
-        const minY=Math.max(paintedRadius,14-Math.min(...extentY));
-        const maxY=Math.min(innerHeight-paintedRadius,innerHeight-14-Math.max(...extentY));
-        if(minX>maxX || minY>maxY)continue;
-        const x=Math.max(minX,Math.min(centerX,maxX));
-        const y=Math.max(minY,Math.min(centerY,maxY));
-        const shift=Math.hypot(x-centerX,y-centerY);
-        if(shift<movement){best={points,x,y};movement=shift;}
-        if(shift===0)break;
-      }
-      const placement=best?.points ?? positions(-Math.PI/2);
-      if(best){centerX=best.x;centerY=best.y;}
-      const outside=paintedRadius+30, inside=paintedRadius+4;
-      const diameter=outside*2;
-      buttons.forEach((button,index)=>{
-        const position=placement[index];
-        const angle=Math.atan2(position.y,position.x);
-        const half=angleStep/2-0.012;
-        const points=[];
-        const edge=(radius,theta)=>(outside+Math.cos(theta)*radius)+"px "+(outside+Math.sin(theta)*radius)+"px";
-        for(let step=0;step<=12;step++)points.push(edge(outside,angle-half+2*half*step/12));
-        for(let step=12;step>=0;step--)points.push(edge(inside,angle-half+2*half*step/12));
-        button.style.left="50%";
-        button.style.top=(centerOffset-8)+"px";
-        button.style.width=diameter+"px";
-        button.style.height=diameter+"px";
-        button.style.clipPath="polygon("+points.join(",")+")";
-        const icon=button.querySelector("svg");
-        if(icon) {
-          icon.style.left=(outside+position.x)+"px";
-          icon.style.top=(outside+position.y)+"px";
-        }
-      });
+  // Reserve the expanded footprint so toggling a character ring keeps the same center.
+  const anchorRadius=Math.max(minimumPaintedRadius,reservedRadius);
+  const centerX=Math.max(anchorRadius,Math.min(menuAnchor.x,innerWidth-anchorRadius));
+  const centerY=Math.max(anchorRadius,Math.min(menuAnchor.y,innerHeight-anchorRadius));
+  const stageRect=stage.getBoundingClientRect();
+  const panelRect=panel.getBoundingClientRect();
+  const headingRect=heading.getBoundingClientRect();
+  const centerOffsetX=stageRect.width ? stageRect.left+stageRect.width/2-panelRect.left : width/2;
+  const centerOffset=stageRect.height ? stageRect.top+stageRect.height/2-panelRect.top :
+    (hasHeading?56:8)+(looks.length>1?Math.max(frameSize,size):size)/2;
+  const headingCenterY=stageRect.height ? stageRect.top+stageRect.height/2-headingRect.top : centerOffset-8;
+  const headingCenterX=stageRect.width ? stageRect.left+stageRect.width/2-headingRect.left : undefined;
+  if(hasHeading) {
+    const buttons=[...tabs.children];
+    const orbit=paintedRadius+tabOrbitOffset;
+    const angleStep=Math.min(2*Math.PI/(buttons.length+1),2*Math.asin(Math.min(1,tabHalfWidth/orbit)));
+    const positions=direction=>buttons.map((_,index)=>{
+      const angle=direction+(index-(buttons.length-1)/2)*angleStep;
+      return {x:Math.cos(angle)*orbit,y:Math.sin(angle)*orbit};
+    });
+    let best, movement=Infinity;
+    // Prefer the top and rotate the arc without shifting the circle.
+    const rotations=[0,...Array.from({length:12},(_,index)=>(index+1)*Math.PI/12)
+      .flatMap(angle=>[angle,-angle])];
+    for(const rotation of rotations) {
+      const points=positions(-Math.PI/2+rotation);
+      const extentX=points.map(point=>point.x), extentY=points.map(point=>point.y);
+      const minX=Math.max(paintedRadius,15-Math.min(...extentX));
+      const maxX=Math.min(innerWidth-paintedRadius,innerWidth-15-Math.max(...extentX));
+      const minY=Math.max(paintedRadius,14-Math.min(...extentY));
+      const maxY=Math.min(innerHeight-paintedRadius,innerHeight-14-Math.max(...extentY));
+      if(minX>maxX || minY>maxY)continue;
+      const x=Math.max(minX,Math.min(centerX,maxX));
+      const y=Math.max(minY,Math.min(centerY,maxY));
+      const shift=Math.hypot(x-centerX,y-centerY);
+      if(shift<movement){best=points;movement=shift;}
+      if(shift===0)break;
     }
-    displayedCircle={x:centerX,y:centerY,radius:paintedRadius,hoverRadius:paintedRadius+(hasHeading?32:0)};
-    panel.style.left=(centerX-width/2)+"px";
-    panel.style.top=(centerY-centerOffset)+"px";
+    const placement=best ?? positions(-Math.PI/2);
+    const outside=paintedRadius+38, inside=paintedRadius+5;
+    const diameter=outside*2;
+    buttons.forEach((button,index)=>{
+      const position=placement[index];
+      const angle=Math.atan2(position.y,position.x);
+      const half=angleStep*0.48;
+      const points=[];
+      const edge=(radius,theta)=>(outside+Math.cos(theta)*radius)+"px "+(outside+Math.sin(theta)*radius)+"px";
+      for(let step=0;step<=12;step++)points.push(edge(outside,angle-half+2*half*step/12));
+      for(let step=12;step>=0;step--)points.push(edge(inside,angle-half+2*half*step/12));
+      button.style.left=headingCenterX===undefined ? "50%" : headingCenterX+"px";
+      button.style.top=headingCenterY+"px";
+      button.style.width=diameter+"px";
+      button.style.height=diameter+"px";
+      button.style.clipPath="polygon("+points.join(",")+")";
+      const icon=button.querySelector("svg");
+      if(icon) {
+        icon.style.left=(outside+position.x)+"px";
+        icon.style.top=(outside+position.y)+"px";
+        const count=button.querySelector(".appearance-count");
+        if(!count)return;
+        count.style.left=headingCenterX===undefined
+          ? "calc(50% + "+(position.x+11)+"px)" : (headingCenterX+position.x+11)+"px";
+        count.style.top=(headingCenterY+position.y+10)+"px";
+        heading.append(count);
+      }
+    });
   }
+  displayedCircle={x:centerX,y:centerY,radius:paintedRadius,hoverRadius:paintedRadius+(hasHeading?40:0)};
+  panel.style.left=(centerX-centerOffsetX)+"px";
+  panel.style.top=(centerY-centerOffset)+"px";
+  // Keep the name outside the controls, even when the circle touches the bottom.
+  const footprint = displayedCircle.hoverRadius;
+  const below = centerY + footprint + 2;
+  const above = centerY - footprint - 22;
+  const nameTop = below + 20 <= innerHeight ? below : Math.max(0, above);
+  const nameLeft = Math.max(4, Math.min(centerX - width / 2, innerWidth - width - 4));
+  Object.assign(nameRow.style, {
+    position: "fixed",
+    left: nameLeft + "px",
+    top: nameTop + "px",
+    width: Math.min(width, innerWidth - 8) + "px",
+  });
 }
 document.addEventListener("pointermove",event=>{
   if(!displayedCircle || event.pointerType==="touch")return;
@@ -790,11 +1257,12 @@ function draw() {
         const tile = element("div");
         tile.className = "tile";
         const representative=IconPickerVariants.catalogRepresentative(layout,family);
-        const button=iconButton(representative,event=>family.ids.length>1 ? openVariants(family,button,event,query) : choose(family.ids[0]));
+        const candidateCount=new Set([...family.ids,...pairedCandidates(family.ids),...IconPickerVariants.appearances(family).flatMap(look=>framesForAppearance(family,look.ids))]).size;
+        const button=iconButton(representative,event=>candidateCount>1 ? openVariants(family,button,event,query) : choose(family.ids[0]));
         if(family.label)button.dataset.iconName=family.label;
         tile.append(button);
-        if (family.ids.length > 1) {
-          const count = element("span", String(family.ids.length));
+        if (candidateCount > 1) {
+          const count = element("span", String(candidateCount));
           count.className = "count";
           tile.append(count);
         }
@@ -829,7 +1297,14 @@ window.addEventListener("message", event => {
     IconPickerVariants.validate(existing);
     layout = model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification);
     pickerMatrix=model.matrix(layout);
+    framedLinks ??= indexFramedIcons();
+    catalogIds=new Set(layout.sections.flatMap(section=>section.families.flatMap(family=>family.ids)));
     selected = message.selected && library.get(message.selected) ? message.selected : undefined;
+    palette=Array.isArray(message.palette) ? message.palette.filter(color=>color &&
+      typeof color.id==="string" && typeof color.label==="string" &&
+      typeof color.value==="string" && /^#[0-9a-f]{6}$/i.test(color.value)) : [];
+    selectedColor=palette.some(color=>color.id===message.selectedColor) ? message.selectedColor : undefined;
+    updatePalette();
     updateSelectionPreview();
     history = [...new Set(message.history ?? [])].filter(id => library.get(id)).slice(0,14);
     draw();

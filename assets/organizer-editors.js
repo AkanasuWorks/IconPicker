@@ -1,5 +1,5 @@
 (function(root) {
-  root.IconPickerEditors = function({getLayout,commit,chooseModifierIcon,choosePairedIcon,choosePairMark}) {
+  root.IconPickerEditors = function({getLayout,getSelectedIds=()=>[],commit,chooseModifierIcon,choosePairedIcon,choosePairMark}) {
     const V=IconPickerVariants, M=IconPickerOrganizer, library=IconPickerIcons;
     let overlay;
     const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node;};
@@ -49,13 +49,11 @@
       panel.append(el("h3","見た目の系統"));
       looks.forEach((look,index)=>{
         const block=el("section");block.className="appearance-editor";
-        const name=el("input");name.value=look.name;name.setAttribute("aria-label","系統名");
-        name.onchange=()=>{if(name.value.trim())edit(f=>{f.appearances??=V.appearances(f);f.appearances.find(a=>a.id===look.id).name=name.value.trim();});};
         const move=offset=>edit(f=>{f.appearances??=V.appearances(f);const [a]=f.appearances.splice(index,1);f.appearances.splice(index+offset,0,a);});
         const up=button("↑",()=>move(-1)),down=button("↓",()=>move(1));
         up.disabled=index===0;down.disabled=index===looks.length-1;
         up.title="系統を上へ";down.title="系統を下へ";
-        const head=el("div");head.className="editor-row";head.append(name,up,down);block.append(head);
+        const head=el("div");head.className="editor-row";head.append(up,down);block.append(head);
         field(block,"この系統の基本形",select([["","自動"],["none","基本形なし"],...look.ids.map(id=>[id,library.get(id).name])],
           look.basicIcon===null?"none":look.basicIcon??"",value=>edit(f=>{f.appearances??=V.appearances(f);const a=f.appearances.find(a=>a.id===look.id);if(value==="")delete a.basicIcon;else a.basicIcon=value==="none"?null:value;})));
         const grid=el("div");grid.className="appearance-icon-list";
@@ -75,16 +73,17 @@
           commit(V.moveToAppearance(getLayout(),familyId,[source.id],look.id));familyEditor(familyId);
         };
         if(looks.length>1){
-          const target=select(looks.filter(a=>a.id!==look.id).map(a=>[a.id,a.name]),looks.find(a=>a.id!==look.id).id,()=>{});
-          target.setAttribute("aria-label",look.name+"の統合先");
+          const target=select(looks.filter(a=>a.id!==look.id).map(a=>[a.id,library.get(a.basicIcon ?? a.ids[0])?.name ?? "空の系統"]),looks.find(a=>a.id!==look.id).id,()=>{});
+          target.setAttribute("aria-label","系統の統合先");
           const merge=button("統合",()=>{commit(V.mergeAppearance(getLayout(),familyId,look.id,target.value));familyEditor(familyId);});
           const row=el("div");row.className="editor-row";row.append(target,merge);block.append(row);
         }
         panel.append(block);
       });
-      const row=el("div"),name=el("input");row.className="editor-row";name.placeholder="系統名";name.setAttribute("aria-label","追加する系統名");
-      const add=button("系統を追加",()=>{commit(V.addAppearance(getLayout(),familyId,"look-"+crypto.randomUUID(),name.value));familyEditor(familyId);});
-      add.disabled=true;name.oninput=()=>{add.disabled=!name.value.trim();};row.append(name,add);panel.append(row);
+      panel.append(button("系統を追加",()=>{
+        commit(V.addAppearance(getLayout(),familyId,"look-"+crypto.randomUUID()));
+        familyEditor(familyId);
+      }));
     }
     function iconEditor(id,back,pairedOnly=false,partner) {
       const layout=getLayout(),panel=shell(library.get(id).name);
@@ -166,9 +165,32 @@
         next.iconDetails={...next.iconDetails,[id]:{...next.iconDetails?.[id],...values}};
         commit(next);iconEditor(id,back);
       };
-      field(panel,"方向",select([["","未設定"],["center","中央"],["up","上"],["up-right","右上"],["right","右"],["down-right","右下"],["down","下"],["down-left","左下"],["left","左"],["up-left","左上"]],V.direction(layout,id),value=>change({direction:value})));
+      const family=layout.sections.flatMap(section=>section.families).find(entry=>entry.ids.includes(id));
+      const appearance=family && V.appearances(family).find(look=>look.ids.includes(id));
+      const detected=appearance ? V.appearanceChangeKind(layout,library,family,appearance,id) : "";
+      const ids=getSelectedIds();
+      const changes=ids.includes(id) && ids.length>1 ? ids : [id];
+      const changeKindLabel=changes.length>1 ? "変更の種類（選択中の"+changes.length+"件）" : "変更の種類";
+      function setChangeKind(value) {
+        const next=structuredClone(getLayout());
+        next.iconDetails??={};
+        for(const target of changes) {
+          const updated={...next.iconDetails[target]};
+          if(value)updated.changeKind=value;
+          else delete updated.changeKind;
+          if(Object.keys(updated).length)next.iconDetails[target]=updated;
+          else delete next.iconDetails[target];
+        }
+        commit(next);iconEditor(id,back);
+      }
+      field(panel,changeKindLabel,select([["",!detail.changeKind && detected ? "自動（"+V.changeKinds[detected]+"）" : "自動判定"],
+        ...Object.entries(V.changeKinds)],(detail.changeKind==="outside" ? detected : detail.changeKind)??"",setChangeKind));
+      if(changes.some(target=>layout.iconDetails?.[target]?.changeKind)) {
+        panel.append(button("手動判定を解除",()=>setChangeKind("")));
+      }
+      field(panel,"方向",select([["","未設定"],["center","中央"],["up","上"],["up-right","右上"],["right","右"],["down-right","右下"],["down","下"],["down-left","左下"],["left","左"],["up-left","左上"]],detail.direction ?? V.matrixDirection(layout,id),value=>change({direction:value})));
       const suggestion=V.suggestDirection(id);
-      if(suggestion && !V.direction(layout,id))panel.append(button("方向の候補を使う（"+suggestion+"）",()=>change({direction:suggestion})));
+      if(suggestion && !(detail.direction ?? V.matrixDirection(layout,id)))panel.append(button("方向の候補を使う（"+suggestion+"）",()=>change({direction:suggestion})));
       const token=V.symbol(id,detail);
       field(panel,"文字・数字",select([["","名前から候補"],["none","対象外"],["letter","アルファベット"],["number","数字"]],detail.symbolKind??"",value=>change({symbolKind:value,symbolValue:token?.value??""})));
       if(token){

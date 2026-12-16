@@ -13,7 +13,7 @@ let layout,
   modifierPicker,
   selectionAnchor;
 const collapsedLooks = new Set();
-const editors = IconPickerEditors({getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after),choosePairedIcon:openPairedIconPicker,choosePairMark:openPairMarkPicker});
+const editors = IconPickerEditors({getSelectedIds:()=>[...selectedIds],getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after),choosePairedIcon:openPairedIconPicker,choosePairMark:openPairMarkPicker});
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
   if (text) n.textContent = text;
@@ -139,11 +139,69 @@ function droppable(node, target, card = false) {
   };
 }
 let activeScreen = "sections";
+const skippedChanges=new Set();
+function renderChangeReview() {
+  const root=$("changeReview");
+  const V=IconPickerVariants;
+  const pending=[];
+  const matrix=M.matrix(layout);
+  const displayedRows=new Set(matrix.rows.flatMap(row=>row.singleton ? row.members ?? [] : [row.id]));
+  const held=new Set(layout.matrix?.heldInOther ?? []);
+  for(const {families} of layout.sections)for(const family of families) {
+    for(const appearance of V.appearances(family)) {
+      const original=V.appearanceOriginal(layout,family,appearance);
+      for(const id of appearance.ids) {
+        const row=matrix.rowFor(id,family.ids[0]);
+        const inDifferenceTable=displayedRows.has(row) || row==="other" || held.has(id);
+        const movedToPair=M.pairedWith(layout,id).includes(layout.matrix?.movedToPair?.[id]);
+        if(id!==original && row!=="base" && row!=="off" && !id.endsWith("-off") &&
+          inDifferenceTable && !movedToPair && !V.hasDirectionalPlacement(layout,family,id) && !V.hasNumericValue(layout,family,id) &&
+          !V.appearanceChangeKind(layout,IconPickerIcons,family,appearance,id,row)) {
+          pending.push({id,original});
+        }
+      }
+    }
+  }
+  const item=pending.find(entry=>!skippedChanges.has(entry.id));
+  const heading=el("h2","未判定の差分");
+  const progress=el("p","残り "+pending.length.toLocaleString("ja-JP")+" 件");
+  progress.setAttribute("role","status");
+  root.replaceChildren(heading,progress);
+  if(!item) {
+    root.append(el("p",pending.length ? "スキップした差分が残っています。" : "すべての差分を判定しました。"));
+    if(pending.length)root.append(button("スキップした差分を確認",()=>{
+      skippedChanges.clear();
+      renderChangeReview();
+    }));
+    return;
+  }
+  const comparison=el("div",null,"review-comparison");
+  for(const [label,id] of [["基本形",item.original],["判定する差分",item.id]]) {
+    const picture=el("figure");
+    picture.append(el("span",label),svg(id),el("figcaption",byId.get(id).name));
+    comparison.append(picture);
+  }
+  const choices=el("div",null,"review-choices");
+  for(const [kind,label] of Object.entries(V.changeKinds)) {
+    choices.append(button(label,()=>{
+      const next=structuredClone(layout);
+      next.iconDetails={...next.iconDetails,[item.id]:{...next.iconDetails?.[item.id],changeKind:kind}};
+      commit(next);
+    }));
+  }
+  root.append(comparison,choices,button("あとで判定",()=>{
+    skippedChanges.add(item.id);
+    renderChangeReview();
+  }));
+}
+
 function switchScreen(screen) {
   activeScreen = screen;
   document.body.dataset.organizerScreen = screen;
   $("showSections")?.setAttribute("aria-pressed", String(screen === "sections"));
   $("showMatrix")?.setAttribute("aria-pressed", String(screen === "matrix"));
+  $("showReview")?.setAttribute("aria-pressed", String(screen === "review"));
+  if($("changeReview"))$("changeReview").hidden=screen!=="review";
   const search=$("search");
   const label=screen==="matrix" ? "差分表を検索" : "分類一覧を検索";
   search.placeholder=label+"…";
@@ -155,9 +213,16 @@ function switchScreen(screen) {
 if ($("showSections")) {
   $("showSections").onclick = () => switchScreen("sections");
   $("showMatrix").onclick = () => switchScreen("matrix");
+  if($("showReview"))$("showReview").onclick=()=>switchScreen("review");
   document.body.dataset.organizerScreen = activeScreen;
 }
 function render() {
+  if(activeScreen==="review") {
+    renderChangeReview();
+    $("undo").disabled=!undo.length;
+    $("redo").disabled=!redo.length;
+    return;
+  }
   if (activeScreen === "matrix" && $("showMatrix")) {
     $("sections").replaceChildren();
     renderMatrix();
@@ -245,7 +310,7 @@ function render() {
     droppable(grid, { section: section.id });
     for (const family of families) {
       const id = family.ids[0],
-        icon = byId.get(IconPickerVariants.representative(layout,family)),
+        icon = byId.get(IconPickerVariants.catalogRepresentative(layout,family)),
         card = el("article", null, "family-card");
       const owner = owners.get(family);
       card.dataset.icon = id;
@@ -499,10 +564,12 @@ function renderMatrix() {
   const aggregate=matrixView.rows.find(row=>row.singleton)?.id;
   const held=new Set(layout.matrix?.heldInOther ?? []);
   const allFamilies=layout.sections.flatMap(section=>section.families);
+  const familiesById=new Map(allFamilies.map(family=>[family.ids[0],family]));
   function entryFor(base,ids,appearance) {
+    const family=familiesById.get(base.id);
     const cells=new Map();let score=0;
     for(const id of M.orderMatrixMembers(layout,base.id,ids)) {
-      const raw=appearance?.basicIcon===id ? "base" : matrixView.rowFor(id,base.id);
+      const raw=matrixView.rowFor(id,base.id);
       const column=raw!=="base" && held.has(id)?aggregate:columnFor.get(raw);
       const movedToPair=M.pairedWith(layout,id).includes(layout.matrix?.movedToPair?.[id]);
       if(movedToPair && (column===aggregate || column==="other"))continue;
@@ -521,7 +588,7 @@ function renderMatrix() {
     return {base,cells,score,appearance,height:Math.max(48,Math.ceil(maximum/2)*24+12)};
   }
   const groups=matrixView.bases.map(base=>{
-    const family=allFamilies.find(f=>f.ids[0]===base.id);
+    const family=familiesById.get(base.id);
     const parent=entryFor(base,base.ids);
     parent.family=family;
     return parent;
@@ -1155,6 +1222,7 @@ function renderMatrixCells() {
     };
     input.value = column.label || (column.singleton ? "その他" : column.id === "base" ? "基本形" : column.id.startsWith("custom-") ? "" : column.id);
     input.dataset.modifier = column.id;
+    if(!column.singleton && input.value!==column.id)input.title="表示名の編集（列ID "+column.id+"）";
     input.onchange = () => {
       const next = structuredClone(layout);
       next.matrix = {...next.matrix, labelsEditable:true, rows:matrixView.allRows.map(r => r.id===column.id?{...r,label:input.value}:r)};
@@ -1166,6 +1234,18 @@ function renderMatrixCells() {
     const grip=el("span","⠿","column-grip");
     grip.title="ドラッグして列を並び替え";
     th.append(grip,mark,input);
+    if(column.icon && !column.singleton && column.id!=="base") {
+      const backlink=button("↗",()=>{
+        const next=structuredClone(layout);
+        next.matrix={...next.matrix,rows:matrixView.allRows.map(row=>row.id===column.id
+          ? {...row,showOnComponent:!column.showOnComponent} : row)};
+        commit(next);
+      });
+      backlink.title="この列のアイコンを部品側から表示";
+      backlink.setAttribute("aria-label",backlink.title);
+      backlink.setAttribute("aria-pressed",String(Boolean(column.showOnComponent)));
+      th.append(backlink);
+    }
     if (!column.singleton && column.id !== "base") {
       const remove = button("×", () => {
         const next = structuredClone(layout);
@@ -1190,7 +1270,7 @@ function renderMatrixCells() {
     merged.dataset.family=group.base.id;
     const toggle=button("▾",()=>{collapsedLooks.add(group.base.id);renderMatrix();});toggle.title="見た目の系統を折りたたむ";
     const edit=button("⋯",()=>editors.family(group.base.id));edit.title="同型を編集";
-    merged.append(toggle,svg(IconPickerVariants.representative(layout,group.family)),el("span",byId.get(group.base.id).name),edit);
+    merged.append(toggle,svg(IconPickerVariants.catalogRepresentative(layout,group.family)),el("span",byId.get(group.base.id).name),edit);
     table.append(merged);
   }
   for (const entry of entries) {
@@ -1209,7 +1289,7 @@ function renderMatrixCells() {
         });
         toggle.title=collapsedLooks.has(base.id)?"見た目の系統を展開":"見た目の系統を折りたたむ";th.append(toggle);
       }
-      th.append(svg(IconPickerVariants.representative(layout,entry.family)),el("span",byId.get(base.id).name));
+      th.append(svg(IconPickerVariants.catalogRepresentative(layout,entry.family)),el("span",byId.get(base.id).name));
       const edit=button("⋯",()=>editors.family(base.id));edit.title="同型を編集";th.append(edit);
     }
     if(!entry.appearance)tr.append(th);
@@ -1264,6 +1344,15 @@ function renderMatrixCells() {
         const icon=el("div",null,"matrix-icon");
         icon.append(svg(id)); icon.setAttribute("aria-label",byId.get(id).name);
         bindMatrixPreview(icon,id); bindIconSelection(icon,[id]);
+        const V=IconPickerVariants;
+        const appearance=V.appearances(entry.family).find(look=>look.ids.includes(id));
+        const kind=appearance && V.appearanceChangeKind(layout,IconPickerIcons,entry.family,appearance,id,column.id);
+        if(kind && kind!=="none") {
+          const marker=el("span",{inside:"内",exterior:"外",shape:"形"}[kind],"matrix-change-kind");
+          marker.title=V.changeKinds[kind];
+          icon.append(marker);
+        }
+        icon.oncontextmenu=event=>{event.preventDefault();editors.icon(id);};
         const select=icon.onclick;
         icon.onclick=e=>{
           select(e);
@@ -1296,6 +1385,9 @@ function renderMatrixCells() {
         if (entry.appearance) {
           next=IconPickerVariants.reconcile(layout,next);
           next=IconPickerVariants.moveToAppearance(next,base.id,drag.selected??[drag.id],entry.appearance.id);
+        }
+        for(const id of drag.selected??[drag.id]) {
+          IconPickerVariants.setMatrixOriginal(next,id,column.singleton?"other":column.id);
         }
         commit(next);drag=undefined;
       };

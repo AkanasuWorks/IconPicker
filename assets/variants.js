@@ -28,15 +28,175 @@
     return unique.length===1?unique[0]:"";
   }
   const sideDirections={"top-side":"up","bottom-side":"down","left-side":"left","right-side":"right"};
+  function assignedSide(layout,id) {
+    const rowId=layout.matrix?.rowByIcon?.[id];
+    const label=layout.matrix?.rows?.find(row=>row.id===rowId)?.label?.trim().toLowerCase();
+    return sideDirections[label] ?? sideDirections[rowId];
+  }
+  const changeKinds={inside:"内側の変化",exterior:"外側の変化",shape:"別の形",none:"分類しない"};
+  function changeKind(layout,id,rowId=layout.matrix?.rowByIcon?.[id]) {
+    const explicit=layout.iconDetails?.[id]?.changeKind;
+    if(explicit)return explicit==="outside" ? "shape" : explicit;
+    const label=layout.matrix?.rows?.find(row=>row.id===rowId)?.label?.trim().toLowerCase();
+    if (/^(?:alt|alternative)(?:-|$)/.test(label || rowId || ""))return "shape";
+    return "";
+  }
+  const boundsCache=new Map();
+  function svgBounds(node) {
+    const key=JSON.stringify(node);
+    if(boundsCache.has(key))return boundsCache.get(key);
+    const ns="http://www.w3.org/2000/svg";
+    const svg=document.createElementNS(ns,"svg");
+    const part=document.createElementNS(ns,node[0]);
+    if(typeof part.getBBox!=="function")return undefined;
+    for(const [name,value] of Object.entries(node[1]))part.setAttribute(name,value);
+    svg.style.cssText="position:fixed;left:-200px;top:0;visibility:hidden;pointer-events:none";
+    svg.append(part);
+    document.body.append(svg);
+    try {
+      const {x,y,width,height}=part.getBBox();
+      const bounds={x,y,right:x+width,bottom:y+height,width,height};
+      boundsCache.set(key,bounds);
+      return bounds;
+    } finally {svg.remove();}
+  }
+  function inferChangeKind(base,variant,measure=svgBounds) {
+    if(!base?.nodes.length || !variant?.nodes.length || base.id===variant.id)return "";
+    const keys=new Set(base.nodes.map(node=>JSON.stringify(node)));
+    const added=variant.nodes.filter(node=>!keys.has(JSON.stringify(node)));
+    if(!added.length)return "";
+    const baseBounds=base.nodes.map(measure);
+    const addedBounds=added.map(measure);
+    if([...baseBounds,...addedBounds].some(box=>!box))return "";
+    const area=box=>box.width*box.height;
+    const body=baseBounds.reduce((largest,box)=>area(box)>area(largest)?box:largest);
+
+    const near=(a,b)=>["x","y","right","bottom"].every(edge=>Math.abs(a[edge]-b[edge])<=0.5);
+    const bodyIndex=addedBounds.findIndex(box=>near(box,body));
+    const sharedBody=variant.nodes.some(node=>JSON.stringify(node)===JSON.stringify(base.nodes[baseBounds.indexOf(body)]));
+    const marks=addedBounds.filter((_,index)=>index!==bodyIndex);
+    if(body.width>=8 && body.height>=8 && (sharedBody || bodyIndex>=0) && marks.length && marks.every(box=>
+      box.x>=body.x+0.5 && box.right<=body.right-0.5 && box.y>=body.y+0.5 && box.bottom<=body.bottom-0.5))return "inside";
+    const lowerBadge=addedBounds.some(box=>box.x>=12 && box.y>=12 && box.width<=9 && box.height<=9 &&
+      (box.right>=20 && box.bottom>=18 || box.right>=18 && box.bottom>=20));
+    const retainedUpperBody=variant.nodes.some((node)=>{
+      const box=measure(node);
+      return box && box.x<=10 && box.y<=12 && (box.width>=6 || box.height>=6) &&
+        baseBounds.some(original=>Math.abs(box.x-original.x)<=2 && Math.abs(box.y-original.y)<=2 &&
+          (Math.min(box.width,original.width)>=6 || Math.min(box.height,original.height)>=6));
+    });
+    if(lowerBadge && retainedUpperBody && variant.name?.startsWith(base.name+"-"))return "exterior";
+    if(body.width<8 || body.height<8)return "";
+    // A small badge can replace a section of the outline on any side.
+    const protrudes=box=>box.x<body.x-0.25 || box.right>body.right+0.25 ||
+      box.y<body.y-0.25 || box.bottom>body.bottom+0.25;
+    const reachesCorner=box=>box.x>=body.x+body.width*0.6 && box.y>=body.y+body.height*0.6 &&
+      box.right>=body.right-2 && box.bottom>=body.bottom-2;
+    const badges=addedBounds.filter(box=>box.width<=9 && box.height<=9 && (protrudes(box) || reachesCorner(box)));
+    const overlap=addedBounds.some(box=>box.width>=body.width*0.6 && box.height>=body.height*0.55 &&
+      box.x<body.right && box.right>body.x && box.y<body.bottom && box.bottom>body.y);
+    if(badges.length && (sharedBody || overlap) && (sharedBody ? marks.every(box=>box.width<=9 && box.height<=9) :
+      addedBounds.every(box=>box.width<=9 && box.height<=9 || box.width>=body.width*0.6 || box.height>=body.height*0.6 && box.x<=body.x+1)))return "exterior";
+    return "";
+  }
+  function appearanceOriginal(layout,family,appearance) {
+    const representative=catalogRepresentative(layout,family);
+    return appearance.basicIcon ??
+      (appearance.ids.includes(family.basicIcon) ? family.basicIcon : undefined) ??
+      appearance.ids.find(member=>layout.matrix?.rowByIcon?.[member]==="base") ??
+      (appearance.ids.includes(representative) ? representative : appearance.ids[0]);
+  }
+  function appearanceChangeKind(layout,icons,family,appearance,id,rowId) {
+    const context=appearance.basicIcon ?? appearance.ids[0];
+    const specified=layout.linkChangeKinds?.[context]?.[id] ?? layout.linkChangeKinds?.[family.ids[0]]?.[id];
+    if(specified)return specified;
+    const known=changeKind(layout,id,rowId);
+    const legacyOutside=layout.iconDetails?.[id]?.changeKind==="outside";
+    if(known && !legacyOutside)return known;
+    if(rowId==="base" && id!==appearanceOriginal(layout,family,appearance) &&
+      layout.matrix?.rowByIcon?.[id]==="base")return "shape";
+    if(!legacyOutside && (id.endsWith("-off") || heightDirection(id) || assignedSide(layout,id)))return "";
+    const original=appearanceOriginal(layout,family,appearance);
+    const inferred=inferChangeKind(icons.get(original),icons.get(id));
+    return legacyOutside ? (inferred==="exterior" ? inferred : known) : inferred;
+  }
+  function hasNumericValue(layout,family,id) {
+    const name=id.split(":").at(-1);
+    if(symbol(id,layout.iconDetails?.[id]))return true;
+    if(family.ids.includes("tabler:outline:heading") && /^h-[1-6]$/.test(name))return true;
+    return /^(?:(?:battery(?:-vertical)?|device-sim|columns|rows|wifi|antenna-bars|cell-signal|wash-temperature|wash-dry|ironing|car-fan|clock-hour|clock|hours|time-duration|rewind-forward|rewind-backward|box-multiple|play-card|dice|percentage|tallymark)-\d+|tallymarks|multiplier-[\d-]+x|math-(?:1|pi)-divide-\d+|exposure-(?:(?:plus|minus)-)?\d+|square-f\d)$/.test(name);
+  }
+  function isDirectionalFamily(id) {
+    return /^(?:hand-finger|mood-look|swipe|bounce|arrow-wave|arrows?|chevrons?|caret|corner|u-turn|s-turn|trending|direction)(?:-|$)|^(?:circle|square|square-rounded)-(?:open-)?(?:arrow|chevrons?|caret)(?:-|$)/.test(id.split(":").at(-1));
+  }
+  function heightDirection(id) {
+    const name=id.split(":").at(-1);
+    if(name==="hourglass-high" || name==="sun-high")return "up";
+    if(name==="hourglass-low" || name==="sun-low")return "down";
+  }
+  function inactiveBarDirection(id) {
+    const bar=id.split(":").at(-1).match(/^layout-(navbar|bottombar|sidebar(?:-right)?)-inactive$/)?.[1];
+    return {navbar:"up",bottombar:"down",sidebar:"left","sidebar-right":"right"}[bar];
+  }
+  function transferDirection(id) {
+    const name=id.split(":").at(-1);
+    if(name==="transfer-in")return "right";
+    if(name==="transfer-out")return "left";
+  }
+  function sortDirection(id) {
+    const name=id.split(":").at(-1);
+    if (/^sort-(?:ascending(?:-(?:2|letters|numbers|shapes|small-big))?|0-9|a-z)$/.test(name))return "up";
+    if (/^sort-(?:descending(?:-(?:2|letters|numbers|shapes|small-big))?|9-0|z-a)$/.test(name))return "down";
+  }
+  function turnAngle(id) {
+    const name=id.split(":").at(-1);
+    const viewport={tall:225,wide:315,narrow:45,short:135}[name.match(/^viewport-(tall|wide|narrow|short)$/)?.[1]];
+    if(viewport!==undefined)return viewport;
+    const wave=name.match(/^arrow-wave-(left|right)-(up|down)$/);
+    if(wave)return (directions[wave[2]+"-"+wave[1]]+360)%360;
+    const match=name.match(/^corner-(up|right|down|left)-(up|right|down|left)(?:-double)?$/);
+    if(!match)return;
+    const from=directions[match[1]], to=directions[match[2]];
+    const turn=(from-to+360)%360;
+    if(turn===90 || turn===270)return (to+(turn===90 ? -22.5 : 22.5)+360)%360;
+  }
+  function positionForName(id) {
+    const name=id.split(":").at(-1);
+    if(/^trending-up-down$/.test(name))return "center";
+    const trend=name.match(/^trending-(up|down)(?:-\d+)?$/)?.[1];
+    if(trend)return trend==="up" ? "left" : "right";
+    const match=name.match(/^(?:float|transition|layout-align|box-align|radius|transform-point|app-window|row-insert|column-insert|border|arrow-sharp-turn|u-turn|arrow-ramp|arrow-bear|arrow-merge(?:-alt)?|arrow-autofit|arrow-big|arrow)-(center|top-left|top-right|bottom-left|bottom-right|top|bottom|left|right|up|down)(?:-to-arc|-plus|-lines?|-\d+)?$/);
+    return match?.[1].replace("top","up").replace("bottom","down");
+  }
+  function hasDirectionalPlacement(layout,family,id) {
+    if(isDirectionalFamily(family.ids[0]))return Boolean(matrixDirection(layout,id) ||
+      layout.matrix?.rows?.find(row=>row.id===layout.matrix?.rowByIcon?.[id])?.placementAngle!==undefined);
+    if(positionForName(id) || turnAngle(id)!==undefined || assignedDirection(layout,id) || sortDirection(id) || transferDirection(id) || inactiveBarDirection(id) || heightDirection(id))return true;
+    const name=id.split(":").at(-1);
+    const positionOnly=/^(?:(?:float|align|align-box|transition|layout-align|layout-distribute|box-align|radius|transform-point|inner-shadow|app-window|layers-selected|fold|toggle|border|rotate|row-insert|column-insert)-(?:center|top|bottom|left|right|up|down|clockwise|horizontal|vertical)(?:-(?:center|top|bottom|left|right|2))?|(?:flip|switch|grip|carousel|panorama|capsule|oval|rectangle|transfer|chart-arrows|direction|dots|dots-circle|minus|keyframe-align|arrows-move)-(?:horizontal|vertical)|layout-(?:navbar|bottombar|sidebar(?:-right)?))$/;
+    if(positionOnly.test(name) ||
+      /^arrow-autofit-(?:height|width)$/.test(name) ||
+      /^border-(?:top|bottom|left|right)-plus$/.test(name) ||
+      /^align-(?:left|center|right)-justified$/.test(name) ||
+      /^align-box-(?:left|center|right)-(?:middle|stretch)$/.test(name) ||
+      name==="layout-align-middle" ||
+      /^stack-(?:back|backward|front|forward|middle|pop|push)$/.test(name))return true;
+    return /^(?:(?:map|navigation)-(?:north|east|south|west|top)|tags-chevron-(?:up|right|down|left)|sign-(?:left|right)|route-alt-(?:left|right)|airpods-[lr]|pilcrow-(?:left|right)|playstation-(?:triangle|circle|x|square)|xbox-[abxy]|layout-(?:navbar|bottombar|sidebar-left|sidebar-right)-(?:collapse|expand))$/.test(name);
+  }
+  function matrixDirection(layout,id) {
+    const rowId=layout.matrix?.rowByIcon?.[id];
+    if(rowId==="center" || Object.hasOwn(directions,rowId))return rowId;
+    const compassRow={ "top-left":"up-left","top-right":"up-right","bottom-left":"down-left","bottom-right":"down-right" }[rowId];
+    return compassRow ?? assignedSide(layout,id);
+  }
   function assignedDirection(layout,id) {
     const detail=layout.iconDetails?.[id];
     if(detail && Object.prototype.hasOwnProperty.call(detail,"direction"))return detail.direction;
     const rowId=layout.matrix?.rowByIcon?.[id];
-    const label=layout.matrix?.rows?.find(row=>row.id===rowId)?.label?.trim().toLowerCase();
-    return sideDirections[label] ?? sideDirections[rowId] ?? (suggestDirection(rowId ?? "") || undefined);
+    return assignedSide(layout,id) ?? (suggestDirection(rowId ?? "") || undefined);
   }
   function direction(layout,id) {
-    return assignedDirection(layout,id) ?? suggestDirection(id);
+    return assignedDirection(layout,id) ?? positionForName(id) ?? sortDirection(id) ?? suggestDirection(id);
   }
   function representative(layout, family) {
     if (family.representativeKind === "letter") return "tabler:outline:abc";
@@ -45,9 +205,13 @@
     if (family.ids.every(id => symbol(id,layout.iconDetails?.[id])?.kind === "letter")) return "tabler:outline:abc";
     if (family.ids.every(id => symbol(id,layout.iconDetails?.[id])?.kind === "number")) return "tabler:outline:numbers";
     const original=family.basicIcon ?? family.ids.find(id=>layout.matrix?.rowByIcon?.[id]==="base");
-    return original ?? family.ids.find(id => direction(layout,id) === "right") ?? family.ids[0];
+    return original ?? family.ids.find(id => (layout.iconDetails?.[id]?.direction ?? matrixDirection(layout,id)) === "right") ?? family.ids[0];
   }
   function catalogRepresentative(layout,family) {
+    const first=family.appearances?.find(look=>look.ids.length);
+    if(first)return catalogRepresentative(layout,{...family,appearances:undefined,ids:first.ids,
+      basicIcon:first.basicIcon ?? (first.ids.includes(family.basicIcon) ? family.basicIcon : undefined)});
+
     if(family.ids.includes(family.representative))return family.representative;
     if(family.representativeKind || family.ids.every(id=>symbol(id,layout.iconDetails?.[id])?.kind)) {
       return family.basicIcon ?? family.ids[0];
@@ -94,8 +258,7 @@
     edit(family);
     return next;
   }
-  function addAppearance(layout, familyId, id, name) {
-    if (!name.trim()) return layout;
+  function addAppearance(layout, familyId, id, name="系統") {
     return editFamily(layout, familyId, family => {
       family.appearances ??= appearances(family);
       family.appearances.push({id, name:name.trim(), ids:[], basicIcon:null});
@@ -129,10 +292,27 @@
     const row = layout.matrix?.rowByIcon?.[id];
     return row && row !== "other" && !row.startsWith("single-") ? row : undefined;
   }
+  function setMatrixOriginal(layout,id,row) {
+    const family=layout.sections.flatMap(section=>section.families).find(entry=>entry.ids.includes(id));
+    if(!family)return;
+    const look=family.appearances?.find(entry=>entry.ids.includes(id)) ?? family;
+    const rows=layout.matrix.rowByIcon;
+    if(row==="base") {
+      const alt=layout.matrix.rows?.find(entry=>entry.label?.trim().toLowerCase()==="alt")?.id ?? "alt";
+      for(const previous of look.ids)if(previous!==id && rows[previous]==="base") {
+        const direction=layout.iconDetails?.[previous]?.direction ?? matrixDirection(layout,previous);
+        rows[previous]=direction && direction!=="center" ? direction : alt;
+      }
+      look.basicIcon=id;
+    } else if(look.basicIcon===id) {
+      look.basicIcon=null;
+    }
+  }
   function bindModifier(layout, id, modifierId, keepInOther=true) {
     const next = clone(layout);
     next.matrix ??= {};
     next.matrix.rowByIcon = {...next.matrix.rowByIcon, [id]:modifierId || "other"};
+    setMatrixOriginal(next,id,modifierId);
     next.matrix.heldInOther = keepInOther ? [...new Set([...(next.matrix.heldInOther ?? []), id])] : (next.matrix.heldInOther ?? []).filter(value=>value!==id);
     return next;
   }
@@ -266,6 +446,7 @@
     }
     for(const [id,detail] of Object.entries(layout.iconDetails??{})) {
       if(!known.has(id)) throw Error("アイコン情報の参照先がありません");
+      if(detail.changeKind && detail.changeKind!=="outside" && !Object.hasOwn(changeKinds,detail.changeKind)) throw Error("変更の種類が不正です");
       if(detail.direction && detail.direction!=="center" && !(detail.direction in directions)) throw Error("方向が不正です");
       if(detail.symbolKind && !["none","letter","number"].includes(detail.symbolKind)) throw Error("文字・数字の種類が不正です");
       if(detail.symbolKind==="letter" && detail.symbolValue && !/^[A-Z]$/.test(detail.symbolValue)) throw Error("アルファベットを指定してください");
@@ -273,8 +454,8 @@
     }
     return true;
   }
-  const api = {validate,appearances,symbol,suggestDirection,assignedDirection,direction,representative,catalogRepresentative,reconcile,editFamily,
-    addAppearance,moveToAppearance,mergeAppearance,modifier,bindModifier,promoteModifier,radialPositions};
+  const api = {matrixDirection,positionForName,turnAngle,heightDirection,inactiveBarDirection,transferDirection,sortDirection,hasNumericValue,isDirectionalFamily,hasDirectionalPlacement,changeKinds,changeKind,inferChangeKind,appearanceOriginal,appearanceChangeKind,validate,appearances,symbol,suggestDirection,assignedDirection,direction,representative,catalogRepresentative,reconcile,editFamily,
+    addAppearance,moveToAppearance,mergeAppearance,modifier,bindModifier,promoteModifier,radialPositions,setMatrixOriginal};
   if (typeof module !== "undefined" && module.exports) module.exports=api;
   else root.IconPickerVariants=api;
 })(typeof window !== "undefined" ? window : this);
