@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-Search Tabler Icons and compare related variants in a radial menu. Embed IconPicker in your app's WebView or a browser iframe.
+Search Tabler Icons and compare related variants in a radial menu. Embed IconPicker in your app's WebView or a browser iframe. Color selection is optional: the host app decides whether to enable it and supplies its own color dialog and available colors. When enabled, the square button to the right of the selected icon opens that dialog.
 
 <p>
   <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/c1d8ace06c0b110f366efedd928e65cccfeaa935/docs/images/icon-catalog.png" alt="Icon catalog with categories and a color-coded selection history" width="360">
@@ -18,7 +18,7 @@ npm ci
 npm start
 ```
 
-Open the [preview](http://127.0.0.1:4173/preview). To try the picker in English, open the [English preview](http://127.0.0.1:4173/preview?lang=en). To edit the classification, open the [organizer](http://127.0.0.1:4173/organizer) on the same development server. In the classification list, click the icon beside a category or section name to change it.
+Open the preview (`http://127.0.0.1:4173/preview`). To try the picker in English, open the English preview (`http://127.0.0.1:4173/preview?lang=en`). To edit the classification, open the organizer (`http://127.0.0.1:4173/organizer`) on the same development server. In the classification list, click the icon beside a category or section name to change it.
 
 ## Embed in an app
 
@@ -34,7 +34,7 @@ const loadMessage = {
   layout, // data from layout.json
   selected: "tabler:outline:star",
   locale: "en",
-  colorPicker: true,
+  colorPicker: true,           // false to disable; off by default for new integrations
   selectedColor: "blue",        // optional host-defined ID
   selectedColorValue: "#568ee0", // optional preview swatch
 };

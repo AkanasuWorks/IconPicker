@@ -1,6 +1,6 @@
 {
   "name": "@akanasuworks/icon-picker",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Reusable icon catalog, organizer and picker",
   "license": "MIT",
   "main": "src/index.cjs",

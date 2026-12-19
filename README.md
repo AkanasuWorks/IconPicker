@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Tabler Icons を検索し、似たアイコンを円形メニューで比較して選べるアイコンピッカーです。アプリのWebViewや、ブラウザのiframeに組み込めます。呼び出し元が色選択を有効にすると、アイコンの右にある四角いボタンから、呼び出し元の色選択ウィンドウを開けます。
+Tabler Icons を検索し、似たアイコンを円形メニューで比較して選べるアイコンピッカーです。アプリのWebViewや、ブラウザのiframeに組み込めます。色選択は任意です。使うかどうか、どの色を選べるか、どんな画面を開くかは、組み込むアプリ（呼び出し元）が設定します。有効にすると、選択したアイコンの右にある四角いボタンから、そのアプリの色選択画面を開けます。
 
 <p>
   <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/c1d8ace06c0b110f366efedd928e65cccfeaa935/docs/images/icon-catalog.png" alt="色付きの履歴とカテゴリ別のアイコン一覧" width="360">
@@ -11,14 +11,14 @@ Tabler Icons を検索し、似たアイコンを円形メニューで比較し�
 
 ## 試す
 
-Node.js 26 で以下を実行し、[プレビュー](http://127.0.0.1:4173/preview)を開きます。
+Node.js 26 で以下を実行し、プレビュー（`http://127.0.0.1:4173/preview`）を開きます。
 
 ```sh
 npm ci
 npm start
 ```
 
-[英語表示で試す](http://127.0.0.1:4173/preview?lang=en)こともできます。分類を編集するときは、同じ開発サーバーの[整理画面](http://127.0.0.1:4173/organizer)を開きます。分類一覧では、大・小セクション名の左にあるアイコンをクリックすると変更できます。
+英語で試す場合は、英語版のプレビュー（`http://127.0.0.1:4173/preview?lang=en`）を開きます。分類を編集するときは、同じ開発サーバーの整理画面（`http://127.0.0.1:4173/organizer`）を開きます。分類一覧では、大・小セクション名の左にあるアイコンをクリックすると変更できます。
 
 ## アプリに組み込む
 
@@ -34,7 +34,7 @@ const loadMessage = {
   layout, // layout.json を読み込んだデータ
   selected: "tabler:outline:star",
   locale: "ja",           // "en" でピッカーの操作と標準分類名を英語に
-  colorPicker: true,      // false または省略で色ボタンなし
+  colorPicker: true,      // false で無効。新規連携で省略した場合も無効
   selectedColor: "blue",  // 任意。呼び出し元の色ID
   selectedColorValue: "#568ee0", // 任意。現在色の表示用
 };
