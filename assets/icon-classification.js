@@ -47,6 +47,7 @@
       world-exclamation world-flame world-heart world-key world-latitude world-longitude world-map
       world-map-off world-minus world-off world-pause world-pin world-plus world-question world-search
       world-share world-spark world-star world-up world-upload world-x
+      pin-off route-text world-ai
     `,
     "地理/建物": `
       building building-airport building-arch building-bank building-bolt building-bridge
@@ -65,6 +66,7 @@
       home-question home-ribbon home-search home-share home-shield home-signal home-spark home-star
       home-stats home-up home-x hotel-service mosque prison school school-bell school-off school-pin
       smart-home smart-home-off theater tower tower-off wall wall-off window window-off
+      building-garage
     `,
     "地理/施設": `
       badge-wc escalator escalator-down escalator-up fountain fountain-off garden-cart garden-cart-off
@@ -151,6 +153,7 @@
       square-rounded-plus-2 square-rounded-x square-toggle square-toggle-horizontal square-x squares
       squares-diagonal squares-selected triangle triangle-dashed triangle-inverted triangle-minus
       triangle-minus-2 triangle-off triangle-plus triangle-plus-2 triangle-square-circle triangles
+      circles-dots
     `,
     "形状/数字": `
       number number-0 number-0-small number-1 number-1-small number-10 number-10-small number-100-small
@@ -172,6 +175,7 @@
       number-86-small number-87-small number-88-small number-89-small number-9 number-9-small
       number-90-small number-91-small number-92-small number-93-small number-94-small number-95-small
       number-96-small number-97-small number-98-small number-99-small numbers
+      number-100-dots
     `,
     "形状/文字": `
       abc alpha alphabet-arabic alphabet-bangla alphabet-chinese alphabet-cyrillic alphabet-devanagari
@@ -249,6 +253,7 @@
       step-out swipe-down swipe-left swipe-right swipe-up switch switch-2 switch-3 switch-horizontal
       switch-vertical transition-bottom transition-left transition-right transition-top u-turn-left
       u-turn-right upload
+      selector-off
     `,
     "情報/グラフ": `
       chart-arcs chart-arcs-3 chart-area chart-area-line chart-arrows chart-arrows-vertical chart-bar
@@ -258,6 +263,7 @@
       chart-pie chart-pie-2 chart-pie-3 chart-pie-4 chart-pie-off chart-ppf chart-radar chart-sankey
       chart-scatter chart-scatter-3d chart-treemap graph graph-off trending-down trending-down-2
       trending-down-3 trending-up trending-up-2 trending-up-3 trending-up-down
+      gaussian-distribution triangular-distribution uniform-distribution
     `,
     "情報/データベース": `
       column-insert-left column-insert-right column-remove database database-bolt database-cancel
@@ -270,6 +276,7 @@
       table-dashed table-dollar table-down table-exclamation table-export table-heart table-import
       table-minus table-off table-options table-pause table-pin table-plus table-question table-row
       table-search table-share table-shortcut table-spark table-star table-up table-x
+      database-ai table-ai
     `,
     "情報/ネットワーク": `
       access-point access-point-off antenna antenna-bars-1 antenna-bars-2 antenna-bars-3 antenna-bars-4
@@ -286,6 +293,7 @@
       router router-off server server-2 server-bolt server-cog server-off server-spark serverless
       signal-2g signal-3g signal-4g signal-4g-plus signal-5g signal-6g signal-e signal-g signal-h
       signal-h-plus signal-lte wifi wifi-0 wifi-1 wifi-2 wifi-off world-www
+      self-hosting
     `,
     "情報/バージョン管理": `
       git-branch git-branch-check git-branch-deleted git-branch-x git-cherry-pick git-commit git-compare
@@ -305,6 +313,7 @@
       pointer-exclamation pointer-flame pointer-heart pointer-key pointer-minus pointer-off pointer-pause
       pointer-pin pointer-plus pointer-question pointer-search pointer-share pointer-spark pointer-star
       pointer-up pointer-x qrcode qrcode-off remote-control space space-off
+      barcode-bars qr-code-frame
     `,
     "情報/操作": `
       adjustments adjustments-alt adjustments-bolt adjustments-cancel adjustments-check adjustments-code
@@ -359,6 +368,7 @@
       notes-off page-break paperclip presentation presentation-analytics presentation-off report
       report-analytics report-medical report-money report-off report-search rubber-stamp rubber-stamp-off
       script script-minus script-plus script-x
+      book-ai file-eye notes-ai
     `,
     "情報/検索": `
       filter filter-2 filter-2-bolt filter-2-cancel filter-2-check filter-2-code filter-2-cog
@@ -473,6 +483,7 @@
       model-ai packages pipeline play-bug play-bugs prompt queue-pop-in queue-pop-out sdk seo source-code
       terminal terminal-2 thinking-high thinking-low thinking-medium versions versions-off webhook
       webhook-off zero-config zsh
+      terminal-ai
     `,
     "生命/人物": `
       friends friends-off gender-agender gender-androgyne gender-bigender gender-demiboy gender-demigirl
@@ -485,6 +496,7 @@
       user-up user-x users users-bolt users-cancel users-check users-code users-cog users-dollar
       users-down users-exclamation users-group users-heart users-minus users-pause users-pin users-plus
       users-question users-search users-share users-star users-up users-x woman
+      user-ai users-ai
     `,
     "生命/動物": `
       alien bat butterfly cat deer dog dog-bowl dragon fish fish-bone fish-christianity fish-off horse
@@ -505,6 +517,7 @@
       eye-exclamation eye-flame eye-heart eye-key eye-minus eye-off eye-pause eye-pin eye-plus
       eye-question eye-search eye-share eye-spark eye-star eye-table eye-up eye-x footsteps moustache
       skull
+      eye-file
     `,
     "生命/身振り": `
       hand-click hand-click-off hand-finger hand-finger-down hand-finger-left hand-finger-off
@@ -520,6 +533,7 @@
       play-card-j play-card-k play-card-off play-card-q play-card-star pokeball pokeball-off poker-chip
       pumpkin-scary puzzle puzzle-2 puzzle-off robot robot-face robot-off roulette spade tic-tac
       treasure-chest ufo ufo-off
+      robot-ai robot-user
     `,
     "生活/スポーツ": `
       acrobatic ball-american-football ball-american-football-off ball-baseball ball-basketball
@@ -530,12 +544,14 @@
       scuba-diving scuba-diving-tank scuba-mask scuba-mask-off skateboarding ski-jumping snowboarding
       soccer-field sport-billiard stretching stretching-2 swimming tournament treadmill trekking walk
       waterpolo yoga
+      muscle-bicep
     `,
     "生活/住まい": `
       air-conditioning air-conditioning-disabled armchair armchair-2 armchair-2-off armchair-off bath
       bath-off bed bed-flat bed-off bed-pin blender chair-director desk fridge fridge-off ironing
       ironing-1 ironing-2 ironing-3 ironing-off ironing-steam ironing-steam-off lawn-mower microwave
       microwave-off pillow rocking-chair shredder sofa sofa-off vacuum-cleaner
+      faucet
     `,
     "生活/日時": `
       alarm alarm-average alarm-minus alarm-off alarm-plus alarm-snooze calendar calendar-bolt
@@ -560,6 +576,7 @@
       time-duration-45 time-duration-5 time-duration-60 time-duration-90 time-duration-off timeline
       timeline-event timeline-event-exclamation timeline-event-minus timeline-event-plus
       timeline-event-text timeline-event-x timezone
+      calendar-ai
     `,
     "生活/日用品": `
       baby-bottle baby-carriage diaper recycle recycle-off trash trash-off trash-x
@@ -599,6 +616,7 @@
       tag-check tag-code tag-cog tag-dollar tag-down tag-exclamation tag-heart tag-minus tag-off tag-pause
       tag-pin tag-plus tag-question tag-search tag-share tag-star tag-starred tag-up tag-x tags
       tags-chevron-down tags-chevron-left tags-chevron-right tags-chevron-up tags-off ticket ticket-off
+      gift-open
     `,
     "生活/道具": `
       backpack backpack-off barrel barrel-off barrier-block barrier-block-off binoculars blade bolt
@@ -614,6 +632,7 @@
       lock-down lock-exclamation lock-flame lock-heart lock-key lock-minus lock-off lock-open lock-open-2
       lock-open-off lock-pause lock-pin lock-plus lock-question lock-search lock-share lock-spark
       lock-square lock-square-rounded lock-star lock-up lock-x vault
+      rotate-key
     `,
     "生活/防災": `
       alarm-smoke emergency-bed fire-extinguisher fire-hydrant fire-hydrant-off first-aid-kit
@@ -700,6 +719,7 @@
       orbits planet planet-off satellite satellite-off star star-half star-off stars stars-off telescope
       telescope-off universe zodiac-aquarius zodiac-aries zodiac-cancer zodiac-capricorn zodiac-gemini
       zodiac-leo zodiac-libra zodiac-pisces zodiac-sagittarius zodiac-scorpio zodiac-taurus zodiac-virgo
+      conjunction jupiter lunar-node mercury neptune opposition pluto saturn uranus
     `,
     "科学/天気": `
       cloud cloud-bolt cloud-fog cloud-off cloud-rain cloud-snow cloud-storm flare flood haze haze-moon
@@ -708,6 +728,7 @@
       temperature-celsius temperature-fahrenheit temperature-minus temperature-off temperature-plus
       temperature-snow temperature-sun tornado umbrella umbrella-2 umbrella-closed umbrella-closed-2
       umbrella-off uv-index whirl wind wind-electricity wind-off windsock
+      sun-arrow-up
     `,
     "科学/数学": `
       abacus abacus-off angle axis-x axis-y braces braces-off brackets brackets-angle brackets-angle-off
@@ -726,6 +747,7 @@
       percentage-75 percentage-80 percentage-90 plus plus-equal plus-minus square-root-2 sum sum-off
       tallymark-1 tallymark-2 tallymark-3 tallymark-4 tallymarks variable variable-minus variable-off
       variable-plus
+      braces-if
     `,
     "科学/研究": `
       atom atom-2 atom-off dna dna-2 dna-2-off dna-off flask flask-2 flask-2-off flask-off lens-concave
@@ -745,6 +767,15 @@
       circuit-ground-digital circuit-inductor circuit-motor circuit-pushbutton circuit-resistor
       circuit-switch-closed circuit-switch-open circuit-voltmeter cpu cpu-2 cpu-off device-sd-card
       device-sim device-sim-1 device-sim-2 device-sim-3 device-usb gpu gpu-2 memory usb
+      circuit-antenna circuit-breaker circuit-buzzer circuit-capacitor-variable circuit-crystal
+      circuit-diode-schottky circuit-fuse circuit-galvanometer circuit-generator circuit-ground-chassis
+      circuit-heater circuit-inductor-core circuit-junction circuit-led circuit-microphone
+      circuit-mosfet-n circuit-mosfet-p circuit-ohmmeter circuit-opamp circuit-oscilloscope
+      circuit-photodiode circuit-photoresistor circuit-potentiometer circuit-pushbutton-nc circuit-relay
+      circuit-resistor-iec circuit-resistor-variable circuit-source-ac circuit-source-current
+      circuit-source-dc circuit-speaker circuit-switch-dpst circuit-terminal circuit-thermistor
+      circuit-thyristor circuit-transformer circuit-transistor-npn circuit-transistor-pnp circuit-triac
+      circuit-wattmeter circuit-wire-crossing
     `,
     "科学/電気": `
       battery battery-1 battery-2 battery-3 battery-4 battery-automotive battery-charging
@@ -784,6 +815,7 @@
       inner-shadow-top-left inner-shadow-top-right join-bevel join-round join-straight lasso lasso-off
       lasso-polygon magnetic mask mask-off mesh noise-reduction placeholder prong section section-sign
       skew-x skew-y slice sticker sticker-2 sticker-smile template template-off ux-circle vignette
+      box-shapes
     `,
     "表現/描画": `
       ballpen ballpen-off brush brush-off bucket bucket-droplet bucket-off color-filter color-picker
@@ -794,7 +826,7 @@
       droplet-x eraser eraser-off gradienter grain highlight highlight-off opacity paint paint-off palette
       palette-off pencil pencil-ai pencil-bolt pencil-cancel pencil-check pencil-code pencil-cog
       pencil-discount pencil-dollar pencil-down pencil-exclamation pencil-flame pencil-heart pencil-key
-      pencil-minus pencil-off pencil-pause pencil-pin pencil-plus pencil-question pencil-ruler
+      pencil-minus pencil-off pencil-pause pencil-pin pencil-plus pencil-question
       pencil-search pencil-share pencil-spark pencil-star pencil-up pencil-x sketching sparkle sparkle-2
       sparkle-highlight sparkles sparkles-2 sparkles-2-off spray stroke-curved stroke-dynamic
       stroke-straight texture wand wand-off
@@ -811,6 +843,7 @@
       rewind-forward-20 rewind-forward-30 rewind-forward-40 rewind-forward-5 rewind-forward-50
       rewind-forward-60 shareplay stereo-glasses subtitles subtitles-ai subtitles-edit subtitles-off uhd
       video video-minus video-off video-plus virtual-space
+      video-conference
     `,
     "表現/書式": `
       asterisk asterisk-simple baseline baseline-density-large baseline-density-medium
@@ -833,6 +866,7 @@
       text-spellcheck text-width text-wrap text-wrap-column text-wrap-disabled typeface typography
       typography-off underline underline-off vocabulary vocabulary-off writing writing-off writing-sign
       writing-sign-off
+      list-ai
     `,
     "表現/配置": `
       align-box-bottom-center align-box-bottom-left align-box-bottom-right align-box-center-bottom
@@ -859,6 +893,9 @@
       transform-point-bottom-left transform-point-bottom-right transform-point-top-left
       transform-point-top-right vector vector-bezier vector-bezier-2 vector-bezier-arc
       vector-bezier-circle vector-off vector-spline vector-triangle vector-triangle-off
+      border-all-open-bottom border-all-open-left border-all-open-right border-all-open-top
+      border-all-split-horizontal border-all-split-vertical square-corner-bottom-left
+      square-corner-bottom-right square-corner-top-left square-corner-top-right
     `,
     "表現/音楽": `
       album album-off clef clef-staff disc disc-golf disc-off guitar-pick headset headset-off metronome
@@ -868,6 +905,7 @@
       music-search music-share music-spark music-star music-up music-x piano pick playlist playlist-add
       playlist-off playlist-x radio radio-off repeat repeat-off repeat-once speakerphone vinyl voice
       voice-2 volume volume-2 volume-3 volume-4 volume-off waveform
+      music-ai
     `,
     "表現/音響": `
       device-audio-tape device-speaker device-speaker-off earphone-bluetooth headphones headphones-off
@@ -934,6 +972,9 @@
       brand-windy brand-wish brand-wix brand-wordpress brand-x brand-xamarin brand-xdeep brand-xing
       brand-yahoo brand-yandex brand-yarn brand-yatse brand-ycombinator brand-youtube brand-youtube-kids
       brand-zalando brand-zapier brand-zeit brand-zhihu brand-zoom brand-zulip brand-zwift mickey
+      brand-anthropic brand-arch-linux brand-bash brand-claude brand-cohere brand-deepseek brand-fedora
+      brand-google-gemini brand-grok brand-hugging-face brand-kali-linux brand-linux-mint brand-linux
+      brand-midjourney brand-nginx brand-qwen brand-stability-ai
     `,
     "製品/電子機器": `
       airpods-l airpods-r device-airpods device-airpods-case device-airtag device-imac device-imac-bolt

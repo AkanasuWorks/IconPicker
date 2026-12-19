@@ -13,6 +13,24 @@ let layout,
   modifierPicker,
   selectionAnchor;
 const collapsedLooks = new Set();
+const recentIcons = new Set(IconPickerIcons.recentIds);
+const collapsedRecent = new Set();
+const recentOnly = $("recentOnly");
+if (recentOnly) {
+  recentOnly.disabled = !recentIcons.size;
+  recentOnly.checked = !recentOnly.disabled && new URLSearchParams(location.search).get("new") === "1";
+  $("recentFilter").hidden = !recentIcons.size;
+  $("recentFilterLabel").textContent = "追加があるグループのみ（" + recentIcons.size + "個）";
+  recentOnly.onchange = () => {
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      const url = new URL(location.href);
+      if (recentOnly.checked) url.searchParams.set("new", "1");
+      else url.searchParams.delete("new");
+      history.replaceState(history.state, "", url);
+    }
+    if (layout) render();
+  };
+}
 const editors = IconPickerEditors({getSelectedIds:()=>[...selectedIds],getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after),choosePairedIcon:openPairedIconPicker,choosePairMark:openPairMarkPicker});
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
@@ -30,6 +48,110 @@ function svg(id) {
     n.append(p);
   }
   return n;
+}
+let sectionIconDialog;
+function sectionIconButton(kind, key, name, icon) {
+  if (!icon) return null;
+  const control = button("", () => openSectionIconEditor(kind,key,name,icon.id,control));
+  control.type = "button";
+  control.className = "section-icon-edit";
+  control.dataset.sectionIconKind = kind;
+  control.dataset.sectionIconTarget = key;
+  control.title = "「" + name + "」のアイコンを変更";
+  control.setAttribute("aria-label",control.title);
+  control.setAttribute("aria-haspopup","dialog");
+  const glyph = svg(icon.id);
+  glyph.classList.add("section-symbol");
+  glyph.dataset.sectionIcon = icon.id;
+  control.append(glyph);
+  return control;
+}
+function openSectionIconEditor(kind, key, name, current, anchor) {
+  const fromOutline = anchor.closest("#organizerOutline")!==null;
+  const dialog = el("dialog", null, "section-icon-dialog");
+  sectionIconDialog = dialog;
+  const title = el("h1", "「" + name + "」のアイコン");
+  title.id = "section-icon-title";
+  dialog.setAttribute("aria-labelledby",title.id);
+
+  const label = el("label","アイコンを検索");
+  label.htmlFor = "section-icon-search";
+  const search = el("input");
+  search.id = "section-icon-search";
+  search.type = "search";
+  search.placeholder = "名前やキーワード…";
+  search.autofocus = true;
+  const status = el("p",null,"section-icon-result-status");
+  status.setAttribute("role","status");
+  const results = el("div",null,"section-icon-results");
+  const actions = el("div",null,"section-icon-actions");
+  const more = button("もっと表示",()=>{
+    const firstNew = matches[cursor]?.id;
+    append();
+    if (firstNew) [...results.children].find(node=>node.dataset.icon===firstNew)?.focus();
+  });
+  const reset = button("既定のアイコンに戻す",()=>choose());
+  const close = button("キャンセル",()=>dialog.close());
+  const overrides = layout.categoryIcons ?? {};
+  reset.hidden = kind==="category" ? !Object.hasOwn(overrides,key)
+    : !layout.sections.find(section=>section.id===key)?.iconId;
+  actions.append(more,reset,close);
+  dialog.append(title,label,search,status,results,actions);
+  let matches=[],cursor=0;
+  function append() {
+    for (const icon of matches.slice(cursor,cursor+48)) {
+      const option = button("",()=>choose(icon.id));
+      option.type = "button";
+      option.dataset.icon = icon.id;
+      option.setAttribute("aria-pressed",String(icon.id===current));
+      option.append(svg(icon.id),el("span",icon.name));
+      results.append(option);
+    }
+    cursor = results.children.length;
+    more.hidden = cursor>=matches.length;
+    status.textContent = matches.length ? matches.length+"件中 "+cursor+"件を表示" : "一致するアイコンがありません";
+  }
+  function draw() {
+    const query=search.value.trim().toLowerCase();
+    const words=query.split(/\s+/).filter(Boolean);
+    matches=icons.filter(icon=>words.every(word=>icon.search.includes(word)));
+    const first = matches.findIndex(icon=>query ? icon.name===query : icon.id===current);
+    if (first>0) matches.unshift(...matches.splice(first,1));
+    cursor=0;
+    results.replaceChildren();
+    results.scrollTop=0;
+    append();
+  }
+  function choose(id) {
+    const next = structuredClone(layout);
+    if (kind==="category") {
+      if (id) next.categoryIcons={...next.categoryIcons,[key]:id};
+      else if (next.categoryIcons) {
+        delete next.categoryIcons[key];
+        if (!Object.keys(next.categoryIcons).length) delete next.categoryIcons;
+      }
+    } else {
+      const section = next.sections.find(item=>item.id===key);
+      if (!section) { dialog.close(); return; }
+      if (id) section.iconId=id;
+      else delete section.iconId;
+    }
+    dialog.close();
+    commit(next);
+    if (!anchor.isConnected) {
+      const candidates = [...document.querySelectorAll(".section-icon-edit")].filter(node=>
+        node.dataset.sectionIconKind===kind && node.dataset.sectionIconTarget===key);
+      (candidates.find(node=>Boolean(node.closest("#organizerOutline"))===fromOutline) ?? candidates[0])?.focus();
+    }
+  }
+  dialog.addEventListener("close",()=>{
+    if (sectionIconDialog===dialog) sectionIconDialog=undefined;
+    dialog.remove();
+  },{once:true});
+  search.oninput=draw;
+  draw();
+  document.body.append(dialog);
+  dialog.showModal();
 }
 function save() {
   revision++;
@@ -202,6 +324,7 @@ function switchScreen(screen) {
   $("showMatrix")?.setAttribute("aria-pressed", String(screen === "matrix"));
   $("showReview")?.setAttribute("aria-pressed", String(screen === "review"));
   if($("changeReview"))$("changeReview").hidden=screen!=="review";
+  if($("recentFilter"))$("recentFilter").hidden=screen!=="sections" || !recentIcons.size;
   const search=$("search");
   const label=screen==="matrix" ? "差分表を検索" : "分類一覧を検索";
   search.placeholder=label+"…";
@@ -233,19 +356,23 @@ function render() {
   const root = $("sections");
   root.replaceChildren();
   $("unclassifiedPanel")?.replaceChildren();
-  renderOutline();
   const q = $("search").value.trim().toLowerCase();
+  const filtered = recentIcons.size > 0 && recentOnly?.checked;
+  const visibleSections = new Set();
   const visibleFamilies = M.familyViews(layout);
+  if (filtered) $("expand").textContent = collapsedRecent.size ? "すべて展開" : "すべて折りたたむ";
+  else $("expand").textContent = expanded.size ? "すべて折りたたむ" : "すべて展開";
   const owners = new Map(layout.sections.flatMap(s => s.families.map(f => [f,s.id])));
   for (const section of [...sectionsInOutlineOrder(), ...($("unclassifiedPanel") ? layout.sections.filter(s => s.id === "unclassified") : [])]) {
     const listed = visibleFamilies.get(section.id);
     const families = listed.filter(
       (f) =>
-        !q ||
-        section.name.toLowerCase().includes(q) ||
-        f.ids.some((id) => byId.get(id).search.includes(q)),
+        (!filtered || f.ids.some(id => recentIcons.has(id))) &&
+        (!q || section.name.toLowerCase().includes(q) ||
+          f.ids.some((id) => byId.get(id).search.includes(q))),
     );
-    if (q && !families.length) continue;
+    if ((q || filtered) && !families.length) continue;
+    visibleSections.add(section.id);
     const block = el("section", null, "organizer-section"),
       head = el("div", null, "section-head");
     block.dataset.section = section.id;
@@ -272,11 +399,13 @@ function render() {
     );
     head.append(
       grip,
+      ...(window.IconPickerSectionIcons ? [sectionIconButton("section",section.id,section.name,window.IconPickerSectionIcons.forSection(section,IconPickerIcons))] : []),
       name,
       category,
       el(
         "span",
-        listed.reduce((n, f) => n + f.ids.length, 0) + "個",
+        filtered ? "追加 " + families.reduce((n, f) => n + f.ids.filter(id => recentIcons.has(id)).length, 0) + "個"
+          : listed.reduce((n, f) => n + f.ids.length, 0) + "個",
         "count",
       ),
     );
@@ -316,25 +445,34 @@ function render() {
       card.dataset.icon = id;
       const representative = el("div", null, "representative");
       representative.append(svg(icon.id), el("span", family.label || icon.name, "icon-name"));
+      const additions = family.ids.filter(id => recentIcons.has(id)).length;
+      const open = filtered ? !collapsedRecent.has(id) : expanded.has(id);
       bindIconSelection(representative, family.ids);
       draggable(representative, { kind: "family", section: owner, id });
       if (family.ids.length > 1) {
         const toggle = button(
-          (expanded.has(id) ? "▾ " : "▸ ") + family.ids.length,
+          (open ? "▾ " : "▸ ") + family.ids.length,
           () => {
-            expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+            if (filtered) open ? collapsedRecent.add(id) : collapsedRecent.delete(id);
+            else open ? expanded.delete(id) : expanded.add(id);
             render();
           },
         );
-        toggle.setAttribute("aria-label", icon.name + "の同型を展開");
+        toggle.setAttribute("aria-label", icon.name + "の同型");
+        toggle.setAttribute("aria-expanded", String(open));
         representative.append(toggle);
       }
       const edit=button("⋯",()=>editors.family(id));
       edit.title="同型を編集";edit.setAttribute("aria-label","同型を編集");
       representative.append(edit);
       card.append(representative);
+      if (additions) {
+        const badgeRow = el("div", null, "recent-icon-row");
+        badgeRow.append(el("span", family.ids.length === 1 ? "追加" : "追加 " + additions, "recent-icon-badge"));
+        card.append(badgeRow);
+      }
       droppable(card, { section: owner, id }, true);
-      if (expanded.has(id) && family.ids.length > 1) {
+      if (open && family.ids.length > 1) {
         const members = el("div", null, "members");
         for (const member of family.ids) {
           const item = el("div", null, "member");
@@ -392,6 +530,10 @@ function render() {
           );
           separate.title = "同型から外して独立させる";
           item.append(separate);
+          if (recentIcons.has(member)) {
+            item.classList.add("has-recent-icon");
+            item.append(el("span", "追加", "recent-icon-badge"));
+          }
           members.append(item);
         }
         card.append(members);
@@ -408,6 +550,12 @@ function render() {
     block.append(head, grid);
     (section.id === "unclassified" && $("unclassifiedPanel") ? $("unclassifiedPanel") : root).append(block);
   }
+  renderOutline(filtered ? visibleSections : undefined);
+  if (filtered && !visibleSections.size) {
+    const status = el("p", "条件に一致する追加アイコンはありません。", "recent-empty");
+    status.setAttribute("role", "status");
+    root.append(status);
+  }
   if (!$("showMatrix")) renderMatrix();
   updateSelection();
   $("undo").disabled = !undo.length;
@@ -419,6 +567,7 @@ $("search").oninput = () => {
   render();
 };
 document.addEventListener("keydown",event=>{
+  if (sectionIconDialog?.open) return;
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==="f" && !modifierPicker && !document.querySelector(".editor-overlay")) {
     event.preventDefault();
     $("search").focus();
@@ -457,6 +606,15 @@ $("redo").onclick = () => {
   render();
 };
 $("expand").onclick = () => {
+  if (recentOnly?.checked) {
+    if (collapsedRecent.size) collapsedRecent.clear();
+    else for (const {families} of layout.sections) {
+      for (const family of families)
+        if (family.ids.length > 1 && family.ids.some(id=>recentIcons.has(id))) collapsedRecent.add(family.ids[0]);
+    }
+    render();
+    return;
+  }
   const open = expanded.size === 0;
   expanded = new Set(
     open
@@ -477,6 +635,7 @@ $("reset").onclick = () => {
     commit(prepareLayout(M.initial(icons, IconPickerIcons.groups)));
 };
 document.addEventListener("keydown", (e) => {
+  if (sectionIconDialog?.open) return;
   if (e.target.matches("input,textarea")) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
@@ -731,6 +890,10 @@ function renameCategory(old, name) {
   if (!name || name === old) return;
   const next = structuredClone(layout);
   next.categories = categoryNames().map((n) => (n === old ? name : n));
+  if (next.categoryIcons && Object.hasOwn(next.categoryIcons,old)) {
+    if (!Object.hasOwn(next.categoryIcons,name)) next.categoryIcons={...next.categoryIcons,[name]:next.categoryIcons[old]};
+    delete next.categoryIcons[old];
+  }
   for (const s of next.sections)
     if ((s.category || "未分類") === old) s.category = name;
   commit(next);
@@ -800,21 +963,21 @@ function sectionsInOutlineOrder() {
     layout.sections.filter((s) => s.id !== "unclassified" && (s.category || "未分類") === category),
   );
 }
-function renderOutline() {
+function renderOutline(visibleSections) {
   const outline = $("organizerOutline");
   if (!outline) return;
   outline.replaceChildren();
   for (const category of categoryNames()) {
+    const sections = layout.sections.filter(s => s.id !== "unclassified" &&
+      (s.category || "未分類") === category && (!visibleSections || visibleSections.has(s.id)));
+    if (visibleSections && !sections.length) continue;
     const group = el("div", null, "outline-group"),
       head = el("div", null, "outline-category"),
       name = el("input");
     name.value = category;
     name.setAttribute("aria-label", "大セクション名");
     name.onchange = () => renameCategory(category, name.value);
-    const jumpCategory = () =>
-      jumpToSection(
-        layout.sections.find((s) => (s.category || "未分類") === category)?.id,
-      );
+    const jumpCategory = () => jumpToSection(sections[0]?.id);
     bindOutlineNavigation(name, jumpCategory);
     head.onclick = (e) => {
       if (e.target === head) jumpCategory();
@@ -835,7 +998,10 @@ function renderOutline() {
     remove.className = "category-remove";
     remove.title = "大セクションを削除";
     remove.setAttribute("aria-label", category + "を削除");
-    head.append(grip, name, remove);
+    head.append(grip,
+      ...(window.IconPickerSectionIcons ? [sectionIconButton("category",category,category,
+        window.IconPickerSectionIcons.forCategory(category,IconPickerIcons,layout))] : []),
+      name, remove);
     group.dataset.category = category;
     const afterAt = (e) =>
       e.clientY >
@@ -893,11 +1059,8 @@ function renderOutline() {
         );
     };
     group.append(head);
-    for (const section of layout.sections.filter(
-      (s) => s.id !== "unclassified" && (s.category || "未分類") === category,
-    )) {
+    for (const section of sections) {
       const row = el("div", null, "outline-section"),
-        jump = button("↳", () => jumpToSection(section.id)),
         input = el("input");
       input.value = section.name;
       input.setAttribute("aria-label", "目次の小セクション名");
@@ -913,9 +1076,12 @@ function renderOutline() {
           input.value.trim();
         commit(next);
       };
-      row.append(jump, input);
+      const symbol = window.IconPickerSectionIcons?.forSection(section, IconPickerIcons);
+      const control = sectionIconButton("section",section.id,section.name,symbol)
+        ?? button("↳",()=>jumpToSection(section.id));
+      row.append(control, input);
       draggable(row, { kind: "section", section: section.id });
-      draggable(jump, { kind: "section", section: section.id });
+      draggable(control, { kind: "section", section: section.id });
       droppable(row, { section: section.id });
       group.append(row);
     }
@@ -1147,7 +1313,10 @@ function revealIcon(id) {
   const family = section.families.find(f => f.ids.includes(id));
   expanded.add(family.ids[0]);
   $("search").value = "";
-  render();
+  if (recentOnly?.checked) {
+    recentOnly.checked = false;
+    recentOnly.onchange();
+  } else render();
   const pane = $("sections"), target = [...pane.querySelectorAll("[data-member-icon]")].find(n => n.dataset.memberIcon === id)
     ?? [...pane.querySelectorAll(".family-card")].find(n => n.dataset.icon === id);
   if (!target) return;
