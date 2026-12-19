@@ -24,8 +24,10 @@
     電子部品:"circuit-resistor", 天気:"cloud", 住まい:"home", 人物:"users",
   }));
   const api = {
-    forCategory: (name, library) => library.get(categories.get(name)) ?? library.get("folders"),
-    forSection: (section, library) => library.get(sections.get(section.name)) ??
+    forCategory: (name, library, layout) =>
+      library.get(Object.hasOwn(layout?.categoryIcons ?? {}, name) ? layout.categoryIcons[name] : undefined) ??
+      library.get(categories.get(name)) ?? library.get("folders"),
+    forSection: (section, library) => library.get(section.iconId) ?? library.get(sections.get(section.name)) ??
       library.get(section.families?.[0]?.ids?.[0]) ?? library.get("folder"),
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

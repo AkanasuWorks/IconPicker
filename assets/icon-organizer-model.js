@@ -207,6 +207,10 @@
       ...next.sections.filter(section => section.id !== "unclassified")
         .map(section => section.category || "未分類"),
     ])].filter(name => name !== category);
+    if (next.categoryIcons && Object.hasOwn(next.categoryIcons,category)) {
+      delete next.categoryIcons[category];
+      if (!Object.keys(next.categoryIcons).length) delete next.categoryIcons;
+    }
     return next;
   }
   const api = { initial, validate, validatePickerLayout, move, moveSelected, moveSectionToCategory, removeCategory };

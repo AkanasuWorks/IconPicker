@@ -73,12 +73,15 @@ const ja = {
 };
 const icons = [];
 const aliases = {};
-// First catalog upgrade after the 3.55.0 bundle. Advance this baseline when
-// the organizer should highlight a later release-to-release batch.
+// The organizer highlights only styles added after the last reviewed release.
+const reviewedTablerVersion = [3, 60, 0];
 const recentIds = [];
 function addedAfterPreviousBundle(version = "") {
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(version)) return false;
   const [major, minor, patch = 0] = version.split(".").map(Number);
-  return major > 3 || (major === 3 && (minor > 55 || (minor === 55 && patch > 0)));
+  const current = [major, minor, patch];
+  const firstDifference = current.findIndex((part, index) => part !== reviewedTablerVersion[index]);
+  return firstDifference !== -1 && current[firstDifference] > reviewedTablerVersion[firstDifference];
 }
 for (const [style, nodes] of Object.entries(styles)) {
   // Upstream includes deprecated names in the node table but not the metadata.

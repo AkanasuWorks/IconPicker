@@ -18,7 +18,7 @@ npm ci
 npm start
 ```
 
-Open the [preview](http://127.0.0.1:4173/preview). To try the picker in English, open the [English preview](http://127.0.0.1:4173/preview?lang=en). To edit the classification, open the [organizer](http://127.0.0.1:4173/organizer) on the same development server.
+Open the [preview](http://127.0.0.1:4173/preview). To try the picker in English, open the [English preview](http://127.0.0.1:4173/preview?lang=en). To edit the classification, open the [organizer](http://127.0.0.1:4173/organizer) on the same development server. In the classification list, click the icon beside a category or section name to change it.
 
 ## Embed in an app
 
@@ -61,6 +61,8 @@ When serving assets separately during development, the Node.js API also supports
 ## Development
 
 Run `npm test` to run the test suite. Run `npm run build` to regenerate the Tabler icon bundle and HTML templates.
+
+The organizer highlights only icons added after `reviewedTablerVersion` in `scripts/build-icons.cjs`. After reviewing and classifying a release, advance this baseline and run `npm run build` to dismiss its badges and filter.
 
 ## License
 

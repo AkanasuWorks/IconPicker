@@ -18,7 +18,7 @@ npm ci
 npm start
 ```
 
-[英語表示で試す](http://127.0.0.1:4173/preview?lang=en)こともできます。分類を編集するときは、同じ開発サーバーの[整理画面](http://127.0.0.1:4173/organizer)を開きます。
+[英語表示で試す](http://127.0.0.1:4173/preview?lang=en)こともできます。分類を編集するときは、同じ開発サーバーの[整理画面](http://127.0.0.1:4173/organizer)を開きます。分類一覧では、大・小セクション名の左にあるアイコンをクリックすると変更できます。
 
 ## アプリに組み込む
 
@@ -61,6 +61,8 @@ VS Code WebViewには `webview.postMessage(message)` で返します。iframeに
 ## 開発
 
 `npm test` でテストを実行します。TablerアイコンやHTMLテンプレートの生成には `npm run build` を使います。
+
+整理画面の「追加」は `scripts/build-icons.cjs` の `reviewedTablerVersion` より新しいアイコンだけに付きます。追加分の分類が済んだら基準を確認済みのバージョンに進め、`npm run build` でバッジと絞り込みを非表示にします。
 
 ## ライセンス
 

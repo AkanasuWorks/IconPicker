@@ -28,7 +28,8 @@ export interface IconFamily {
 }
 export interface IconLayout {
   version: 1;
-  sections: Array<{id: string; name: string; category?: string; families: IconFamily[]}>;
+  sections: Array<{id: string; name: string; category?: string; iconId?: string; families: IconFamily[]}>;
+  categoryIcons?: Record<string, string>;
   matrix?: Record<string, unknown>;
   iconDetails?: Record<string, {
     direction?: IconDirection | "";

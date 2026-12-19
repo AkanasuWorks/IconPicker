@@ -80,6 +80,7 @@ function decorateCatalogLabel(label, icon) {
   if (!icon) return;
   const svg = iconSvg(icon);
   svg.classList.add("section-symbol");
+  svg.dataset.sectionIcon = icon.id;
   label.prepend(svg);
 }
 let palette=[],selectedColor,selectedColorValue;
@@ -1384,7 +1385,7 @@ function draw() {
       const summary=element("summary",translatedCategory ?? category);
       if (translatedCategory) summary.lang = "en";
       else if (catalogLocale === "en" && /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(category)) summary.lang = "ja";
-      decorateCatalogLabel(summary, window.IconPickerSectionIcons?.forCategory(category, library));
+      decorateCatalogLabel(summary, window.IconPickerSectionIcons?.forCategory(category, library, layout));
       summary.onclick=event=>{
         event.preventDefault();
         const opening=!details.open;

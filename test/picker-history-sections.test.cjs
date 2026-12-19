@@ -76,3 +76,52 @@ test("picker and organizer render one decorative icon before each section label"
     } finally { w.close(); }
   }
 });
+
+test("organizer saves editable category and section icons, matches in picker, and can reset", () => {
+  const organizer = setup("organizer");
+  const { w, d, sent } = organizer;
+  try {
+    w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    w.HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+      this.dispatchEvent(new w.Event("close"));
+    };
+    const choose = (selector, keyword) => {
+      d.querySelector(selector).click();
+      const dialog = d.querySelector(".section-icon-dialog");
+      assert.ok(dialog.open);
+      const search = dialog.querySelector("input");
+      search.value = keyword;
+      search.dispatchEvent(new w.Event("input"));
+      const hit = dialog.querySelector('[data-icon="tabler:outline:' + keyword + '"]');
+      assert.ok(hit);
+      hit.click();
+      assert.equal(d.querySelector(".section-icon-dialog"), null);
+      return sent.at(-1).layout;
+    };
+    const categorySelector = '.outline-category [data-section-icon-target="科学"]';
+    const sectionSelector = '.outline-section [data-section-icon-target="catalog-31"]';
+    const first = choose(categorySelector, "star");
+    assert.equal(first.categoryIcons["科学"], "tabler:outline:star");
+    const second = choose(sectionSelector, "anchor");
+    assert.equal(second.sections.find(section=>section.id==="catalog-31").iconId, "tabler:outline:anchor");
+    assert.equal(sent.at(-1).type, "save");
+    const picker = setup("picker", { layout: second, locale: "en" });
+    try {
+      assert.ok(picker.d.querySelector('#outline summary [data-section-icon="tabler:outline:star"]'));
+      assert.ok(picker.d.querySelector('#catalog [data-section="catalog-31"] h2 [data-section-icon="tabler:outline:anchor"]'));
+    } finally { picker.w.close(); }
+
+    const category = d.querySelector('.outline-group[data-category="科学"] input');
+    category.value = "理科";
+    category.dispatchEvent(new w.Event("change"));
+    const renamed = sent.at(-1).layout;
+    assert.equal(renamed.categoryIcons["理科"], "tabler:outline:star");
+    assert.equal(Object.hasOwn(renamed.categoryIcons,"科学"), false);
+
+    d.querySelector(sectionSelector).click();
+    [...d.querySelectorAll(".section-icon-actions button")].find(b=>b.textContent==="既定のアイコンに戻す").click();
+    assert.equal(sent.at(-1).layout.sections.find(section=>section.id==="catalog-31").iconId, undefined);
+    assert.ok(d.querySelector(sectionSelector + ' [data-section-icon="tabler:outline:circuit-resistor"]'));
+  } finally { w.close(); }
+});

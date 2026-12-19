@@ -1,10 +1,14 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const {JSDOM}=require("jsdom");
-function setup(layout, url="http://localhost/organizer") {
+function setup(layout, url="http://localhost/organizer", getRecentIds) {
   const dom=new JSDOM(fs.readFileSync("assets/organizer.html","utf8"),{runScripts:"outside-only",url}),w=dom.window,sent=[];
   w.IconPickerHost={postMessage:message=>sent.push(message)};w.structuredClone=structuredClone;w.confirm=()=>true;
   w.requestAnimationFrame=()=>1;w.cancelAnimationFrame=()=>{};
-  for(const file of ["tabler-icons.js","icon-classification.js","variants.js","icon-organizer-model.js","organizer-editors.js","icon-organizer.js"])w.eval(fs.readFileSync("assets/"+file,"utf8"));
+  for(const script of w.document.querySelectorAll("script[src]")){
+    const asset=script.getAttribute("src").match(/^\{\{asset:([^}]+)\}\}$/)?.[1];
+    if (asset) w.eval(fs.readFileSync("assets/"+asset,"utf8"));
+    if (asset==="tabler-icons.js" && getRecentIds) w.IconPickerIcons.recentIds=getRecentIds(w.IconPickerIcons.icons);
+  }
   w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",layout}}));
   return {dom,w,d:w.document,sent};
 }
@@ -124,9 +128,29 @@ test("change review shows one unclassified difference and saves the answer befor
   t.dom.window.close();
 });
 
-test("recent catalog filter marks new singles and family members without altering classification",()=>{
+test("a fully reviewed catalog hides the recent filter and ignores an old filter URL",()=>{
   const {defaultLayout}=require("../src/index.cjs");
   const t=setup(defaultLayout,"http://localhost/organizer?new=1");
+  try {
+    const filter=t.d.getElementById("recentOnly");
+    assert.equal(t.w.IconPickerIcons.recentIds.length,0);
+    assert.equal(filter.labels[0].hidden,true);
+    assert.equal(filter.disabled,true);
+    assert.equal(filter.checked,false);
+    assert.ok(t.d.querySelectorAll(".family-card").length>112);
+    assert.equal(t.d.querySelector(".recent-icon-badge"),null);
+    assert.equal(t.d.querySelector(".recent-empty"),null);
+  } finally {t.w.close();}
+});
+
+test("a new batch can filter new singles and family members without altering classification",()=>{
+  const {defaultLayout}=require("../src/index.cjs");
+  const metadata=require("@tabler/icons");
+  // Replay the last reviewed batch as though it were still awaiting review.
+  const lastBatch=icons=>icons.filter(icon=>
+    /^3\.(?:55\.[1-9]\d*|5[6-9](?:\.\d+)?|60(?:\.0)?)$/.test(metadata[icon.name]?.styles?.[icon.style]?.version ?? "")
+  ).map(icon=>icon.id);
+  const t=setup(defaultLayout,"http://localhost/organizer?new=1",lastBatch);
   try {
     const filter=t.d.getElementById("recentOnly");
     const recent=new Set(t.w.IconPickerIcons.recentIds);
@@ -135,12 +159,14 @@ test("recent catalog filter marks new singles and family members without alterin
     assert.match(filter.labels[0].textContent,/112個/);
     const added=Array.from(t.d.querySelectorAll(".family-card"),card=>{
       const ids=JSON.parse(card.querySelector(".representative").dataset.selectIds);
-      assert.ok(card.querySelector(".recent-icon-badge"));
+      assert.equal(card.querySelector(".representative .recent-icon-badge"),null);
+      assert.ok(card.querySelector(":scope > .recent-icon-row > .recent-icon-badge"));
       return ids.filter(id=>recent.has(id));
     }).flat();
     assert.deepEqual(new Set(added),recent);
     const fresh=t.d.querySelector('[data-member-icon="tabler:outline:book-ai"]');
-    assert.ok(fresh.querySelector(".recent-icon-badge"));
+    assert.ok(fresh.matches(".member.has-recent-icon"));
+    assert.ok(fresh.querySelector(":scope > .recent-icon-badge"));
     assert.equal(fresh.closest(".family-card").querySelector('[data-member-icon="tabler:outline:book"] .recent-icon-badge'),null);
     const search=t.d.getElementById("search");
     search.value="no-such-icon-zzzz";search.dispatchEvent(new t.w.Event("input"));
