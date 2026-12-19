@@ -3,13 +3,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const {JSDOM} = require("jsdom");
 const {renderPage,defaultLayout} = require("../src/index.cjs");
-function setup(layout=defaultLayout) {
+function setup(layout=defaultLayout, options={}) {
   const html=renderPage("picker",{nonce:"test",cspSource:"'self'",asset:name=>name,bridgeAsset:"bridge.js"});
   const dom=new JSDOM(html,{runScripts:"outside-only",url:"http://localhost/"}),w=dom.window,sent=[];
   w.IconPickerHost={postMessage:message=>sent.push(message)};
-  for(const file of ["tabler-icons.js","icon-classification.js","variants.js", "icon-organizer-model.js","picker.js"])
+  for(const file of ["tabler-icons.js","icon-classification.js","variants.js", "icon-organizer-model.js","section-labels.js","picker.js"])
     w.eval(fs.readFileSync("assets/"+file,"utf8"));
-  w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",layout}}));
+  w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",layout,...options}}));
   return {dom,w,d:w.document,sent};
 }
 test("dedicated picker uses saved section and family order and returns a stable ID",()=>{
@@ -512,4 +512,64 @@ test("file splits only the third ring and preserves the second ring",()=>{
  assert.equal(result[2],3);
  assert.equal(result[3],true);
  t.dom.window.close();
+});
+
+
+test("an opted-in square color control asks the host to open its own dialog",()=>{
+ const id="tabler:outline:star";
+ const t=setup(defaultLayout,{selected:id,colorPicker:true,selectedColor:"red",selectedColorValue:"#e15b64"});
+ try {
+  const trigger=t.d.querySelector(".icon-color-trigger");
+  assert.equal(trigger.textContent,"");
+  assert.equal(trigger.getAttribute("aria-label"),"アイコンの色を選択");
+  assert.equal(t.d.querySelector("#selection-preview svg").nextElementSibling,trigger.parentNode);
+  assert.equal(trigger.style.getPropertyValue("--swatch"),"#e15b64");
+  assert.equal(t.d.querySelector(".icon-color-palette"),null);
+  const click=()=>{trigger.click();const message=t.sent.at(-1);assert.equal(message.type,"open-color-picker");return message;};
+  const send=(requestId,details)=>t.w.dispatchEvent(new t.w.MessageEvent("message",{
+   data:{type:"color-picker-result",requestId,...details},
+  }));
+  const request=click();
+  assert.equal(request.colorId,"red");
+  assert.equal(request.id,id);
+  assert.ok(Number.isFinite(request.anchor.width));
+  assert.equal(trigger.getAttribute("aria-expanded"),"true");
+  const count=t.sent.length;
+  trigger.click();
+  assert.equal(t.sent.length,count);
+  send(request.requestId+1,{color:{id:"wrong",value:"#000000"}});
+  assert.equal(trigger.style.getPropertyValue("--swatch"),"#e15b64");
+  send(request.requestId,{});
+  assert.equal(trigger.getAttribute("aria-expanded"),"false");
+  assert.equal(t.d.activeElement,trigger);
+  assert.equal(trigger.style.getPropertyValue("--swatch"),"#e15b64");
+  send(click().requestId,{color:{id:"custom-blue",value:"#568ee0"}});
+  assert.equal(trigger.style.getPropertyValue("--swatch"),"#568ee0");
+  t.d.getElementById("confirm-selection").click();
+  assert.equal(t.sent.at(-1).colorId,"custom-blue");
+  assert.equal(t.sent.at(-1).colorValue,"#568ee0");
+  send(click().requestId,{color:null});
+  t.d.getElementById("confirm-selection").click();
+  assert.equal(t.sent.at(-1).type,"selected");
+  assert.equal(t.sent.at(-1).colorId,undefined);
+  assert.equal(trigger.style.getPropertyValue("--swatch"),"");
+ } finally {t.w.close();}
+});
+
+test("color can be disabled, while callers using the original palette still work",()=>{
+ const id="tabler:outline:star", palette=[{id:"blue",label:"青",value:"#568ee0"}];
+ const disabled=setup(defaultLayout,{selected:id,palette,selectedColor:"blue",colorPicker:false});
+ try {
+  assert.equal(disabled.d.getElementById("icon-color").hidden,true);
+  disabled.d.getElementById("confirm-selection").click();
+  assert.equal(disabled.sent.at(-1).colorId,undefined);
+ } finally {disabled.w.close();}
+ const legacy=setup(defaultLayout,{selected:id,palette});
+ try {
+  legacy.d.querySelector(".icon-color-trigger").click();
+  legacy.d.querySelector('.icon-color-palette button[aria-label="青"]').click();
+  legacy.d.getElementById("confirm-selection").click();
+  assert.equal(legacy.sent.at(-1).colorId,"blue");
+  assert.equal(legacy.sent.at(-1).colorValue,undefined);
+ } finally {legacy.w.close();}
 });

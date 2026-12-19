@@ -117,7 +117,7 @@ svg {width:18px;height:18px;}
 .radial-boundary {border-color:var(--radial-line);}
 #selection-preview {display:flex;align-items:center;gap:4px;min-width:0;max-width:25%;font-size:10px;color:var(--vscode-descriptionForeground,#bbb);}
 #selection-preview svg {flex:none;width:16px;height:16px;}
-#selection-preview span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#selection-name {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #confirm-selection {background:var(--vscode-button-background,#365f86);color:var(--vscode-button-foreground,#fff);}
 #confirm-selection:disabled {opacity:.45;cursor:default;}
 .character-hub {position:relative;}
@@ -163,8 +163,8 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 
 .appearance-count {position:absolute;z-index:1;transform:translate(-50%,-50%);padding:0 2px;border-radius:3px;background:var(--vscode-editorWidget-background,#333);color:var(--vscode-foreground,#eee);font-size:9px;line-height:1.2;pointer-events:none;}
 
-body.embedded-picker {--picker-margin:max(12px,calc((100dvh - 400px)/2));height:100dvh;padding-block:var(--picker-margin);background:transparent;}
-.embedded-picker > :is(header,.workspace) {width:min(520px,calc(100vw - 24px));margin-inline:auto;background:var(--vscode-editor-background,#222);border-inline:1px solid var(--vscode-widget-border,#666);}
+body.embedded-picker {--picker-width:592px;--picker-margin:max(12px,calc((100dvh - 400px)/2));height:100dvh;padding-block:var(--picker-margin);background:transparent;}
+.embedded-picker > :is(header,.workspace) {width:min(var(--picker-width),calc(100vw - 24px));margin-inline:auto;background:var(--vscode-editor-background,#222);border-inline:1px solid var(--vscode-widget-border,#666);}
 .embedded-picker > header {border-top:1px solid var(--vscode-widget-border,#666);border-radius:8px 8px 0 0;}
 .embedded-picker > .workspace {border-bottom:1px solid var(--vscode-widget-border,#666);border-radius:0 0 8px 8px;}
 
@@ -192,3 +192,76 @@ header #search {flex:0 1 34%;min-width:64px;}
 #catalog .category-start { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--vscode-panel-border,#555); }
 #catalog .history { margin-bottom: 16px; padding: 6px 9px; border: 1px solid var(--vscode-widget-border,#555); border-radius: 7px; }
 #catalog .history h2 { margin-top: 0; }
+
+#icon-color:not([hidden]) { display:flex; align-items:center; }
+.icon-color-trigger {
+  inline-size:24px;
+  block-size:24px;
+  flex:none;
+  padding:0;
+  border:1px solid var(--vscode-widget-border,#888);
+  background:var(--swatch, var(--vscode-input-background,#4e4e4e));
+}
+.icon-color-trigger:not(:disabled):hover { background:var(--swatch, var(--vscode-toolbar-hoverBackground,#555)); border-color:var(--vscode-focusBorder,#58f); }
+.icon-color-trigger:disabled { opacity:.5; cursor:default; }
+
+.section-symbol {
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: .4em;
+  vertical-align: -.16em;
+  pointer-events: none;
+}
+.history-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; margin-bottom:5px; }
+#catalog .history-header h2 { margin:0; }
+#reset-history { font-size:11px; min-height:24px; padding:2px 6px; }
+#history-reset-dialog {
+  max-inline-size: min(320px, calc(100vw - 24px));
+  padding:16px;
+  border:1px solid var(--vscode-widget-border,#777);
+  border-radius:8px;
+  background:var(--vscode-editorWidget-background,#272727);
+  color:var(--vscode-foreground,#eee);
+}
+#history-reset-dialog:modal { overscroll-behavior:contain; }
+#history-reset-dialog::backdrop { background:#0006; overflow:hidden; overscroll-behavior:contain; }
+#history-reset-dialog h1 { font-size:14px; margin:0 0 10px; }
+#history-reset-dialog form { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+#history-reset-dialog button { border-color:var(--vscode-widget-border,#777); }
+
+
+/* Keep both the native scrollbar gutter and clearance for overlay scrollbars. */
+#catalog {
+  padding-inline: 10px;
+  scrollbar-gutter: stable;
+}
+#catalog .count { inset-inline-end: 2px; }
+
+:root { --outline-wide: 166px; }
+:root:lang(en) { --outline-wide: 184px; }
+:root:lang(en) .embedded-picker { --picker-width: 616px; }
+@media (min-width: 560px) {
+  .workspace {
+    grid-template-columns: clamp(112px, calc(100vw - 444px), var(--outline-wide)) minmax(0, 1fr);
+  }
+}
+
+/* Wrap a long label beside its glyph, never below an orphaned glyph. */
+#outline button, #catalog section h2 {
+  display: flex;
+  align-items: flex-start;
+  gap: .4em;
+  overflow-wrap: anywhere;
+}
+#outline button .section-symbol, #catalog section h2 .section-symbol {
+  flex: none;
+  margin-inline-end: 0;
+  margin-block-start: .12em;
+}
+
+/* A full history is two rows of eight at the standard popup size. */
+.history .icons {
+  max-inline-size: 388px;
+  grid-template-columns: repeat(auto-fill, 40px);
+  justify-content: space-between;
+}

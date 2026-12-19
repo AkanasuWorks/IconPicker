@@ -26,11 +26,10 @@
     sections.sort((a, b) => a.name.localeCompare(b.name, "ja"));
     return { version: 1, sections };
   }
-  function validate(layout, icons) {
+  function validateLayout(layout, hasIcon, expectedCount) {
     if (layout?.version !== 1 || !Array.isArray(layout.sections))
       throw Error("分類データの形式が不正です");
-    const known = new Set(icons.map((i) => i.id)),
-      seen = new Set(),
+    const seen = new Set(),
       sections = new Set();
     for (const s of layout.sections) {
       if (
@@ -46,15 +45,31 @@
         if (!Array.isArray(f.ids) || !f.ids.length)
           throw Error("同型グループが空です");
         for (const id of f.ids) {
-          if (!known.has(id) || seen.has(id))
+          if (typeof id !== "string" || !hasIcon(id) || seen.has(id))
             throw Error("アイコンの重複または不明なIDです");
           seen.add(id);
         }
       }
     }
-    if (seen.size !== known.size)
+    if (expectedCount !== undefined && seen.size !== expectedCount)
       throw Error("分類に含まれないアイコンがあります");
+    return seen;
+  }
+  function validate(layout, icons) {
+    const known = new Set(icons.map(icon => icon.id));
+    validateLayout(layout, id => known.has(id), known.size);
     return true;
+  }
+  // A host-supplied picker layout may predate the bundled icon update.
+  // Resolve legacy IDs, but leave its curated subset and emitted IDs intact.
+  function validatePickerLayout(layout, library) {
+    let allCanonical = true;
+    const seen = validateLayout(layout, id => {
+      const icon = id.startsWith("tabler:outline:") ? library.get(id) : undefined;
+      if (icon?.id !== id) allCanonical = false;
+      return Boolean(icon);
+    });
+    return { complete: allCanonical && seen.size === library.icons.length };
   }
   function move(layout, source, target) {
     const next = clone(layout),
@@ -192,9 +207,13 @@
       ...next.sections.filter(section => section.id !== "unclassified")
         .map(section => section.category || "未分類"),
     ])].filter(name => name !== category);
+    if (next.categoryIcons && Object.hasOwn(next.categoryIcons,category)) {
+      delete next.categoryIcons[category];
+      if (!Object.keys(next.categoryIcons).length) delete next.categoryIcons;
+    }
     return next;
   }
-  const api = { initial, validate, move, moveSelected, moveSectionToCategory, removeCategory };
+  const api = { initial, validate, validatePickerLayout, move, moveSelected, moveSectionToCategory, removeCategory };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.IconPickerOrganizer = api;
 })(typeof window !== "undefined" ? window : this);
