@@ -73,6 +73,13 @@ const ja = {
 };
 const icons = [];
 const aliases = {};
+// First catalog upgrade after the 3.55.0 bundle. Advance this baseline when
+// the organizer should highlight a later release-to-release batch.
+const recentIds = [];
+function addedAfterPreviousBundle(version = "") {
+  const [major, minor, patch = 0] = version.split(".").map(Number);
+  return major > 3 || (major === 3 && (minor > 55 || (minor === 55 && patch > 0)));
+}
 for (const [style, nodes] of Object.entries(styles)) {
   // Upstream includes deprecated names in the node table but not the metadata.
   // Index exact aliases for compatibility without listing them as separate icons.
@@ -92,8 +99,10 @@ for (const [style, nodes] of Object.entries(styles)) {
         aliases[`tabler:${style}:${name}`] = `tabler:${style}:${matches[0]}`;
       continue;
     }
+    const id = "tabler:" + style + ":" + name;
+    if (addedAfterPreviousBundle(meta.styles[style].version)) recentIds.push(id);
     icons.push({
-      id: "tabler:" + style + ":" + name,
+      id,
       name,
       style,
       category: categories[meta.category] ?? meta.category ?? "その他",
@@ -253,7 +262,9 @@ fs.writeFileSync(
     JSON.stringify(icons) +
     ";const aliases=" +
     JSON.stringify(aliases) +
-    ";const index=new Map(icons.map(i=>[i.id,i]));return {icons,groups:" +
+    ";const index=new Map(icons.map(i=>[i.id,i]));return {icons,recentIds:" +
+    JSON.stringify(recentIds) +
+    ",groups:" +
     JSON.stringify(groups) +
     ',get(key){if(typeof key!=="string")return;const id=key.startsWith("tabler:")?key:"tabler:outline:"+key;return index.get(id)||index.get(aliases[id]);}};})();\n',
 );

@@ -13,6 +13,23 @@ let layout,
   modifierPicker,
   selectionAnchor;
 const collapsedLooks = new Set();
+const recentIcons = new Set(IconPickerIcons.recentIds);
+const collapsedRecent = new Set();
+const recentOnly = $("recentOnly");
+if (recentOnly) {
+  recentOnly.checked = new URLSearchParams(location.search).get("new") === "1";
+  $("recentFilter").hidden = !recentIcons.size;
+  $("recentFilterLabel").textContent = "追加があるグループのみ（" + recentIcons.size + "個）";
+  recentOnly.onchange = () => {
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      const url = new URL(location.href);
+      if (recentOnly.checked) url.searchParams.set("new", "1");
+      else url.searchParams.delete("new");
+      history.replaceState(history.state, "", url);
+    }
+    if (layout) render();
+  };
+}
 const editors = IconPickerEditors({getSelectedIds:()=>[...selectedIds],getLayout:()=>layout,commit:next=>commit(next),chooseModifierIcon:(row,anchor,after)=>openModifierPicker(row,anchor,after),choosePairedIcon:openPairedIconPicker,choosePairMark:openPairMarkPicker});
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
@@ -202,6 +219,7 @@ function switchScreen(screen) {
   $("showMatrix")?.setAttribute("aria-pressed", String(screen === "matrix"));
   $("showReview")?.setAttribute("aria-pressed", String(screen === "review"));
   if($("changeReview"))$("changeReview").hidden=screen!=="review";
+  if($("recentFilter"))$("recentFilter").hidden=screen!=="sections" || !recentIcons.size;
   const search=$("search");
   const label=screen==="matrix" ? "差分表を検索" : "分類一覧を検索";
   search.placeholder=label+"…";
@@ -233,19 +251,23 @@ function render() {
   const root = $("sections");
   root.replaceChildren();
   $("unclassifiedPanel")?.replaceChildren();
-  renderOutline();
   const q = $("search").value.trim().toLowerCase();
+  const filtered = recentOnly?.checked;
+  const visibleSections = new Set();
   const visibleFamilies = M.familyViews(layout);
+  if (filtered) $("expand").textContent = collapsedRecent.size ? "すべて展開" : "すべて折りたたむ";
+  else $("expand").textContent = expanded.size ? "すべて折りたたむ" : "すべて展開";
   const owners = new Map(layout.sections.flatMap(s => s.families.map(f => [f,s.id])));
   for (const section of [...sectionsInOutlineOrder(), ...($("unclassifiedPanel") ? layout.sections.filter(s => s.id === "unclassified") : [])]) {
     const listed = visibleFamilies.get(section.id);
     const families = listed.filter(
       (f) =>
-        !q ||
-        section.name.toLowerCase().includes(q) ||
-        f.ids.some((id) => byId.get(id).search.includes(q)),
+        (!filtered || f.ids.some(id => recentIcons.has(id))) &&
+        (!q || section.name.toLowerCase().includes(q) ||
+          f.ids.some((id) => byId.get(id).search.includes(q))),
     );
-    if (q && !families.length) continue;
+    if ((q || filtered) && !families.length) continue;
+    visibleSections.add(section.id);
     const block = el("section", null, "organizer-section"),
       head = el("div", null, "section-head");
     block.dataset.section = section.id;
@@ -276,7 +298,8 @@ function render() {
       category,
       el(
         "span",
-        listed.reduce((n, f) => n + f.ids.length, 0) + "個",
+        filtered ? "追加 " + families.reduce((n, f) => n + f.ids.filter(id => recentIcons.has(id)).length, 0) + "個"
+          : listed.reduce((n, f) => n + f.ids.length, 0) + "個",
         "count",
       ),
     );
@@ -316,17 +339,22 @@ function render() {
       card.dataset.icon = id;
       const representative = el("div", null, "representative");
       representative.append(svg(icon.id), el("span", family.label || icon.name, "icon-name"));
+      const additions = family.ids.filter(id => recentIcons.has(id)).length;
+      if (additions) representative.append(el("span", family.ids.length === 1 ? "追加" : "追加 " + additions, "recent-icon-badge"));
+      const open = filtered ? !collapsedRecent.has(id) : expanded.has(id);
       bindIconSelection(representative, family.ids);
       draggable(representative, { kind: "family", section: owner, id });
       if (family.ids.length > 1) {
         const toggle = button(
-          (expanded.has(id) ? "▾ " : "▸ ") + family.ids.length,
+          (open ? "▾ " : "▸ ") + family.ids.length,
           () => {
-            expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+            if (filtered) open ? collapsedRecent.add(id) : collapsedRecent.delete(id);
+            else open ? expanded.delete(id) : expanded.add(id);
             render();
           },
         );
-        toggle.setAttribute("aria-label", icon.name + "の同型を展開");
+        toggle.setAttribute("aria-label", icon.name + "の同型");
+        toggle.setAttribute("aria-expanded", String(open));
         representative.append(toggle);
       }
       const edit=button("⋯",()=>editors.family(id));
@@ -334,12 +362,13 @@ function render() {
       representative.append(edit);
       card.append(representative);
       droppable(card, { section: owner, id }, true);
-      if (expanded.has(id) && family.ids.length > 1) {
+      if (open && family.ids.length > 1) {
         const members = el("div", null, "members");
         for (const member of family.ids) {
           const item = el("div", null, "member");
           item.dataset.memberIcon = member;
           item.append(svg(member), el("span", byId.get(member).name));
+          if (recentIcons.has(member)) item.append(el("span", "追加", "recent-icon-badge"));
           bindIconSelection(item, [member]);
           draggable(item, { kind: "member", section: owner, id: member });
           item.ondragover = (e) => {
@@ -408,6 +437,12 @@ function render() {
     block.append(head, grid);
     (section.id === "unclassified" && $("unclassifiedPanel") ? $("unclassifiedPanel") : root).append(block);
   }
+  renderOutline(filtered ? visibleSections : undefined);
+  if (filtered && !visibleSections.size) {
+    const status = el("p", "条件に一致する追加アイコンはありません。", "recent-empty");
+    status.setAttribute("role", "status");
+    root.append(status);
+  }
   if (!$("showMatrix")) renderMatrix();
   updateSelection();
   $("undo").disabled = !undo.length;
@@ -457,6 +492,15 @@ $("redo").onclick = () => {
   render();
 };
 $("expand").onclick = () => {
+  if (recentOnly?.checked) {
+    if (collapsedRecent.size) collapsedRecent.clear();
+    else for (const {families} of layout.sections) {
+      for (const family of families)
+        if (family.ids.length > 1 && family.ids.some(id=>recentIcons.has(id))) collapsedRecent.add(family.ids[0]);
+    }
+    render();
+    return;
+  }
   const open = expanded.size === 0;
   expanded = new Set(
     open
@@ -800,21 +844,21 @@ function sectionsInOutlineOrder() {
     layout.sections.filter((s) => s.id !== "unclassified" && (s.category || "未分類") === category),
   );
 }
-function renderOutline() {
+function renderOutline(visibleSections) {
   const outline = $("organizerOutline");
   if (!outline) return;
   outline.replaceChildren();
   for (const category of categoryNames()) {
+    const sections = layout.sections.filter(s => s.id !== "unclassified" &&
+      (s.category || "未分類") === category && (!visibleSections || visibleSections.has(s.id)));
+    if (visibleSections && !sections.length) continue;
     const group = el("div", null, "outline-group"),
       head = el("div", null, "outline-category"),
       name = el("input");
     name.value = category;
     name.setAttribute("aria-label", "大セクション名");
     name.onchange = () => renameCategory(category, name.value);
-    const jumpCategory = () =>
-      jumpToSection(
-        layout.sections.find((s) => (s.category || "未分類") === category)?.id,
-      );
+    const jumpCategory = () => jumpToSection(sections[0]?.id);
     bindOutlineNavigation(name, jumpCategory);
     head.onclick = (e) => {
       if (e.target === head) jumpCategory();
@@ -893,9 +937,7 @@ function renderOutline() {
         );
     };
     group.append(head);
-    for (const section of layout.sections.filter(
-      (s) => s.id !== "unclassified" && (s.category || "未分類") === category,
-    )) {
+    for (const section of sections) {
       const row = el("div", null, "outline-section"),
         jump = button("↳", () => jumpToSection(section.id)),
         input = el("input");
@@ -1147,7 +1189,10 @@ function revealIcon(id) {
   const family = section.families.find(f => f.ids.includes(id));
   expanded.add(family.ids[0]);
   $("search").value = "";
-  render();
+  if (recentOnly?.checked) {
+    recentOnly.checked = false;
+    recentOnly.onchange();
+  } else render();
   const pane = $("sections"), target = [...pane.querySelectorAll("[data-member-icon]")].find(n => n.dataset.memberIcon === id)
     ?? [...pane.querySelectorAll(".family-card")].find(n => n.dataset.icon === id);
   if (!target) return;

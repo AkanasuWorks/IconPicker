@@ -646,3 +646,25 @@ body[data-organizer-screen="review"] :is(.organizer-split,#search,#add,#addCateg
 .review-comparison svg {width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
 .review-comparison figcaption {overflow-wrap:anywhere;}
 .review-choices {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+
+.recent-filter:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  min-block-size: 44px;
+  padding-inline: .65em;
+  cursor: pointer;
+}
+.recent-filter input { margin: 0; accent-color: var(--vscode-focusBorder, #689bea); }
+.recent-filter input:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.recent-icon-badge {
+  flex: none;
+  font-size: 10px;
+  white-space: nowrap;
+  line-height: 1.4;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--vscode-focusBorder, #689bea);
+  color: var(--vscode-foreground, #ddd);
+}
+.recent-empty { margin: 16px; }

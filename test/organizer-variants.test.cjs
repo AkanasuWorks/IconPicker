@@ -1,11 +1,11 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const {JSDOM}=require("jsdom");
-function setup() {
-  const dom=new JSDOM(fs.readFileSync("assets/organizer.html","utf8"),{runScripts:"outside-only"}),w=dom.window,sent=[];
+function setup(layout, url="http://localhost/organizer") {
+  const dom=new JSDOM(fs.readFileSync("assets/organizer.html","utf8"),{runScripts:"outside-only",url}),w=dom.window,sent=[];
   w.IconPickerHost={postMessage:message=>sent.push(message)};w.structuredClone=structuredClone;w.confirm=()=>true;
   w.requestAnimationFrame=()=>1;w.cancelAnimationFrame=()=>{};
   for(const file of ["tabler-icons.js","icon-classification.js","variants.js","icon-organizer-model.js","organizer-editors.js","icon-organizer.js"])w.eval(fs.readFileSync("assets/"+file,"utf8"));
-  w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load"}}));
+  w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",layout}}));
   return {dom,w,d:w.document,sent};
 }
 test("organizer adds child appearances, edits explicit metadata and promotes shared differences",()=>{
@@ -122,4 +122,39 @@ test("change review shows one unclassified difference and saves the answer befor
   assert.notEqual(displayed(),second);
   assert.notEqual(displayed(),first);
   t.dom.window.close();
+});
+
+test("recent catalog filter marks new singles and family members without altering classification",()=>{
+  const {defaultLayout}=require("../src/index.cjs");
+  const t=setup(defaultLayout,"http://localhost/organizer?new=1");
+  try {
+    const filter=t.d.getElementById("recentOnly");
+    const recent=new Set(t.w.IconPickerIcons.recentIds);
+    assert.equal(recent.size,112);
+    assert.ok(filter.checked);
+    assert.match(filter.labels[0].textContent,/112個/);
+    const added=Array.from(t.d.querySelectorAll(".family-card"),card=>{
+      const ids=JSON.parse(card.querySelector(".representative").dataset.selectIds);
+      assert.ok(card.querySelector(".recent-icon-badge"));
+      return ids.filter(id=>recent.has(id));
+    }).flat();
+    assert.deepEqual(new Set(added),recent);
+    const fresh=t.d.querySelector('[data-member-icon="tabler:outline:book-ai"]');
+    assert.ok(fresh.querySelector(".recent-icon-badge"));
+    assert.equal(fresh.closest(".family-card").querySelector('[data-member-icon="tabler:outline:book"] .recent-icon-badge'),null);
+    const search=t.d.getElementById("search");
+    search.value="no-such-icon-zzzz";search.dispatchEvent(new t.w.Event("input"));
+    assert.equal(t.d.querySelectorAll(".family-card").length,0);
+    assert.ok(t.d.querySelector(".recent-empty"));
+    search.value="";search.dispatchEvent(new t.w.Event("input"));
+    t.d.getElementById("showMatrix").click();
+    assert.ok(filter.labels[0].hidden);
+    t.d.getElementById("showSections").click();
+    assert.ok(filter.checked);
+    assert.ok(!filter.labels[0].hidden);
+    filter.click();
+    assert.equal(new URL(t.w.location.href).searchParams.get("new"),null);
+    assert.ok(t.d.querySelectorAll(".family-card").length>recent.size);
+    assert.equal(t.sent.some(message=>message.type==="save"),false);
+  } finally {t.w.close();}
 });
