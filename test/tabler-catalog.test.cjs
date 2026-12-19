@@ -122,8 +122,20 @@ test("grouped brand logos and circuit symbols still emit their own stable IDs", 
   const d = w.document;
   w.dispatchEvent(new w.MessageEvent("message", { data: { type: "load", layout: defaultLayout } }));
   assert.equal(d.getElementById("status").textContent, "");
+  const brandFamilies = defaultLayout.sections.find(section => section.id === "catalog-57").families;
+  assert.deepEqual(brandFamilies.find(family => family.ids[0] === id("brand-twitter")).ids, [id("brand-twitter")]);
+  assert.deepEqual(brandFamilies.find(family => family.ids[0] === id("brand-x")).ids, [id("brand-x"), id("brand-grok")]);
+  const twitterSearch = d.getElementById("search");
+  twitterSearch.value = "brand-twitter";
+  twitterSearch.dispatchEvent(new w.Event("input"));
+  const twitter = d.querySelector(`#catalog button[data-icon-id="${id("brand-twitter")}"]`);
+  assert.ok(twitter);
+  twitter.click();
+  assert.equal(d.getElementById("variants").hidden, true);
+  d.getElementById("confirm-selection").click();
+  assert.equal(messages.at(-1)?.id, id("brand-twitter"));
+
   for (const [name, family, tab] of [
-    ["brand-twitter", "brand-x", true],
     ["brand-grok", "brand-x", true],
     ["brand-claude", "brand-anthropic", true],
     ["brand-google-gemini", "brand-google", true],

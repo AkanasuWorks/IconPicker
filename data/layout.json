@@ -2947,57 +2947,12 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-samsungpass"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-my-oppo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-blackberry"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-amd"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-appgallery"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-firefox"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-opera"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-arc"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-vivaldi"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-yahoo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-baidu"
           ]
         },
         {
@@ -3036,7 +2991,7 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-cohere"
+            "tabler:outline:brand-qwen"
           ]
         },
         {
@@ -3046,22 +3001,202 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-qwen"
+            "tabler:outline:brand-line"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-hugging-face"
+            "tabler:outline:brand-discord"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-midjourney"
+            "tabler:outline:brand-skype"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-stability-ai"
+            "tabler:outline:brand-zoom"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-slack"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-wikipedia"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-notion"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-dropbox"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-evernote"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-craft"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-adobe",
+            "tabler:outline:brand-adobe-after-effects",
+            "tabler:outline:brand-adobe-illustrator",
+            "tabler:outline:brand-adobe-indesign",
+            "tabler:outline:brand-adobe-photoshop",
+            "tabler:outline:brand-adobe-premiere",
+            "tabler:outline:brand-adobe-xd"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-figma"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-blender"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-steam"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-minecraft"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-fortnite"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-valorant"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-electronic-arts"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-among-us"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-unity"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-netflix"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-disney",
+            "tabler:outline:mickey"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:brand-disney"
+              ],
+              "basicIcon": "tabler:outline:brand-disney"
+            },
+            {
+              "id": "look-cb10524e-07aa-4848-b6f6-07d2b65f37a9",
+              "name": "mickey",
+              "ids": [
+                "tabler:outline:mickey"
+              ],
+              "basicIcon": "tabler:outline:mickey"
+            }
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-twitch"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-dolby-digital"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-toyota"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-mercedes"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-volkswagen"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-tesla"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-flightradar24"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-mcdonalds"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-visa"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-mastercard"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-paypal"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-paypay"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-revolut"
           ]
         },
         {
@@ -3074,8 +3209,34 @@
         },
         {
           "ids": [
+            "tabler:outline:brand-twitter"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "X",
+              "ids": [],
+              "basicIcon": null
+            },
+            {
+              "id": "look-brand-twitter",
+              "name": "Twitter",
+              "ids": [
+                "tabler:outline:brand-twitter"
+              ],
+              "basicIcon": "tabler:outline:brand-twitter"
+            },
+            {
+              "id": "look-brand-grok",
+              "name": "Grok",
+              "ids": [],
+              "basicIcon": null
+            }
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:brand-x",
-            "tabler:outline:brand-twitter",
             "tabler:outline:brand-grok"
           ],
           "appearances": [
@@ -3090,10 +3251,8 @@
             {
               "id": "look-brand-twitter",
               "name": "Twitter",
-              "ids": [
-                "tabler:outline:brand-twitter"
-              ],
-              "basicIcon": "tabler:outline:brand-twitter"
+              "ids": [],
+              "basicIcon": null
             },
             {
               "id": "look-brand-grok",
@@ -3137,142 +3296,82 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-pinterest"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-linkedin"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-snapchat"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-tumblr"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-qq"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-weibo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-zhihu"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-douban"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-vk"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-ok-ru"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-peanut"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-flickr"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-vsco"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-4chan"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-badoo"
+            "tabler:outline:brand-pinterest"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-bumble"
+            "tabler:outline:brand-samsungpass"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-grindr"
+            "tabler:outline:brand-my-oppo"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-tinder"
+            "tabler:outline:brand-blackberry"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-xing"
+            "tabler:outline:brand-amd"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-meetup"
+            "tabler:outline:brand-appgallery"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-gravatar"
+            "tabler:outline:brand-baidu"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-bebo"
+            "tabler:outline:brand-opera"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-spacehey"
+            "tabler:outline:brand-arc"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-cohost"
+            "tabler:outline:brand-vivaldi"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-kbin"
+            "tabler:outline:brand-cohere"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-stocktwits"
+            "tabler:outline:brand-hugging-face"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-midjourney"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-stability-ai"
           ]
         },
         {
           "ids": [
             "tabler:outline:brand-whatsapp"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-line"
           ]
         },
         {
@@ -3283,26 +3382,6 @@
         {
           "ids": [
             "tabler:outline:brand-telegram"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-discord"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-skype"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-zoom"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-slack"
           ]
         },
         {
@@ -3382,32 +3461,7 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-wikipedia"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-notion"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-dropbox"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-monday"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-evernote"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-craft"
           ]
         },
         {
@@ -3473,27 +3527,6 @@
         {
           "ids": [
             "tabler:outline:brand-drops"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-adobe",
-            "tabler:outline:brand-adobe-after-effects",
-            "tabler:outline:brand-adobe-illustrator",
-            "tabler:outline:brand-adobe-indesign",
-            "tabler:outline:brand-adobe-photoshop",
-            "tabler:outline:brand-adobe-premiere",
-            "tabler:outline:brand-adobe-xd"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-figma"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-blender"
           ]
         },
         {
@@ -3594,41 +3627,6 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-steam"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-minecraft"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-fortnite"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-valorant"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-electronic-arts"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-among-us"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-unity"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-itch"
           ]
         },
@@ -3649,35 +3647,6 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-netflix"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-disney",
-            "tabler:outline:mickey"
-          ],
-          "appearances": [
-            {
-              "id": "default",
-              "name": "標準",
-              "ids": [
-                "tabler:outline:brand-disney"
-              ],
-              "basicIcon": "tabler:outline:brand-disney"
-            },
-            {
-              "id": "look-cb10524e-07aa-4848-b6f6-07d2b65f37a9",
-              "name": "mickey",
-              "ids": [
-                "tabler:outline:mickey"
-              ],
-              "basicIcon": "tabler:outline:mickey"
-            }
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-hbo"
           ]
         },
@@ -3694,11 +3663,6 @@
         {
           "ids": [
             "tabler:outline:brand-vlc"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-twitch"
           ]
         },
         {
@@ -3749,11 +3713,6 @@
         {
           "ids": [
             "tabler:outline:brand-soundcloud"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-dolby-digital"
           ]
         },
         {
@@ -3883,26 +3842,6 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-toyota"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-mercedes"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-volkswagen"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-tesla"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-cupra"
           ]
         },
@@ -3919,11 +3858,6 @@
         {
           "ids": [
             "tabler:outline:brand-booking"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-flightradar24"
           ]
         },
         {
@@ -3954,11 +3888,6 @@
         {
           "ids": [
             "tabler:outline:brand-windy"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-mcdonalds"
           ]
         },
         {
@@ -4053,32 +3982,7 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-visa"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-mastercard"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-paypal"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-paypay"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-alipay"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-revolut"
           ]
         },
         {
@@ -4134,6 +4038,126 @@
         {
           "ids": [
             "tabler:outline:brand-infakt"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-linkedin"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-snapchat"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-tumblr"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-qq"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-weibo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-zhihu"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-douban"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-vk"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-ok-ru"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-peanut"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-flickr"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-vsco"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-badoo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bumble"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-grindr"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-tinder"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-xing"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-meetup"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-gravatar"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bebo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-spacehey"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-cohost"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-kbin"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-stocktwits"
           ]
         }
       ]
