@@ -668,3 +668,13 @@ body[data-organizer-screen="review"] :is(.organizer-split,#search,#add,#addCateg
   color: var(--vscode-foreground, #ddd);
 }
 .recent-empty { margin: 16px; }
+
+.organizer-section .section-head .section-symbol,
+.outline-category .section-symbol,
+.outline-section .section-symbol {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+}

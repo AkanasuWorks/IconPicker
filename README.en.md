@@ -18,7 +18,7 @@ npm ci
 npm start
 ```
 
-Open the [preview](http://127.0.0.1:4173/preview). To preview the English section names, open the [English catalog preview](http://127.0.0.1:4173/preview?lang=en). To edit the classification, open the [organizer](http://127.0.0.1:4173/organizer) on the same development server.
+Open the [preview](http://127.0.0.1:4173/preview). To try the picker in English, open the [English preview](http://127.0.0.1:4173/preview?lang=en). To edit the classification, open the [organizer](http://127.0.0.1:4173/organizer) on the same development server.
 
 ## Embed in an app
 
@@ -45,13 +45,16 @@ const loadMessage = {
 | `{ type: "ready" }` | Send the initial data. |
 | `{ type: "open-color-picker", requestId, id, colorId, anchor }` | Open the host's color dialog. The anchor is `{ x, y, width, height }` in the picker viewport. |
 | `{ type: "selected", id, colorId?, colorValue? }` | The icon is confirmed; the default color omits the color fields. |
+| `{ type: "clear-history" }` | The user confirmed clearing selection history; clear the host’s saved history. |
 | `{ type: "cancel" }` | Close IconPicker. |
 
 The host owns the color dialog and defines the color IDs. Set `colorPicker: true` to show a square color button next to the selected icon. Reply with the same request ID: `{ type: "color-picker-result", requestId, color: { id: "blue", value: "#568ee0" } }`. The six-digit hex value is optional and used to preview the selected color. Send `color: null` to reset to the default, or omit `color` to cancel without changing the selection. To show color previews in history, pass entries like `{ id, colorId, colorValue }` in `history`. To disable color explicitly, set `colorPicker: false`; existing integrations that omit `colorPicker` and still pass `palette` continue to work.
 
 Send replies with `webview.postMessage(message)` for VS Code, or `iframe.contentWindow.postMessage(message, pickerOrigin)` for an iframe. For iframe messages, verify both `event.source === iframe.contentWindow` and `event.origin === pickerOrigin` on receipt. Add the iframe's position to the anchor when placing a color dialog in the parent viewport.
 
-Set `locale: "en"` to show the bundled section and category names in English. Japanese is the default. Custom names are kept as entered, and both Japanese and English section names can be searched.
+Set `locale: "en"` to show picker controls and built-in section and category names in English. Japanese is the default. Custom names are kept as entered, and both Japanese and English built-in names can be searched.
+
+A host that persists selection history should remove it on `clear-history`. Optionally reply with `{ type: "history-cleared" }`; if removal fails, send `{ type: "clear-history-failed" }` to restore the history and show an error.
 
 When serving assets separately during development, the Node.js API also supports `renderPage("picker", options)`.
 

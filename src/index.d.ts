@@ -56,7 +56,7 @@ export interface IconPickerColor {
 export interface IconPickerLoadMessage {
   type: "load";
   layout: IconLayout;
-  /** Defaults to Japanese for bundled section and category labels. */
+  /** Defaults to Japanese for picker controls and bundled catalog labels. */
   locale?: "ja" | "en";
   selected?: string;
   /** Whether the host provides its own color dialog. Omit to use the legacy palette, if supplied. */
@@ -83,8 +83,13 @@ export interface IconPickerColorResultMessage {
   /** Omit to cancel; use null to reset to the default color. */
   color?: {id: string; value?: string} | null;
 }
+/** Optional persistence reply from a host that stores selection history. */
+export type IconPickerHistoryResultMessage =
+  | {type: "history-cleared"}
+  | {type: "clear-history-failed"};
 export type IconPickerMessage =
   | {type: "ready"}
+  | {type: "clear-history"}
   | IconPickerOpenColorMessage
   | {type: "selected"; id: string; colorId?: string; colorValue?: string}
   | {type: "cancel"};

@@ -36,7 +36,7 @@ test("the picker localizes outlines and headings, searches both languages, and p
 
   const draft=structuredClone(defaultLayout);
   draft.sections.find(s=>s.id==="catalog-54").name="天気のメモ";
-  const load=locale=>w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",layout:draft,locale}}));
+  const load=(locale, options={})=>w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",layout:draft,locale,...options}}));
   const heading=id=>d.querySelector(`#catalog section[data-section="${id}"] h2`);
   const search=query=>{
     const input=d.getElementById("search");
@@ -44,12 +44,24 @@ test("the picker localizes outlines and headings, searches both languages, and p
     input.dispatchEvent(new w.Event("input"));
   };
 
-  load("en");
-  assert.equal(d.documentElement.lang,"ja");
+  load("en", {palette:[{id:"custom",label:"Caller color",value:"#aa1100"}],history:["tabler:outline:star"]});
+  assert.equal(d.documentElement.lang,"en");
+  assert.equal(d.getElementById("search").placeholder,"Search…");
+  assert.equal(d.getElementById("search").getAttribute("aria-label"),"Search icons");
+  assert.equal(d.getElementById("outline").getAttribute("aria-label"),"Icon catalog");
+  assert.equal(d.getElementById("selection-name").textContent,"No selection");
+  assert.equal(d.getElementById("confirm-selection").textContent,"Confirm");
+  assert.equal(d.getElementById("cancel").textContent,"Cancel");
+  assert.equal(d.getElementById("variants").getAttribute("aria-label"),"Choose a variant");
+  assert.equal(d.querySelector(".icon-color-trigger").getAttribute("aria-label"),"Choose icon color");
+  assert.ok(d.querySelector('.icon-color-palette [aria-label="Default color"]'));
+  assert.ok(d.querySelector('.icon-color-palette [aria-label="Caller color"]'));
+  assert.equal(d.querySelector(".history h2").textContent,"History");
+  assert.equal(d.getElementById("reset-history").textContent,"Clear history");
   assert.equal(heading("catalog-32").textContent,"Experiments");
   assert.equal(heading("catalog-32").lang,"en");
   assert.equal(heading("catalog-54").textContent,"天気のメモ");
-  assert.equal(heading("catalog-54").lang,"");
+  assert.equal(heading("catalog-54").lang,"ja");
   assert.ok([...d.querySelectorAll("#outline button")].some(button=>button.textContent==="Experiments"&&button.lang==="en"));
   assert.ok([...d.querySelectorAll("#outline summary")].some(summary=>summary.textContent==="Science"&&summary.lang==="en"));
 
@@ -60,14 +72,48 @@ test("the picker localizes outlines and headings, searches both languages, and p
   search("天気のメモ");
   assert.ok(heading("catalog-54"));
   assert.equal(heading("catalog-32"),null);
+  search("zzz___NO_MATCH___zzz");
+  assert.equal(d.getElementById("status").textContent,"No matching icons");
   search("");
   load();
+  assert.equal(d.documentElement.lang,"ja");
+  assert.equal(d.getElementById("confirm-selection").textContent,"確定");
   assert.equal(heading("catalog-32").textContent,"実験");
   assert.equal(heading("catalog-32").lang,"");
 
   w.dispatchEvent(new w.MessageEvent("message",{data:{type:"load",locale:"en"}}));
   assert.equal(d.getElementById("status").textContent,"");
   const generatedHeadings=[...d.querySelectorAll("#catalog h2")];
-  assert.ok(generatedHeadings.some(h=>h.textContent==="Electronic Components"));
+  assert.ok(generatedHeadings.some(h=>h.textContent==="Components"));
   assert.ok(generatedHeadings.every(h=>h.lang==="en"));
+});
+
+test("the preview language selector translates its host controls and supplies the locale to the picker",t=>{
+  const read=relative=>fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
+  const {window:w}=new JSDOM(read("scripts/preview.html"),{
+    runScripts:"outside-only",url:"http://localhost/preview?lang=en",
+  });
+  t.after(()=>w.close());
+  const d=w.document;
+  d.getElementById("popup").showModal=()=>{};
+  w.eval(read("assets/section-labels.js"));
+  w.eval(read("scripts/preview.js"));
+  const select=d.getElementById("language");
+  assert.equal(select.value,"en");
+  assert.equal(d.documentElement.lang,"en");
+  assert.equal(d.getElementById("language-label").textContent,"Language");
+  assert.equal(d.getElementById("open").textContent,"Choose an icon");
+  assert.equal(d.getElementById("color-title").textContent,"Choose a color");
+  assert.equal(d.getElementById("cancel-color").textContent,"Cancel");
+  d.getElementById("open").click();
+  const frame=d.querySelector("iframe");
+  assert.equal(frame.title,"Choose an icon");
+  assert.equal(new URL(frame.src).searchParams.get("lang"),"en");
+
+  select.value="ja";
+  select.dispatchEvent(new w.Event("change"));
+  assert.equal(d.documentElement.lang,"ja");
+  assert.equal(d.getElementById("open").textContent,"アイコンを選択");
+  assert.equal(d.getElementById("color-title").textContent,"色を選択");
+  assert.ok(!new URL(w.location.href).searchParams.has("lang"));
 });

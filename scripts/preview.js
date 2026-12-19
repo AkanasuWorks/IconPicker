@@ -1,18 +1,38 @@
 const $=id=>document.getElementById(id);
 const popup=$("popup"), frame=popup.querySelector("iframe"), colorDialog=$("color-dialog");
 const colors=[
-  {label:"標準",value:"#88939c"},
-  {id:"gray",label:"灰",value:"#939aa6"}, {id:"brown",label:"茶",value:"#a67c59"},
-  {id:"orange",label:"橙",value:"#dc873a"}, {id:"yellow",label:"黄",value:"#c9b64a"},
-  {id:"green",label:"緑",value:"#51a66b"}, {id:"blue",label:"青",value:"#568ee0"},
-  {id:"purple",label:"紫",value:"#a47add"}, {id:"pink",label:"桃",value:"#d18dac"},
-  {id:"red",label:"赤",value:"#e15b64"},
+  {value:"#88939c"},
+  {id:"gray",value:"#939aa6"}, {id:"brown",value:"#a67c59"},
+  {id:"orange",value:"#dc873a"}, {id:"yellow",value:"#c9b64a"},
+  {id:"green",value:"#51a66b"}, {id:"blue",value:"#568ee0"},
+  {id:"purple",value:"#a47add"}, {id:"pink",value:"#d18dac"},
+  {id:"red",value:"#e15b64"},
 ];
 let colorRequest, result;
-$("english").checked=new URLSearchParams(location.search).get("lang")==="en";
+const language=$("language");
+language.value=new URLSearchParams(location.search).get("lang")==="en" ? "en" : "ja";
+const previewText=key=>window.IconPickerSectionLabels.text(language.value,key);
+function localizePreview() {
+  document.documentElement.lang=language.value;
+  $("preview-description").textContent=previewText("preview");
+  $("open").textContent=previewText("openPicker");
+  $("enable-color-label").textContent=previewText("enableColor");
+  $("language-label").textContent=previewText("language");
+  frame.title=previewText("openPicker");
+  $("color-title").textContent=previewText("chooseColor");
+  $("cancel-color").textContent=previewText("cancel");
+}
+localizePreview();
+language.addEventListener("change",()=>{
+  localizePreview();
+  const url=new URL(location.href);
+  if (language.value==="en") url.searchParams.set("lang","en");
+  else url.searchParams.delete("lang");
+  history.replaceState(null,"",url);
+});
 $("open").onclick=()=>{
   const params=new URLSearchParams({embedded:"1",color:$("enable-color").checked?"1":"0",
-    lang:$("english").checked?"en":"ja"});
+    lang:language.value});
   frame.src="/picker?"+params;
   popup.showModal();
 };
@@ -25,8 +45,9 @@ function openColor(message) {
   for (const color of colors) {
     const button=document.createElement("button");
     button.type="button";
-    button.title=color.label;
-    button.setAttribute("aria-label",color.label);
+    const label=color.id ? window.IconPickerSectionLabels.colorLabel(language.value,color.id) : previewText("defaultColor");
+    button.title=label;
+    button.setAttribute("aria-label",label);
     button.setAttribute("aria-pressed",String(color.id===message.colorId));
     button.style.backgroundColor=color.value;
     button.onclick=()=>{

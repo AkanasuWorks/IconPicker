@@ -48,6 +48,11 @@ function svg(id) {
   }
   return n;
 }
+function sectionSymbol(icon) {
+  const glyph = svg(icon.id);
+  glyph.classList.add("section-symbol");
+  return glyph;
+}
 function save() {
   revision++;
   $("status").textContent = "保存中…";
@@ -294,6 +299,7 @@ function render() {
     );
     head.append(
       grip,
+      ...(window.IconPickerSectionIcons ? [sectionSymbol(window.IconPickerSectionIcons.forSection(section, IconPickerIcons))] : []),
       name,
       category,
       el(
@@ -879,7 +885,9 @@ function renderOutline(visibleSections) {
     remove.className = "category-remove";
     remove.title = "大セクションを削除";
     remove.setAttribute("aria-label", category + "を削除");
-    head.append(grip, name, remove);
+    head.append(grip,
+      ...(window.IconPickerSectionIcons ? [sectionSymbol(window.IconPickerSectionIcons.forCategory(category, IconPickerIcons))] : []),
+      name, remove);
     group.dataset.category = category;
     const afterAt = (e) =>
       e.clientY >
@@ -955,6 +963,11 @@ function renderOutline(visibleSections) {
           input.value.trim();
         commit(next);
       };
+      const symbol = window.IconPickerSectionIcons?.forSection(section, IconPickerIcons);
+      if (symbol) {
+        jump.replaceChildren(sectionSymbol(symbol));
+        jump.setAttribute("aria-label", section.name + "へ移動");
+      }
       row.append(jump, input);
       draggable(row, { kind: "section", section: section.id });
       draggable(jump, { kind: "section", section: section.id });

@@ -204,3 +204,27 @@ header #search {flex:0 1 34%;min-width:64px;}
 }
 .icon-color-trigger:not(:disabled):hover { background:var(--swatch, var(--vscode-toolbar-hoverBackground,#555)); border-color:var(--vscode-focusBorder,#58f); }
 .icon-color-trigger:disabled { opacity:.5; cursor:default; }
+
+.section-symbol {
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: .4em;
+  vertical-align: -.16em;
+  pointer-events: none;
+}
+.history-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; margin-bottom:5px; }
+#catalog .history-header h2 { margin:0; }
+#reset-history { font-size:11px; min-height:24px; padding:2px 6px; }
+#history-reset-dialog {
+  max-inline-size: min(320px, calc(100vw - 24px));
+  padding:16px;
+  border:1px solid var(--vscode-widget-border,#777);
+  border-radius:8px;
+  background:var(--vscode-editorWidget-background,#272727);
+  color:var(--vscode-foreground,#eee);
+}
+#history-reset-dialog:modal { overscroll-behavior:contain; }
+#history-reset-dialog::backdrop { background:#0006; overflow:hidden; overscroll-behavior:contain; }
+#history-reset-dialog h1 { font-size:14px; margin:0 0 10px; }
+#history-reset-dialog form { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+#history-reset-dialog button { border-color:var(--vscode-widget-border,#777); }

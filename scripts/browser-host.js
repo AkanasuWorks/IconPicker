@@ -10,6 +10,8 @@ let layoutTag, layoutWrites=Promise.resolve();
 const params=new URLSearchParams(location.search);
 const embeddedPicker=window.parent!==window && params.has("embedded");
 const locale=params.get("lang")==="en" ? "en" : "ja";
+const isPicker=!!document.getElementById("selection-name");
+if (isPicker) document.documentElement.lang=locale;
 if(embeddedPicker) {
   window.addEventListener("message", event=>{
     if (event.source!==window.parent || event.origin!==location.origin ||
@@ -32,7 +34,9 @@ window.IconPickerHost = {
         const history=saved.map(item=>typeof item==="string" ? item : {...item,
           colorValue:item.colorValue ?? demoPalette.find(color=>color.id===item.colorId)?.value});
         window.dispatchEvent(new MessageEvent("message",{data:{type:"load",layout:await response.json(),locale,
-          ...(embeddedPicker ? {colorPicker:params.get("color")!=="0"} : {palette:demoPalette}),history}}));
+          ...(embeddedPicker ? {colorPicker:params.get("color")!=="0"} : isPicker ? {
+            palette:demoPalette.map(color=>({...color,label:window.IconPickerSectionLabels.colorLabel(locale,color.id)})),
+          } : {palette:demoPalette}),history}}));
       } else if (message.type === "open-color-picker" && embeddedPicker) {
         window.parent.postMessage({...message,type:"icon-picker-open-color"},location.origin);
       } else if (message.type === "save") {
@@ -52,6 +56,11 @@ window.IconPickerHost = {
         link.href = url; link.download = "icon-classification.json"; link.click();
         URL.revokeObjectURL(url);
         window.dispatchEvent(new MessageEvent("message",{data:{type:"exported"}}));
+      } else if (message.type === "clear-history") {
+        let type="history-cleared";
+        try { localStorage.removeItem("iconPickerHistory"); }
+        catch { type="clear-history-failed"; }
+        window.dispatchEvent(new MessageEvent("message",{data:{type}}));
       } else if (message.type === "selected") {
         const recent=JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]");
         const entry={id:message.id,colorId:message.colorId,colorValue:message.colorValue};
@@ -65,6 +74,12 @@ window.IconPickerHost = {
         else location.href="/organizer";
       }
     } catch (error) {
+      if (isPicker && (message.type==="ready" || message.type==="selected")) {
+        const key=message.type==="ready" ? "loadFailed" : "selectionSaveFailed";
+        document.getElementById("status").textContent=window.IconPickerSectionLabels.text(locale,key);
+        console.error(error);
+        return;
+      }
       window.dispatchEvent(new MessageEvent("message",{data:{type:"error",message:String(error)}}));
       document.getElementById("status").textContent=String(error);
     }

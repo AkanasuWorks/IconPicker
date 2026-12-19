@@ -6,8 +6,18 @@ let pickerMatrix;
 let framedLinks, catalogIds;
 const framedIcons=new Set();
 let layout, selected, history = [], observers = [];
-let catalogLocale = "ja";
+let catalogLocale = document.documentElement.lang === "en" ? "en" : "ja";
 let generatedCatalog = false;
+const pickerText = key => window.IconPickerSectionLabels.text(catalogLocale, key);
+function localizePicker() {
+  document.documentElement.lang = catalogLocale;
+  $("search").placeholder = pickerText("search");
+  $("search").setAttribute("aria-label", pickerText("searchIcons"));
+  $("outline").setAttribute("aria-label", pickerText("catalog"));
+  $("variants").setAttribute("aria-label", pickerText("variants"));
+  $("confirm-selection").textContent = pickerText("confirm");
+  $("cancel").textContent = pickerText("cancel");
+}
 function element(tag, text) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -51,6 +61,11 @@ function iconButton(id, choose) {
   button.addEventListener("blur",hideIconName);
   button.setAttribute("aria-label", icon.name);
   button.setAttribute("aria-pressed", String(id === selected));
+  button.append(iconSvg(icon));
+  button.onclick = choose;
+  return button;
+}
+function iconSvg(icon) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
@@ -59,9 +74,13 @@ function iconButton(id, choose) {
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
     svg.append(node);
   }
-  button.append(svg);
-  button.onclick = choose;
-  return button;
+  return svg;
+}
+function decorateCatalogLabel(label, icon) {
+  if (!icon) return;
+  const svg = iconSvg(icon);
+  svg.classList.add("section-symbol");
+  label.prepend(svg);
 }
 let palette=[],selectedColor,selectedColorValue;
 let hostColorPicker=false, colorRequestId=0, pendingColorRequest;
@@ -90,7 +109,7 @@ function updatePalette() {
   const trigger=element("button");
   trigger.className="icon-color-trigger";
   trigger.type="button";
-  trigger.title="アイコンの色を選択";
+  trigger.title=pickerText("chooseIconColor");
   trigger.setAttribute("aria-label",trigger.title);
   trigger.setAttribute("aria-expanded","false");
   control.append(trigger);
@@ -116,8 +135,8 @@ function updatePalette() {
       trigger.setAttribute("aria-expanded",String(open));
     };
     trigger.onclick=()=>toggle(choices.hidden);
-    for (const color of [{label:"既定色"},...palette]) {
-      const swatch=element("button",color.value ? "" : "既定");
+    for (const color of [{label:pickerText("defaultColor")},...palette]) {
+      const swatch=element("button",color.value ? "" : pickerText("defaultColorShort"));
       swatch.type="button";
       swatch.title=color.label;
       swatch.setAttribute("aria-label",color.label);
@@ -149,7 +168,7 @@ function updateSelectionPreview() {
   $("confirm-selection").disabled=!selected;
   updateColorControl();
   if (!selected) {
-    name.textContent="未選択";
+    name.textContent=pickerText("noSelection");
     preview.removeAttribute("title");
     return;
   }
@@ -184,7 +203,7 @@ function characterHub(kind,characters) {
   });
   button.classList.add("character-hub");
   button.removeAttribute("aria-pressed");
-  button.setAttribute("aria-label",kind==="letter"?"文字を選択":"数字を選択");
+  button.setAttribute("aria-label",pickerText(kind==="letter" ? "chooseLetter" : "chooseNumber"));
   button.setAttribute("aria-haspopup","dialog");
   button.setAttribute("aria-expanded","false");
   const indicator=element("span","▾");
@@ -856,7 +875,7 @@ function renderVariants() {
       ...family,appearances:undefined,ids:look.ids,basicIcon:look.basicIcon,representativeKind:undefined,
     });
     const tab=representative ? iconButton(representative,()=>{}) : element("button","○");
-    tab.setAttribute("aria-label",representative ? "系統を切り替え — "+library.get(representative).name : "空の系統");
+    tab.setAttribute("aria-label",representative ? pickerText("switchAppearance")+" — "+library.get(representative).name : pickerText("emptyAppearance"));
     if(look.ids.length>1) {
       const count=element("span",String(look.ids.length));
       count.className="appearance-count";
@@ -940,7 +959,7 @@ function renderVariants() {
   for(const point of points) {
     const button=point.kind ? characterHub(point.kind,characters) : iconButton(point.id,()=>choose(point.id));
     if(characterKind && point.kind===characterKind) {
-      button.setAttribute("aria-label",characterKind==="number" ? "数字を閉じる" : "文字を閉じる");
+      button.setAttribute("aria-label",pickerText(characterKind==="number" ? "closeNumbers" : "closeLetters"));
       button.setAttribute("aria-expanded","true");
       button.classList.add("character-hub-open");
       button.removeAttribute("aria-haspopup");
@@ -1265,6 +1284,39 @@ function connectOutline(entries) {
     catalog.scrollTop+=entry.block.getBoundingClientRect().top-catalog.getBoundingClientRect().top;
   };
 }
+let historyResetDialog, historyBeforeReset;
+function openHistoryReset() {
+  if (!historyResetDialog) {
+    historyResetDialog = element("dialog");
+    historyResetDialog.id = "history-reset-dialog";
+    historyResetDialog.setAttribute("aria-labelledby","history-reset-prompt");
+    document.body.append(historyResetDialog);
+    historyResetDialog.addEventListener("close",()=>{
+      const confirmed = historyResetDialog.returnValue === "clear";
+      historyResetDialog.returnValue = "";
+      if (!confirmed) return;
+      historyBeforeReset = history;
+      history = [];
+      draw();
+      $("search").focus();
+      $("status").textContent = pickerText("historyCleared");
+      host.postMessage({type:"clear-history"});
+    });
+  }
+  const title = element("h1", pickerText("clearHistoryConfirm"));
+  title.id = "history-reset-prompt";
+  const form = element("form");
+  form.method = "dialog";
+  const cancel = element("button", pickerText("cancel"));
+  cancel.value = "cancel";
+  cancel.autofocus = true;
+  const clear = element("button", pickerText("clearHistory"));
+  clear.value = "clear";
+  form.append(cancel, clear);
+  historyResetDialog.returnValue = "";
+  historyResetDialog.replaceChildren(title, form);
+  historyResetDialog.showModal();
+}
 function draw() {
   hidePointerDot();
   observers.forEach(observer => observer.disconnect());
@@ -1281,7 +1333,15 @@ function draw() {
   if (!query.length && history.length) {
     const recent = element("div");
     recent.className = "history";
-    recent.append(element("h2", "履歴"));
+    const historyHeader = element("div");
+    historyHeader.className = "history-header";
+    const reset = element("button",pickerText("clearHistory"));
+    reset.id = "reset-history";
+    reset.type = "button";
+    reset.setAttribute("aria-haspopup","dialog");
+    reset.onclick = openHistoryReset;
+    historyHeader.append(element("h2",pickerText("history")),reset);
+    recent.append(historyHeader);
     const grid = element("div");
     grid.className = "icons";
     for (const {id,colorId,colorValue} of history) {
@@ -1323,6 +1383,8 @@ function draw() {
       const translatedCategory = catalogLocale === "en" ? window.IconPickerSectionLabels?.categoryEnglish(category) : undefined;
       const summary=element("summary",translatedCategory ?? category);
       if (translatedCategory) summary.lang = "en";
+      else if (catalogLocale === "en" && /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(category)) summary.lang = "ja";
+      decorateCatalogLabel(summary, window.IconPickerSectionIcons?.forCategory(category, library));
       summary.onclick=event=>{
         event.preventDefault();
         const opening=!details.open;
@@ -1338,13 +1400,18 @@ function draw() {
     block.dataset.section = section.id;
     block.classList.toggle("category-start",firstInCategory && categoryNodes.size>1);
     const jump = element("button", sectionName);
-    if (translatedName) jump.lang = "en";
+    const labelLang = translatedName ? "en" :
+      catalogLocale === "en" && /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(section.name) ? "ja" : "";
+    if (labelLang) jump.lang = labelLang;
+    const symbol = window.IconPickerSectionIcons?.forSection(section, library);
+    decorateCatalogLabel(jump, symbol);
     outlineEntries.push({block,button:jump,category});
     categoryNodes.get(category).append(jump);
     const grid = element("div");
     grid.className = "icons";
     const heading = element("h2", sectionName);
-    if (translatedName) heading.lang = "en";
+    if (labelLang) heading.lang = labelLang;
+    decorateCatalogLabel(heading, symbol);
     block.append(heading, grid);
     $("catalog").append(block);
     let cursor = 0;
@@ -1383,10 +1450,23 @@ function draw() {
   }
   connectOutline(outlineEntries);
   if(query.length && ![...categoryNodes.values()].some(group=>group.open))categoryNodes.values().next().value?.setAttribute("open","");
-  $("status").textContent = $("catalog").childElementCount ? "" : "一致するアイコンがありません";
+  $("status").textContent = $("catalog").childElementCount ? "" : pickerText("noResults");
 }
 window.addEventListener("message", event => {
   const message = event.data;
+  if (message?.type==="history-cleared") {
+    historyBeforeReset = undefined;
+    return;
+  }
+  if (message?.type==="clear-history-failed") {
+    if (historyBeforeReset) {
+      history = historyBeforeReset;
+      historyBeforeReset = undefined;
+      draw();
+    }
+    $("status").textContent = pickerText("clearHistoryFailed");
+    return;
+  }
   if (message?.type==="color-picker-result") {
     if (!hostColorPicker || pendingColorRequest===undefined || message.requestId!==pendingColorRequest) return;
     pendingColorRequest=undefined;
@@ -1400,12 +1480,13 @@ window.addEventListener("message", event => {
     return;
   }
   if (message?.type !== "load") return;
+  catalogLocale = message.locale === "en" ? "en" : "ja";
+  localizePicker();
   try {
     const existing = message.layout ?? model.initial(library.icons, library.groups);
     const { complete } = model.validatePickerLayout(existing, library);
     IconPickerVariants.validate(existing);
     layout = complete ? model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification) : existing;
-    catalogLocale = message.locale === "en" ? "en" : "ja";
     generatedCatalog = message.layout == null;
     pickerMatrix=model.matrix(layout);
     framedLinks ??= indexFramedIcons();
@@ -1423,6 +1504,7 @@ window.addEventListener("message", event => {
     selectedColorValue=selectedColor && validColorValue(message.selectedColorValue) ? message.selectedColorValue : undefined;
     updatePalette();
     updateSelectionPreview();
+    historyBeforeReset = undefined;
     const recent=new Map();
     for(const value of message.history ?? []) {
       const item=typeof value==="string" ? {id:value} : value;
@@ -1436,7 +1518,8 @@ window.addEventListener("message", event => {
     history=[...recent.values()];
     draw();
   } catch (error) {
-    $("status").textContent = String(error);
+    $("status").textContent = pickerText("loadFailed");
+    console.error(error);
   }
 });
 $("search").oninput = () => { if (layout) draw(); };
@@ -1444,10 +1527,11 @@ $("cancel").onclick = () => host.postMessage({type:"cancel"});
 $("confirm-selection").onclick = confirmSelection;
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
-    if (pendingColorRequest!==undefined) return;
+    if (historyResetDialog?.open || pendingColorRequest!==undefined) return;
     if (activeCharacterKind && !$("variants").hidden) {activeCharacterKind=undefined;renderVariants();}
     else if (!$("variants").hidden) closeVariants();
     else host.postMessage({type:"cancel"});
   }
 });
+localizePicker();
 host.postMessage({type:"ready"});
