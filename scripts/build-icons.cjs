@@ -72,9 +72,26 @@ const ja = {
   checkbox: "チェックボックス",
 };
 const icons = [];
-for (const [style, nodes] of Object.entries(styles))
+const aliases = {};
+for (const [style, nodes] of Object.entries(styles)) {
+  // Upstream includes deprecated names in the node table but not the metadata.
+  // Index exact aliases for compatibility without listing them as separate icons.
+  const canonicals = new Map();
   for (const [name, shape] of Object.entries(nodes)) {
-    const meta = metadata[name] ?? {};
+    if (!metadata[name]?.styles?.[style]) continue;
+    const key = JSON.stringify(shape);
+    const matches = canonicals.get(key) ?? [];
+    matches.push(name);
+    canonicals.set(key, matches);
+  }
+  for (const [name, shape] of Object.entries(nodes)) {
+    const meta = metadata[name];
+    if (!meta?.styles?.[style]) {
+      const matches = canonicals.get(JSON.stringify(shape));
+      if (matches?.length === 1)
+        aliases[`tabler:${style}:${name}`] = `tabler:${style}:${matches[0]}`;
+      continue;
+    }
     icons.push({
       id: "tabler:" + style + ":" + name,
       name,
@@ -93,6 +110,7 @@ for (const [style, nodes] of Object.entries(styles))
       nodes: shape,
     });
   }
+}
 const names = new Set(icons.map((i) => i.name));
 const groups = [
   {
@@ -233,9 +251,11 @@ fs.writeFileSync(
   "assets/tabler-icons.js",
   "/* Tabler Icons — MIT; see tabler-icons-LICENSE.txt */\nvar IconPickerIcons = (()=>{const icons=" +
     JSON.stringify(icons) +
+    ";const aliases=" +
+    JSON.stringify(aliases) +
     ";const index=new Map(icons.map(i=>[i.id,i]));return {icons,groups:" +
     JSON.stringify(groups) +
-    ',get(key){return index.get(key)||index.get("tabler:outline:"+key);}};})();\n',
+    ',get(key){if(typeof key!=="string")return;const id=key.startsWith("tabler:")?key:"tabler:outline:"+key;return index.get(id)||index.get(aliases[id]);}};})();\n',
 );
 fs.copyFileSync(
   require("node:path").join(require("node:path").dirname(require.resolve("@tabler/icons")), "LICENSE"),

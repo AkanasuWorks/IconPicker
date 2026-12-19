@@ -1,0 +1,107 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { JSDOM } = require("jsdom");
+const metadata = require("@tabler/icons");
+const nodes = require("@tabler/icons/tabler-nodes-outline.json");
+const catalog = require("../assets/icon-classification.js");
+const organizer = require("../assets/icon-organizer-model.js");
+const variants = require("../assets/variants.js");
+const { renderPage, defaultLayout } = require("../src/index.cjs");
+const asset = name => fs.readFileSync(path.join(__dirname, "..", "assets", name), "utf8");
+const library = vm.runInNewContext(asset("tabler-icons.js") + "\nIconPickerIcons");
+const id = name => "tabler:outline:" + name;
+
+test("bundled layout and no-layout fallback cover each canonical outline exactly once", () => {
+  const canonical = Object.keys(nodes).filter(name => metadata[name]?.styles?.outline);
+  assert.deepEqual(Array.from(library.icons, icon => icon.name).sort(), canonical.sort());
+  const aliases = Object.keys(nodes).filter(name => !metadata[name]?.styles?.outline);
+  for (const name of aliases) {
+    const icon = library.get(name);
+    assert.ok(icon, name);
+    assert.notEqual(icon.id, id(name));
+    assert.deepEqual(JSON.parse(JSON.stringify(icon.nodes)), nodes[name], name);
+  }
+  const fallback = organizer.prepareLayout(
+    organizer.initial(library.icons, library.groups), library.icons, library.groups, catalog,
+  );
+  for (const layout of [defaultLayout, fallback]) {
+    assert.equal(organizer.validate(layout, library.icons), true);
+    assert.equal(variants.validate(layout), true);
+    assert.equal(layout.sections.find(section => section.id === "unclassified").families.length, 0);
+  }
+});
+
+test("new Tabler icons are placed with related sections, families and appearances", () => {
+  function find(name) {
+    for (const section of defaultLayout.sections) {
+      const family = section.families.find(family => family.ids.includes(id(name)));
+      if (family) {
+        const appearance = family.appearances?.find(look => look.ids.includes(id(name)));
+        return { section, family, appearance };
+      }
+    }
+    assert.fail(name + " is not classified");
+  }
+  for (const [name, section] of Object.entries({
+    "circuit-oscilloscope": "catalog-31",
+    "circuit-led": "catalog-31",
+    "uranus": "catalog-53",
+    "brand-fedora": "catalog-brand-11-2",
+    "gaussian-distribution": "catalog-0",
+    "faucet": "catalog-20",
+  })) assert.equal(find(name).section.id, section, name);
+  for (const [name, anchor] of Object.entries({
+    "book-ai": "book",
+    "file-eye": "file",
+    "users-ai": "users",
+    "user-ai": "user",
+    "circuit-resistor-iec": "circuit-resistor",
+    "sun-arrow-up": "sunrise",
+    "qr-code-frame": "qrcode",
+  })) {
+    assert.equal(find(name).family, find(anchor).family, name);
+    assert.equal(find(name).appearance, find(anchor).appearance, name);
+  }
+  assert.notEqual(find("user-ai").appearance, find("users-ai").appearance);
+});
+
+test("a host's previous pencil-ruler ID still renders and round-trips", () => {
+  const legacyId = id("pencil-ruler");
+  assert.equal(library.get(legacyId).id, id("tools"));
+  const options = { nonce: "test", cspSource: "'self'", asset: name => name, bridgeAsset: "bridge.js" };
+  const dom = new JSDOM(renderPage("picker", options), { runScripts: "outside-only" });
+  const w = dom.window;
+  try {
+    const messages = [];
+    w.IconPickerHost = { postMessage: message => messages.push(message) };
+    w.structuredClone = structuredClone;
+    for (const script of w.document.querySelectorAll("script[src]")) {
+      const file = script.getAttribute("src");
+      if (file !== "bridge.js") w.eval(asset(file));
+    }
+    const layout = {
+      version: 1,
+      catalogRevision: 3,
+      sections: [
+        { id: "legacy", name: "Legacy", families: [{ ids: [legacyId] }] },
+        { id: "unclassified", name: "無分類", families: [] },
+      ],
+      matrix: { baseRowOrder: [] },
+    };
+    w.dispatchEvent(new w.MessageEvent("message", {
+      data: { type: "load", layout, selected: legacyId },
+    }));
+    assert.ok(w.document.querySelector("#selection-preview svg"));
+    const oldTile = w.document.querySelector("#catalog button[aria-label=tools]");
+    assert.ok(oldTile);
+    oldTile.click();
+    w.document.getElementById("confirm-selection").click();
+    assert.equal(messages.at(-1)?.type, "selected");
+    assert.equal(messages.at(-1)?.id, legacyId);
+  } finally {
+    w.close();
+  }
+});

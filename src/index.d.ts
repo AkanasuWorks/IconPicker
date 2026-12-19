@@ -56,12 +56,35 @@ export interface IconPickerColor {
 export interface IconPickerLoadMessage {
   type: "load";
   layout: IconLayout;
+  /** Defaults to Japanese for bundled section and category labels. */
+  locale?: "ja" | "en";
   selected?: string;
+  /** Whether the host provides its own color dialog. Omit to use the legacy palette, if supplied. */
+  colorPicker?: boolean;
   selectedColor?: string;
+  /** Optional six-digit hex preview color for a host-owned color ID. */
+  selectedColorValue?: string;
+  /** @deprecated Prefer colorPicker and a host dialog. */
   palette?: IconPickerColor[];
-  history?: Array<string | {id: string; colorId?: string}>;
+  history?: Array<string | {id: string; colorId?: string; colorValue?: string}>;
+}
+export interface IconPickerOpenColorMessage {
+  type: "open-color-picker";
+  requestId: number;
+  /** Selected icon ID. */
+  id: string;
+  colorId?: string;
+  /** Position relative to the picker's own viewport. */
+  anchor: {x: number; y: number; width: number; height: number};
+}
+export interface IconPickerColorResultMessage {
+  type: "color-picker-result";
+  requestId: number;
+  /** Omit to cancel; use null to reset to the default color. */
+  color?: {id: string; value?: string} | null;
 }
 export type IconPickerMessage =
   | {type: "ready"}
-  | {type: "selected"; id: string; colorId?: string}
+  | IconPickerOpenColorMessage
+  | {type: "selected"; id: string; colorId?: string; colorValue?: string}
   | {type: "cancel"};

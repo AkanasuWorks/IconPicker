@@ -7,8 +7,15 @@ const demoPalette=[
   {id:"gray",label:"灰",value:"#939aa6"},
 ];
 let layoutTag, layoutWrites=Promise.resolve();
-const embeddedPicker=window.parent!==window && new URLSearchParams(location.search).has("embedded");
+const params=new URLSearchParams(location.search);
+const embeddedPicker=window.parent!==window && params.has("embedded");
+const locale=params.get("lang")==="en" ? "en" : "ja";
 if(embeddedPicker) {
+  window.addEventListener("message", event=>{
+    if (event.source!==window.parent || event.origin!==location.origin ||
+        event.data?.type!=="icon-picker-color-result") return;
+    window.dispatchEvent(new MessageEvent("message",{data:{...event.data,type:"color-picker-result"}}));
+  });
   document.body.classList.add("embedded-picker");
   document.body.addEventListener("click",event=>{
     if(event.target===document.body)window.IconPickerHost.postMessage({type:"cancel"});
@@ -21,7 +28,13 @@ window.IconPickerHost = {
         const response = await fetch("/layout");
         if (!response.ok) throw new Error(await response.text());
         layoutTag=response.headers.get("ETag");
-        window.dispatchEvent(new MessageEvent("message",{data:{type:"load",layout:await response.json(),palette:demoPalette,history:JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]")}}));
+        const saved=JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]");
+        const history=saved.map(item=>typeof item==="string" ? item : {...item,
+          colorValue:item.colorValue ?? demoPalette.find(color=>color.id===item.colorId)?.value});
+        window.dispatchEvent(new MessageEvent("message",{data:{type:"load",layout:await response.json(),locale,
+          ...(embeddedPicker ? {colorPicker:params.get("color")!=="0"} : {palette:demoPalette}),history}}));
+      } else if (message.type === "open-color-picker" && embeddedPicker) {
+        window.parent.postMessage({...message,type:"icon-picker-open-color"},location.origin);
       } else if (message.type === "save") {
         const write=layoutWrites.then(async()=>{
           const response=await fetch("/layout",{method:"POST",headers:{
@@ -41,11 +54,11 @@ window.IconPickerHost = {
         window.dispatchEvent(new MessageEvent("message",{data:{type:"exported"}}));
       } else if (message.type === "selected") {
         const recent=JSON.parse(localStorage.getItem("iconPickerHistory") ?? "[]");
-        const entry={id:message.id,colorId:message.colorId};
+        const entry={id:message.id,colorId:message.colorId,colorValue:message.colorValue};
         const history=recent.map(value=>typeof value==="string" ? {id:value} : value);
         localStorage.setItem("iconPickerHistory",JSON.stringify([entry,...history.filter(item=>
           item && (item.id!==entry.id || item.colorId!==entry.colorId))].slice(0,14)));
-        if(embeddedPicker)window.parent.postMessage({type:"icon-picker-selected",id:message.id,colorId:message.colorId},location.origin);
+        if(embeddedPicker)window.parent.postMessage({...message,type:"icon-picker-selected"},location.origin);
         else document.getElementById("status").textContent=message.id;
       } else if (message.type === "cancel") {
         if(embeddedPicker)window.parent.postMessage({type:"icon-picker-cancel"},location.origin);

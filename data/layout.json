@@ -435,7 +435,8 @@
             "tabler:outline:sun-off",
             "tabler:outline:sunrise",
             "tabler:outline:sunset",
-            "tabler:outline:sunset-2"
+            "tabler:outline:sunset-2",
+            "tabler:outline:sun-arrow-up"
           ],
           "appearances": [
             {
@@ -456,7 +457,8 @@
               "id": "look-74b33be7-b442-4ec0-9796-9f08be5efe24",
               "name": "sunrise",
               "ids": [
-                "tabler:outline:sunrise"
+                "tabler:outline:sunrise",
+                "tabler:outline:sun-arrow-up"
               ],
               "basicIcon": "tabler:outline:sunrise"
             },
@@ -743,6 +745,51 @@
             "tabler:outline:ankh",
             "tabler:outline:venus"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:conjunction"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:jupiter"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:lunar-node"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:mercury"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:neptune"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:opposition"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:pluto"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:saturn"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:uranus"
+          ]
         }
       ]
     },
@@ -893,7 +940,10 @@
           "ids": [
             "tabler:outline:circuit-switch-open",
             "tabler:outline:circuit-pushbutton",
-            "tabler:outline:circuit-switch-closed"
+            "tabler:outline:circuit-switch-closed",
+            "tabler:outline:circuit-breaker",
+            "tabler:outline:circuit-pushbutton-nc",
+            "tabler:outline:circuit-switch-dpst"
           ]
         },
         {
@@ -909,7 +959,10 @@
         {
           "ids": [
             "tabler:outline:circuit-diode",
-            "tabler:outline:circuit-diode-zener"
+            "tabler:outline:circuit-diode-zener",
+            "tabler:outline:circuit-diode-schottky",
+            "tabler:outline:circuit-led",
+            "tabler:outline:circuit-photodiode"
           ]
         },
         {
@@ -920,17 +973,25 @@
         {
           "ids": [
             "tabler:outline:circuit-capacitor",
-            "tabler:outline:circuit-capacitor-polarized"
+            "tabler:outline:circuit-capacitor-polarized",
+            "tabler:outline:circuit-capacitor-variable"
           ]
         },
         {
           "ids": [
-            "tabler:outline:circuit-inductor"
+            "tabler:outline:circuit-inductor",
+            "tabler:outline:circuit-inductor-core",
+            "tabler:outline:circuit-transformer"
           ]
         },
         {
           "ids": [
-            "tabler:outline:circuit-resistor"
+            "tabler:outline:circuit-resistor",
+            "tabler:outline:circuit-resistor-iec",
+            "tabler:outline:circuit-resistor-variable",
+            "tabler:outline:circuit-photoresistor",
+            "tabler:outline:circuit-potentiometer",
+            "tabler:outline:circuit-thermistor"
           ]
         },
         {
@@ -946,7 +1007,98 @@
         {
           "ids": [
             "tabler:outline:circuit-ground",
-            "tabler:outline:circuit-ground-digital"
+            "tabler:outline:circuit-ground-digital",
+            "tabler:outline:circuit-ground-chassis"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-source-ac",
+            "tabler:outline:circuit-source-dc",
+            "tabler:outline:circuit-source-current"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-transistor-npn",
+            "tabler:outline:circuit-transistor-pnp",
+            "tabler:outline:circuit-mosfet-n",
+            "tabler:outline:circuit-mosfet-p"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-thyristor",
+            "tabler:outline:circuit-triac"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-buzzer",
+            "tabler:outline:circuit-speaker",
+            "tabler:outline:circuit-microphone"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-junction",
+            "tabler:outline:circuit-terminal",
+            "tabler:outline:circuit-wire-crossing"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-antenna"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-crystal"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-fuse"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-galvanometer"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-generator"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-heater"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-ohmmeter"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-opamp"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-oscilloscope"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-relay"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-wattmeter"
           ]
         }
       ]
@@ -1329,7 +1481,8 @@
             "tabler:outline:route-off",
             "tabler:outline:route-2",
             "tabler:outline:route-x-2",
-            "tabler:outline:route-square-2"
+            "tabler:outline:route-square-2",
+            "tabler:outline:route-text"
           ],
           "appearances": [
             {
@@ -1339,7 +1492,8 @@
                 "tabler:outline:route",
                 "tabler:outline:route-x",
                 "tabler:outline:route-square",
-                "tabler:outline:route-off"
+                "tabler:outline:route-off",
+                "tabler:outline:route-text"
               ],
               "basicIcon": "tabler:outline:route"
             },
@@ -1694,6 +1848,11 @@
           "ids": [
             "tabler:outline:smart-home",
             "tabler:outline:smart-home-off"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:building-garage"
           ]
         }
       ]
@@ -3828,6 +3987,56 @@
           "ids": [
             "tabler:outline:brand-infakt"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-anthropic"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-claude"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-cohere"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-deepseek"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-google-gemini"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-grok"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-hugging-face"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-midjourney"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-qwen"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-stability-ai"
+          ]
         }
       ]
     },
@@ -4435,7 +4644,8 @@
             "tabler:outline:file-type-vue",
             "tabler:outline:file-type-xls",
             "tabler:outline:file-type-xml",
-            "tabler:outline:file-type-zip"
+            "tabler:outline:file-type-zip",
+            "tabler:outline:file-eye"
           ],
           "appearances": [
             {
@@ -4510,7 +4720,8 @@
                 "tabler:outline:file-off",
                 "tabler:outline:file-code-2",
                 "tabler:outline:file-horizontal",
-                "tabler:outline:file-zip"
+                "tabler:outline:file-zip",
+                "tabler:outline:file-eye"
               ],
               "basicIcon": "tabler:outline:file"
             },
@@ -4859,7 +5070,8 @@
             "tabler:outline:list-details",
             "tabler:outline:list-letters",
             "tabler:outline:list-numbers",
-            "tabler:outline:list-tree"
+            "tabler:outline:list-tree",
+            "tabler:outline:list-ai"
           ]
         },
         {
@@ -5106,7 +5318,8 @@
         {
           "ids": [
             "tabler:outline:terminal",
-            "tabler:outline:terminal-2"
+            "tabler:outline:terminal-2",
+            "tabler:outline:terminal-ai"
           ]
         },
         {
@@ -5595,7 +5808,8 @@
             "tabler:outline:database-leak",
             "tabler:outline:database-smile",
             "tabler:outline:database-up",
-            "tabler:outline:database-off"
+            "tabler:outline:database-off",
+            "tabler:outline:database-ai"
           ]
         },
         {
@@ -5629,7 +5843,8 @@
             "tabler:outline:table-row",
             "tabler:outline:table-shortcut",
             "tabler:outline:table-up",
-            "tabler:outline:table-off"
+            "tabler:outline:table-off",
+            "tabler:outline:table-ai"
           ]
         },
         {
@@ -5670,7 +5885,13 @@
             "tabler:outline:border-vertical",
             "tabler:outline:border-left",
             "tabler:outline:border-outer",
-            "tabler:outline:border-inner"
+            "tabler:outline:border-inner",
+            "tabler:outline:border-all-open-bottom",
+            "tabler:outline:border-all-open-left",
+            "tabler:outline:border-all-open-right",
+            "tabler:outline:border-all-open-top",
+            "tabler:outline:border-all-split-horizontal",
+            "tabler:outline:border-all-split-vertical"
           ],
           "basicIcon": "tabler:outline:border-all"
         },
@@ -5984,7 +6205,8 @@
             "tabler:outline:server-spark",
             "tabler:outline:server-bolt",
             "tabler:outline:server-cog",
-            "tabler:outline:server-off"
+            "tabler:outline:server-off",
+            "tabler:outline:self-hosting"
           ]
         },
         {
@@ -6022,7 +6244,8 @@
         {
           "ids": [
             "tabler:outline:key",
-            "tabler:outline:key-off"
+            "tabler:outline:key-off",
+            "tabler:outline:rotate-key"
           ]
         },
         {
@@ -6695,7 +6918,8 @@
         },
         {
           "ids": [
-            "tabler:outline:selector"
+            "tabler:outline:selector",
+            "tabler:outline:selector-off"
           ]
         },
         {
@@ -6797,7 +7021,8 @@
             "tabler:outline:world-longitude",
             "tabler:outline:world-up",
             "tabler:outline:world-upload",
-            "tabler:outline:world-off"
+            "tabler:outline:world-off",
+            "tabler:outline:world-ai"
           ]
         },
         {
@@ -6851,7 +7076,9 @@
             "tabler:outline:users-dollar",
             "tabler:outline:users-down",
             "tabler:outline:users-up",
-            "tabler:outline:users-group"
+            "tabler:outline:users-group",
+            "tabler:outline:user-ai",
+            "tabler:outline:users-ai"
           ],
           "appearances": [
             {
@@ -6886,7 +7113,8 @@
                 "tabler:outline:user-down",
                 "tabler:outline:user-screen",
                 "tabler:outline:user-up",
-                "tabler:outline:user-off"
+                "tabler:outline:user-off",
+                "tabler:outline:user-ai"
               ],
               "basicIcon": "tabler:outline:user"
             },
@@ -6913,7 +7141,8 @@
                 "tabler:outline:users-pause",
                 "tabler:outline:users-dollar",
                 "tabler:outline:users-down",
-                "tabler:outline:users-up"
+                "tabler:outline:users-up",
+                "tabler:outline:users-ai"
               ],
               "basicIcon": "tabler:outline:users"
             },
@@ -6963,7 +7192,8 @@
         {
           "ids": [
             "tabler:outline:qrcode",
-            "tabler:outline:qrcode-off"
+            "tabler:outline:qrcode-off",
+            "tabler:outline:qr-code-frame"
           ]
         },
         {
@@ -7012,7 +7242,8 @@
         {
           "ids": [
             "tabler:outline:barcode",
-            "tabler:outline:barcode-off"
+            "tabler:outline:barcode-off",
+            "tabler:outline:barcode-bars"
           ]
         },
         {
@@ -7713,6 +7944,14 @@
           "ids": [
             "tabler:outline:spacing-vertical"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:square-corner-bottom-left",
+            "tabler:outline:square-corner-bottom-right",
+            "tabler:outline:square-corner-top-left",
+            "tabler:outline:square-corner-top-right"
+          ]
         }
       ]
     },
@@ -7789,6 +8028,11 @@
         {
           "ids": [
             "tabler:outline:brand-graphql"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bash"
           ]
         }
       ]
@@ -8284,6 +8528,36 @@
           "ids": [
             "tabler:outline:brand-zeit"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-arch-linux"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-fedora"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-kali-linux"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-linux-mint"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-linux"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-nginx"
+          ]
         }
       ]
     },
@@ -8406,7 +8680,8 @@
             "tabler:outline:eye-dotted",
             "tabler:outline:eye-down",
             "tabler:outline:eye-up",
-            "tabler:outline:eye-off"
+            "tabler:outline:eye-off",
+            "tabler:outline:eye-file"
           ]
         },
         {
@@ -9386,6 +9661,11 @@
           "ids": [
             "tabler:outline:door-hanger"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:faucet"
+          ]
         }
       ]
     },
@@ -9488,7 +9768,8 @@
         {
           "ids": [
             "tabler:outline:gift",
-            "tabler:outline:gift-off"
+            "tabler:outline:gift-off",
+            "tabler:outline:gift-open"
           ]
         },
         {
@@ -10032,7 +10313,8 @@
           "ids": [
             "tabler:outline:pin",
             "tabler:outline:pinned",
-            "tabler:outline:pinned-off"
+            "tabler:outline:pinned-off",
+            "tabler:outline:pin-off"
           ],
           "appearances": [
             {
@@ -10041,7 +10323,8 @@
               "ids": [
                 "tabler:outline:pin",
                 "tabler:outline:pinned",
-                "tabler:outline:pinned-off"
+                "tabler:outline:pinned-off",
+                "tabler:outline:pin-off"
               ],
               "basicIcon": "tabler:outline:pinned"
             }
@@ -10756,7 +11039,8 @@
             "tabler:outline:calendar-up",
             "tabler:outline:calendar-user",
             "tabler:outline:calendar-off",
-            "tabler:outline:mail-forward"
+            "tabler:outline:mail-forward",
+            "tabler:outline:calendar-ai"
           ]
         },
         {
@@ -11116,6 +11400,11 @@
           "ids": [
             "tabler:outline:photo-video"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:box-shapes"
+          ]
         }
       ]
     },
@@ -11150,7 +11439,8 @@
             "tabler:outline:music-discount",
             "tabler:outline:music-down",
             "tabler:outline:music-up",
-            "tabler:outline:music-off"
+            "tabler:outline:music-off",
+            "tabler:outline:music-ai"
           ]
         },
         {
@@ -11309,7 +11599,8 @@
             "tabler:outline:video",
             "tabler:outline:video-plus",
             "tabler:outline:video-minus",
-            "tabler:outline:video-off"
+            "tabler:outline:video-off",
+            "tabler:outline:video-conference"
           ]
         },
         {
@@ -11851,7 +12142,6 @@
             "tabler:outline:pencil-ai",
             "tabler:outline:pencil-discount",
             "tabler:outline:pencil-down",
-            "tabler:outline:pencil-ruler",
             "tabler:outline:pencil-up",
             "tabler:outline:pencil-off"
           ]
@@ -12176,7 +12466,8 @@
       "families": [
         {
           "ids": [
-            "tabler:outline:number"
+            "tabler:outline:number",
+            "tabler:outline:number-100-dots"
           ]
         },
         {
@@ -12620,7 +12911,8 @@
             "tabler:outline:brackets-off",
             "tabler:outline:brackets-contain",
             "tabler:outline:brackets-contain-end",
-            "tabler:outline:brackets-contain-start"
+            "tabler:outline:brackets-contain-start",
+            "tabler:outline:braces-if"
           ],
           "appearances": [
             {
@@ -12637,7 +12929,8 @@
               "name": "braces",
               "ids": [
                 "tabler:outline:braces",
-                "tabler:outline:braces-off"
+                "tabler:outline:braces-off",
+                "tabler:outline:braces-if"
               ],
               "basicIcon": "tabler:outline:braces"
             },
@@ -13022,7 +13315,8 @@
             "tabler:outline:circle-dotted-letter-y",
             "tabler:outline:circle-dotted-letter-z",
             "tabler:outline:circle-dotted-letter-x",
-            "tabler:outline:code-circle"
+            "tabler:outline:code-circle",
+            "tabler:outline:circles-dots"
           ],
           "appearances": [
             {
@@ -13092,7 +13386,8 @@
                 "tabler:outline:code-circle",
                 "tabler:outline:circle-triangle",
                 "tabler:outline:circles",
-                "tabler:outline:circle-stop"
+                "tabler:outline:circle-stop",
+                "tabler:outline:circles-dots"
               ]
             },
             {
@@ -14112,6 +14407,13 @@
         {
           "ids": [
             "tabler:outline:chart-treemap"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:gaussian-distribution",
+            "tabler:outline:triangular-distribution",
+            "tabler:outline:uniform-distribution"
           ]
         }
       ]
@@ -15727,7 +16029,8 @@
             "tabler:outline:books",
             "tabler:outline:books-off",
             "tabler:outline:notebook",
-            "tabler:outline:notebook-off"
+            "tabler:outline:notebook-off",
+            "tabler:outline:book-ai"
           ],
           "appearances": [
             {
@@ -15736,7 +16039,8 @@
               "ids": [
                 "tabler:outline:book",
                 "tabler:outline:book-off",
-                "tabler:outline:api-book"
+                "tabler:outline:api-book",
+                "tabler:outline:book-ai"
               ],
               "basicIcon": "tabler:outline:book"
             },
@@ -15780,7 +16084,8 @@
         {
           "ids": [
             "tabler:outline:notes",
-            "tabler:outline:notes-off"
+            "tabler:outline:notes-off",
+            "tabler:outline:notes-ai"
           ]
         },
         {
@@ -16197,6 +16502,11 @@
           "ids": [
             "tabler:outline:olympic-torch"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:muscle-bicep"
+          ]
         }
       ]
     },
@@ -16390,7 +16700,9 @@
         {
           "ids": [
             "tabler:outline:robot",
-            "tabler:outline:robot-off"
+            "tabler:outline:robot-off",
+            "tabler:outline:robot-ai",
+            "tabler:outline:robot-user"
           ]
         },
         {
@@ -35764,8 +36076,6 @@
       "tabler:outline:circle-stop"
     ],
     "pairedIcons": {
-      "tabler:outline:pencil": "tabler:outline:pencil-ruler",
-      "tabler:outline:pencil-ruler": "tabler:outline:pencil",
       "tabler:outline:square-rounded": "tabler:outline:photo-square-rounded",
       "tabler:outline:photo-square-rounded": "tabler:outline:square-rounded",
       "tabler:outline:pentagon": "tabler:outline:photo-pentagon",
@@ -35810,7 +36120,6 @@
       ]
     },
     "movedToPair": {
-      "tabler:outline:pencil-ruler": "tabler:outline:pencil",
       "tabler:outline:photo-square-rounded": "tabler:outline:square-rounded",
       "tabler:outline:photo-pentagon": "tabler:outline:pentagon",
       "tabler:outline:sun-moon": "tabler:outline:sun",
@@ -35833,8 +36142,7 @@
       "tabler:outline:plus|tabler:outline:plus-equal": "tabler:outline:equal",
       "tabler:outline:plus|tabler:outline:plus-minus": "tabler:outline:minus",
       "tabler:outline:sticker|tabler:outline:sticker-smile": "tabler:outline:mood-smile",
-      "tabler:outline:circle|tabler:outline:circle-triangle": "tabler:outline:triangle",
-      "tabler:outline:pencil|tabler:outline:pencil-ruler": "tabler:outline:ruler-2"
+      "tabler:outline:circle|tabler:outline:circle-triangle": "tabler:outline:triangle"
     },
     "memberOrder": {
       "tabler:outline:mars": [

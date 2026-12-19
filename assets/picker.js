@@ -6,6 +6,8 @@ let pickerMatrix;
 let framedLinks, catalogIds;
 const framedIcons=new Set();
 let layout, selected, history = [], observers = [];
+let catalogLocale = "ja";
+let generatedCatalog = false;
 function element(tag, text) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -61,52 +63,102 @@ function iconButton(id, choose) {
   button.onclick = choose;
   return button;
 }
-let palette=[],selectedColor;
+let palette=[],selectedColor,selectedColorValue;
+let hostColorPicker=false, colorRequestId=0, pendingColorRequest;
+const validColorValue=value=>typeof value==="string" && /^#[0-9a-f]{6}$/i.test(value);
+function currentColorValue() {
+  return hostColorPicker ? selectedColorValue : palette.find(color=>color.id===selectedColor)?.value;
+}
+function updateColorControl() {
+  const trigger=$("icon-color").querySelector(".icon-color-trigger");
+  if (!trigger) return;
+  const value=currentColorValue();
+  if (value) trigger.style.setProperty("--swatch",value);
+  else trigger.style.removeProperty("--swatch");
+  trigger.disabled=!selected;
+}
+function setColor(id,value) {
+  selectedColor=id;
+  selectedColorValue=validColorValue(value) ? value : undefined;
+  updateSelectionPreview();
+}
 function updatePalette() {
   const control=$("icon-color");
-  if(!control)return;
-  control.hidden=!palette.length;
-  const selected=palette.find(color=>color.id===selectedColor);
-  const trigger=element("button","色");
+  control.replaceChildren();
+  control.hidden=!hostColorPicker && !palette.length;
+  if (control.hidden) return;
+  const trigger=element("button");
+  trigger.className="icon-color-trigger";
   trigger.type="button";
-  trigger.setAttribute("aria-label","アイコンの色");
+  trigger.title="アイコンの色を選択";
+  trigger.setAttribute("aria-label",trigger.title);
   trigger.setAttribute("aria-expanded","false");
-  const choices=element("div");
-  choices.className="icon-color-palette";
-  choices.hidden=true;
-  trigger.onclick=()=>{
-    choices.hidden=!choices.hidden;
-    trigger.setAttribute("aria-expanded",String(!choices.hidden));
-  };
-  if(selected)trigger.style.color=selected.value;
-  for(const color of [{label:"既定色"},...palette]){
-    const swatch=element("button",color.value ? "" : "既定");
-    swatch.type="button";
-    swatch.title=color.label;
-    swatch.setAttribute("aria-label",color.label);
-    swatch.setAttribute("aria-pressed",String(color.id===selectedColor));
-    if(color.value)swatch.style.setProperty("--swatch",color.value);
-    swatch.onclick=()=>{selectedColor=color.id;updatePalette();updateSelectionPreview();$("icon-color").firstChild.focus();};
-    choices.append(swatch);
+  control.append(trigger);
+  if (hostColorPicker) {
+    trigger.setAttribute("aria-haspopup","dialog");
+    trigger.onclick=()=>{
+      if (!selected || pendingColorRequest!==undefined) return;
+      closeVariants();
+      const rect=trigger.getBoundingClientRect();
+      pendingColorRequest=++colorRequestId;
+      trigger.setAttribute("aria-expanded","true");
+      host.postMessage({type:"open-color-picker",requestId:pendingColorRequest,id:selected,
+        colorId:selectedColor,anchor:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}});
+    };
+  } else {
+    const choices=element("div");
+    choices.className="icon-color-palette";
+    choices.id="legacy-icon-color-choices";
+    choices.hidden=true;
+    trigger.setAttribute("aria-controls",choices.id);
+    const toggle=open=>{
+      choices.hidden=!open;
+      trigger.setAttribute("aria-expanded",String(open));
+    };
+    trigger.onclick=()=>toggle(choices.hidden);
+    for (const color of [{label:"既定色"},...palette]) {
+      const swatch=element("button",color.value ? "" : "既定");
+      swatch.type="button";
+      swatch.title=color.label;
+      swatch.setAttribute("aria-label",color.label);
+      swatch.setAttribute("aria-pressed",String(color.id===selectedColor));
+      if (color.value) swatch.style.setProperty("--swatch",color.value);
+      swatch.onclick=()=>{
+        setColor(color.id);
+        for (const item of choices.children) item.setAttribute("aria-pressed",String(item===swatch));
+        toggle(false);
+        trigger.focus();
+      };
+      choices.append(swatch);
+    }
+    control.append(choices);
+    control.onfocusout=event=>{if (!control.contains(event.relatedTarget)) toggle(false);};
+    control.onkeydown=event=>{
+      if (event.key!=="Escape" || choices.hidden) return;
+      event.stopPropagation();
+      toggle(false);
+      trigger.focus();
+    };
   }
-  control.replaceChildren(trigger,choices);
-  control.onfocusout=event=>{
-    if(!control.contains(event.relatedTarget)){choices.hidden=true;trigger.setAttribute("aria-expanded","false");}
-  };
+  updateColorControl();
 }
 function updateSelectionPreview() {
   const preview=$("selection-preview");
-  preview.replaceChildren();
+  const name=$("selection-name");
+  preview.querySelector(":scope > svg")?.remove();
   $("confirm-selection").disabled=!selected;
-  if(!selected) {
-    preview.textContent="未選択";
+  updateColorControl();
+  if (!selected) {
+    name.textContent="未選択";
+    preview.removeAttribute("title");
     return;
   }
   const icon=library.get(selected);
   const previewIcon=iconButton(selected,()=>{}).firstChild;
-  const color=palette.find(item=>item.id===selectedColor);
-  if(color)previewIcon.style.color=color.value;
-  preview.append(previewIcon,element("span",icon.name));
+  const color=currentColorValue();
+  if (color) previewIcon.style.color=color;
+  preview.prepend(previewIcon);
+  name.textContent=icon.name;
   preview.title=icon.name;
 }
 function choose(id) {
@@ -120,7 +172,8 @@ function choose(id) {
 function confirmSelection() {
   if(!selected)return;
   closeVariants();
-  host.postMessage({type:"selected",id:selected,...(selectedColor ? {colorId:selectedColor} : {})});
+  host.postMessage({type:"selected",id:selected,...(selectedColor ? {colorId:selectedColor} : {}),
+    ...(hostColorPicker && selectedColorValue ? {colorValue:selectedColorValue} : {})});
 }
 function characterHub(kind,characters) {
   const candidates=characters.filter(item=>item.kind===kind);
@@ -1231,14 +1284,16 @@ function draw() {
     recent.append(element("h2", "履歴"));
     const grid = element("div");
     grid.className = "icons";
-    for (const {id,colorId} of history) {
-      const color=palette.find(item=>item.id===colorId);
+    for (const {id,colorId,colorValue} of history) {
+      const color=hostColorPicker ? {id:colorId,value:colorValue,label:colorId}
+        : palette.find(item=>item.id===colorId);
       const button=iconButton(id,()=>{
         selectedColor=color?.id;
+        selectedColorValue=color?.value;
         updatePalette();
         choose(id);
       });
-      if(color) {
+      if (color?.value) {
         button.style.color=color.value;
         button.setAttribute("aria-label",button.dataset.iconName+" · "+color.label);
       }
@@ -1251,8 +1306,12 @@ function draw() {
   const outlineEntries=[];
   outlineCategory ??= categories[0];
   for (const section of sections) {
+    const englishName = window.IconPickerSectionLabels?.sectionEnglish(section, generatedCatalog);
+    const translatedName = catalogLocale === "en" ? englishName : undefined;
+    const sectionName = translatedName ?? section.name;
+    const names = [section.name.toLowerCase(), englishName?.toLowerCase()];
     const families = section.families.filter(family =>
-      !query.length || query.every(word => section.name.toLowerCase().includes(word) ||
+      !query.length || query.every(word => names.some(name => name?.includes(word)) ||
         family.label?.toLowerCase().includes(word) ||
         family.ids.some(id => library.get(id).search.includes(word))));
     if (!families.length) continue;
@@ -1261,7 +1320,9 @@ function draw() {
     if (firstInCategory) {
       const details = element("details");
       details.open = category===outlineCategory;
-      const summary=element("summary",category);
+      const translatedCategory = catalogLocale === "en" ? window.IconPickerSectionLabels?.categoryEnglish(category) : undefined;
+      const summary=element("summary",translatedCategory ?? category);
+      if (translatedCategory) summary.lang = "en";
       summary.onclick=event=>{
         event.preventDefault();
         const opening=!details.open;
@@ -1276,12 +1337,15 @@ function draw() {
     const block = element("section");
     block.dataset.section = section.id;
     block.classList.toggle("category-start",firstInCategory && categoryNodes.size>1);
-    const jump = element("button", section.name);
+    const jump = element("button", sectionName);
+    if (translatedName) jump.lang = "en";
     outlineEntries.push({block,button:jump,category});
     categoryNodes.get(category).append(jump);
     const grid = element("div");
     grid.className = "icons";
-    block.append(element("h2", section.name), grid);
+    const heading = element("h2", sectionName);
+    if (translatedName) heading.lang = "en";
+    block.append(heading, grid);
     $("catalog").append(block);
     let cursor = 0;
     const sentinel = element("div");
@@ -1323,20 +1387,40 @@ function draw() {
 }
 window.addEventListener("message", event => {
   const message = event.data;
-  if (message.type !== "load") return;
+  if (message?.type==="color-picker-result") {
+    if (!hostColorPicker || pendingColorRequest===undefined || message.requestId!==pendingColorRequest) return;
+    pendingColorRequest=undefined;
+    if (message.color===null) setColor();
+    else if (message.color && typeof message.color.id==="string" && message.color.id) {
+      setColor(message.color.id,message.color.value);
+    }
+    const trigger=$("icon-color").querySelector(".icon-color-trigger");
+    trigger.setAttribute("aria-expanded","false");
+    trigger.focus();
+    return;
+  }
+  if (message?.type !== "load") return;
   try {
     const existing = message.layout ?? model.initial(library.icons, library.groups);
-    model.validate(existing, library.icons);
+    const { complete } = model.validatePickerLayout(existing, library);
     IconPickerVariants.validate(existing);
-    layout = model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification);
+    layout = complete ? model.prepareLayout(existing, library.icons, library.groups, IconPickerClassification) : existing;
+    catalogLocale = message.locale === "en" ? "en" : "ja";
+    generatedCatalog = message.layout == null;
     pickerMatrix=model.matrix(layout);
     framedLinks ??= indexFramedIcons();
     catalogIds=new Set(layout.sections.flatMap(section=>section.families.flatMap(family=>family.ids)));
     selected = message.selected && library.get(message.selected) ? message.selected : undefined;
-    palette=Array.isArray(message.palette) ? message.palette.filter(color=>color &&
+    pendingColorRequest=undefined;
+    $("icon-color").onfocusout=null;
+    $("icon-color").onkeydown=null;
+    hostColorPicker=typeof message.colorPicker==="boolean" && message.colorPicker;
+    palette=message.colorPicker===undefined && Array.isArray(message.palette) ? message.palette.filter(color=>color &&
       typeof color.id==="string" && typeof color.label==="string" &&
       typeof color.value==="string" && /^#[0-9a-f]{6}$/i.test(color.value)) : [];
-    selectedColor=palette.some(color=>color.id===message.selectedColor) ? message.selectedColor : undefined;
+    selectedColor=(hostColorPicker && typeof message.selectedColor==="string") ||
+      palette.some(color=>color.id===message.selectedColor) ? message.selectedColor : undefined;
+    selectedColorValue=selectedColor && validColorValue(message.selectedColorValue) ? message.selectedColorValue : undefined;
     updatePalette();
     updateSelectionPreview();
     const recent=new Map();
@@ -1344,8 +1428,9 @@ window.addEventListener("message", event => {
       const item=typeof value==="string" ? {id:value} : value;
       if(!item || !library.get(item.id))continue;
       const colorId=typeof item.colorId==="string" ? item.colorId : undefined;
+      const colorValue=colorId && validColorValue(item.colorValue) ? item.colorValue : undefined;
       const key=JSON.stringify([item.id,colorId]);
-      if(!recent.has(key))recent.set(key,{id:item.id,colorId});
+      if(!recent.has(key))recent.set(key,{id:item.id,colorId,colorValue});
       if(recent.size===14)break;
     }
     history=[...recent.values()];
@@ -1359,6 +1444,7 @@ $("cancel").onclick = () => host.postMessage({type:"cancel"});
 $("confirm-selection").onclick = confirmSelection;
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
+    if (pendingColorRequest!==undefined) return;
     if (activeCharacterKind && !$("variants").hidden) {activeCharacterKind=undefined;renderVariants();}
     else if (!$("variants").hidden) closeVariants();
     else host.postMessage({type:"cancel"});
