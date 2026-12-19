@@ -449,7 +449,8 @@
                 "tabler:outline:sun-low",
                 "tabler:outline:sun-moon",
                 "tabler:outline:sun-wind",
-                "tabler:outline:sun-off"
+                "tabler:outline:sun-off",
+                "tabler:outline:sun-arrow-up"
               ],
               "basicIcon": "tabler:outline:sun"
             },
@@ -457,8 +458,7 @@
               "id": "look-74b33be7-b442-4ec0-9796-9f08be5efe24",
               "name": "sunrise",
               "ids": [
-                "tabler:outline:sunrise",
-                "tabler:outline:sun-arrow-up"
+                "tabler:outline:sunrise"
               ],
               "basicIcon": "tabler:outline:sunrise"
             },
@@ -741,9 +741,31 @@
         },
         {
           "ids": [
+            "tabler:outline:mercury",
+            "tabler:outline:venus",
             "tabler:outline:mars",
-            "tabler:outline:ankh",
-            "tabler:outline:venus"
+            "tabler:outline:jupiter",
+            "tabler:outline:saturn",
+            "tabler:outline:uranus",
+            "tabler:outline:neptune",
+            "tabler:outline:pluto"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:mars",
+                "tabler:outline:venus",
+                "tabler:outline:jupiter",
+                "tabler:outline:saturn",
+                "tabler:outline:uranus",
+                "tabler:outline:pluto",
+                "tabler:outline:mercury",
+                "tabler:outline:neptune"
+              ],
+              "basicIcon": "tabler:outline:mercury"
+            }
           ]
         },
         {
@@ -753,42 +775,12 @@
         },
         {
           "ids": [
-            "tabler:outline:jupiter"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:lunar-node"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:mercury"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:neptune"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:opposition"
           ]
         },
         {
           "ids": [
-            "tabler:outline:pluto"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:saturn"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:uranus"
+            "tabler:outline:lunar-node"
           ]
         }
       ]
@@ -938,36 +930,88 @@
         },
         {
           "ids": [
+            "tabler:outline:circuit-source-ac",
+            "tabler:outline:circuit-source-dc",
+            "tabler:outline:circuit-source-current"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-generator"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-junction",
+            "tabler:outline:circuit-terminal",
+            "tabler:outline:circuit-wire-crossing"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-ground",
+            "tabler:outline:circuit-ground-digital",
+            "tabler:outline:circuit-ground-chassis"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:circuit-switch-open",
             "tabler:outline:circuit-pushbutton",
             "tabler:outline:circuit-switch-closed",
             "tabler:outline:circuit-breaker",
             "tabler:outline:circuit-pushbutton-nc",
-            "tabler:outline:circuit-switch-dpst"
-          ]
-        },
-        {
-          "ids": [
+            "tabler:outline:circuit-switch-dpst",
             "tabler:outline:circuit-changeover"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:circuit-switch-open",
+                "tabler:outline:circuit-switch-closed",
+                "tabler:outline:circuit-breaker",
+                "tabler:outline:circuit-switch-dpst"
+              ]
+            },
+            {
+              "id": "look-9ff95991-eaad-44fc-ac39-5ff38eec78fe",
+              "name": "系統",
+              "ids": [
+                "tabler:outline:circuit-pushbutton-nc",
+                "tabler:outline:circuit-pushbutton"
+              ],
+              "basicIcon": "tabler:outline:circuit-pushbutton"
+            },
+            {
+              "id": "look-circuit-changeover",
+              "name": "切替",
+              "ids": [
+                "tabler:outline:circuit-changeover"
+              ],
+              "basicIcon": "tabler:outline:circuit-changeover"
+            }
           ]
         },
         {
           "ids": [
-            "tabler:outline:circuit-bulb"
+            "tabler:outline:circuit-relay"
           ]
         },
         {
           "ids": [
-            "tabler:outline:circuit-diode",
-            "tabler:outline:circuit-diode-zener",
-            "tabler:outline:circuit-diode-schottky",
-            "tabler:outline:circuit-led",
-            "tabler:outline:circuit-photodiode"
+            "tabler:outline:circuit-fuse"
           ]
         },
         {
           "ids": [
-            "tabler:outline:circuit-motor"
+            "tabler:outline:circuit-resistor",
+            "tabler:outline:circuit-resistor-iec",
+            "tabler:outline:circuit-resistor-variable",
+            "tabler:outline:circuit-photoresistor",
+            "tabler:outline:circuit-thermistor",
+            "tabler:outline:circuit-potentiometer"
           ]
         },
         {
@@ -986,36 +1030,16 @@
         },
         {
           "ids": [
-            "tabler:outline:circuit-resistor",
-            "tabler:outline:circuit-resistor-iec",
-            "tabler:outline:circuit-resistor-variable",
-            "tabler:outline:circuit-photoresistor",
-            "tabler:outline:circuit-potentiometer",
-            "tabler:outline:circuit-thermistor"
+            "tabler:outline:circuit-crystal"
           ]
         },
         {
           "ids": [
-            "tabler:outline:circuit-ammeter"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-voltmeter"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-ground",
-            "tabler:outline:circuit-ground-digital",
-            "tabler:outline:circuit-ground-chassis"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-source-ac",
-            "tabler:outline:circuit-source-dc",
-            "tabler:outline:circuit-source-current"
+            "tabler:outline:circuit-diode",
+            "tabler:outline:circuit-diode-zener",
+            "tabler:outline:circuit-diode-schottky",
+            "tabler:outline:circuit-led",
+            "tabler:outline:circuit-photodiode"
           ]
         },
         {
@@ -1024,12 +1048,51 @@
             "tabler:outline:circuit-transistor-pnp",
             "tabler:outline:circuit-mosfet-n",
             "tabler:outline:circuit-mosfet-p"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:circuit-transistor-npn",
+                "tabler:outline:circuit-transistor-pnp"
+              ]
+            },
+            {
+              "id": "look-145ec369-001e-4582-8d89-2498cd8bf81a",
+              "name": "系統",
+              "ids": [
+                "tabler:outline:circuit-mosfet-n",
+                "tabler:outline:circuit-mosfet-p"
+              ],
+              "basicIcon": "tabler:outline:circuit-mosfet-n"
+            }
           ]
         },
         {
           "ids": [
             "tabler:outline:circuit-thyristor",
             "tabler:outline:circuit-triac"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-opamp"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-bulb"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-heater"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:circuit-motor"
           ]
         },
         {
@@ -1041,64 +1104,17 @@
         },
         {
           "ids": [
-            "tabler:outline:circuit-junction",
-            "tabler:outline:circuit-terminal",
-            "tabler:outline:circuit-wire-crossing"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:circuit-antenna"
           ]
         },
         {
           "ids": [
-            "tabler:outline:circuit-crystal"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-fuse"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-galvanometer"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-generator"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-heater"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-ohmmeter"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-opamp"
-          ]
-        },
-        {
-          "ids": [
+            "tabler:outline:circuit-ammeter",
+            "tabler:outline:circuit-voltmeter",
+            "tabler:outline:circuit-ohmmeter",
+            "tabler:outline:circuit-wattmeter",
+            "tabler:outline:circuit-galvanometer",
             "tabler:outline:circuit-oscilloscope"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-relay"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:circuit-wattmeter"
           ]
         }
       ]
@@ -1481,8 +1497,7 @@
             "tabler:outline:route-off",
             "tabler:outline:route-2",
             "tabler:outline:route-x-2",
-            "tabler:outline:route-square-2",
-            "tabler:outline:route-text"
+            "tabler:outline:route-square-2"
           ],
           "appearances": [
             {
@@ -1492,8 +1507,7 @@
                 "tabler:outline:route",
                 "tabler:outline:route-x",
                 "tabler:outline:route-square",
-                "tabler:outline:route-off",
-                "tabler:outline:route-text"
+                "tabler:outline:route-off"
               ],
               "basicIcon": "tabler:outline:route"
             },
@@ -1506,6 +1520,27 @@
                 "tabler:outline:route-square-2"
               ],
               "basicIcon": "tabler:outline:route-2"
+            }
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:route-text"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "route",
+              "ids": [
+                "tabler:outline:route-text"
+              ],
+              "basicIcon": null
+            },
+            {
+              "id": "appearance-route-2-0",
+              "name": "route-2",
+              "ids": [],
+              "basicIcon": null
             }
           ]
         }
@@ -1809,6 +1844,11 @@
         },
         {
           "ids": [
+            "tabler:outline:building-garage"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:car-garage"
           ]
         },
@@ -1848,11 +1888,6 @@
           "ids": [
             "tabler:outline:smart-home",
             "tabler:outline:smart-home-off"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:building-garage"
           ]
         }
       ]
@@ -2829,7 +2864,43 @@
             "tabler:outline:brand-firebase",
             "tabler:outline:brand-flutter",
             "tabler:outline:brand-youtube",
-            "tabler:outline:brand-youtube-kids"
+            "tabler:outline:brand-youtube-kids",
+            "tabler:outline:brand-google-gemini"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:brand-google",
+                "tabler:outline:brand-google-play",
+                "tabler:outline:brand-google-analytics",
+                "tabler:outline:brand-google-big-query",
+                "tabler:outline:brand-google-drive",
+                "tabler:outline:brand-google-fit",
+                "tabler:outline:brand-google-home",
+                "tabler:outline:brand-google-maps",
+                "tabler:outline:brand-google-one",
+                "tabler:outline:brand-google-photos",
+                "tabler:outline:brand-google-podcasts",
+                "tabler:outline:brand-chrome",
+                "tabler:outline:brand-gmail",
+                "tabler:outline:brand-android",
+                "tabler:outline:brand-firebase",
+                "tabler:outline:brand-flutter",
+                "tabler:outline:brand-youtube",
+                "tabler:outline:brand-youtube-kids"
+              ],
+              "basicIcon": "tabler:outline:brand-google"
+            },
+            {
+              "id": "look-brand-gemini",
+              "name": "Gemini",
+              "ids": [
+                "tabler:outline:brand-google-gemini"
+              ],
+              "basicIcon": "tabler:outline:brand-google-gemini"
+            }
           ]
         },
         {
@@ -2870,13 +2941,127 @@
         },
         {
           "ids": [
+            "tabler:outline:brand-amazon",
+            "tabler:outline:brand-aws"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-samsungpass"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-my-oppo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-blackberry"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-amd"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-appgallery"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-firefox"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-opera"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-arc"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-vivaldi"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-yahoo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-baidu"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-yandex"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:brand-openai"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-amazon",
-            "tabler:outline:brand-aws"
+            "tabler:outline:brand-anthropic",
+            "tabler:outline:brand-claude"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "Anthropic",
+              "ids": [
+                "tabler:outline:brand-anthropic"
+              ],
+              "basicIcon": "tabler:outline:brand-anthropic"
+            },
+            {
+              "id": "look-brand-claude",
+              "name": "Claude",
+              "ids": [
+                "tabler:outline:brand-claude"
+              ],
+              "basicIcon": "tabler:outline:brand-claude"
+            }
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-cohere"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-deepseek"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-qwen"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-hugging-face"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-midjourney"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-stability-ai"
           ]
         },
         {
@@ -2889,38 +3074,35 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-firefox"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-yahoo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-adobe",
-            "tabler:outline:brand-adobe-after-effects",
-            "tabler:outline:brand-adobe-illustrator",
-            "tabler:outline:brand-adobe-indesign",
-            "tabler:outline:brand-adobe-photoshop",
-            "tabler:outline:brand-adobe-premiere",
-            "tabler:outline:brand-adobe-xd"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-figma"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-blender"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-wordpress"
+            "tabler:outline:brand-x",
+            "tabler:outline:brand-twitter",
+            "tabler:outline:brand-grok"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "X",
+              "ids": [
+                "tabler:outline:brand-x"
+              ],
+              "basicIcon": "tabler:outline:brand-x"
+            },
+            {
+              "id": "look-brand-twitter",
+              "name": "Twitter",
+              "ids": [
+                "tabler:outline:brand-twitter"
+              ],
+              "basicIcon": "tabler:outline:brand-twitter"
+            },
+            {
+              "id": "look-brand-grok",
+              "name": "Grok",
+              "ids": [
+                "tabler:outline:brand-grok"
+              ],
+              "basicIcon": "tabler:outline:brand-grok"
+            }
           ]
         },
         {
@@ -2935,12 +3117,152 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-x"
+            "tabler:outline:brand-bluesky"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-twitter"
+            "tabler:outline:brand-mastodon"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-misskey"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-reddit"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-pinterest"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-linkedin"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-snapchat"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-tumblr"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-qq"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-weibo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-zhihu"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-douban"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-vk"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-ok-ru"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-peanut"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-flickr"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-vsco"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-4chan"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-badoo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bumble"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-grindr"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-tinder"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-xing"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-meetup"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-gravatar"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bebo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-spacehey"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-cohost"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-kbin"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-stocktwits"
           ]
         },
         {
@@ -2970,21 +3292,6 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-reddit"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-pinterest"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-linkedin"
-          ]
-        },
-        {
-          "ids": [
             "tabler:outline:brand-skype"
           ]
         },
@@ -3000,126 +3307,77 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-bluesky"
+            "tabler:outline:brand-viber"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-bilibili"
+            "tabler:outline:brand-signal"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-misskey"
+            "tabler:outline:brand-kakao-talk"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-4chan"
+            "tabler:outline:brand-dingtalk"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-tinder"
+            "tabler:outline:brand-zulip"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-steam"
+            "tabler:outline:brand-hipchat"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-minecraft"
+            "tabler:outline:brand-matrix"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-fortnite"
+            "tabler:outline:brand-sharik"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-valorant"
+            "tabler:outline:brand-intercom"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-electronic-arts"
+            "tabler:outline:brand-twilio"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-among-us"
+            "tabler:outline:brand-mailgun"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-unity"
+            "tabler:outline:brand-campaignmonitor"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-netflix"
+            "tabler:outline:brand-superhuman"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-disney",
-            "tabler:outline:mickey"
-          ],
-          "appearances": [
-            {
-              "id": "default",
-              "name": "標準",
-              "ids": [
-                "tabler:outline:brand-disney"
-              ],
-              "basicIcon": "tabler:outline:brand-disney"
-            },
-            {
-              "id": "look-cb10524e-07aa-4848-b6f6-07d2b65f37a9",
-              "name": "mickey",
-              "ids": [
-                "tabler:outline:mickey"
-              ],
-              "basicIcon": "tabler:outline:mickey"
-            }
+            "tabler:outline:brand-pushbullet"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-spotify"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-twitch"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-audible"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-shazam"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-soundcloud"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-dolby-digital"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-beats"
+            "tabler:outline:brand-pushover"
           ]
         },
         {
@@ -3159,137 +3417,83 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-mcdonalds"
+            "tabler:outline:brand-trello"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-pepsi"
+            "tabler:outline:brand-jira"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-toyota"
+            "tabler:outline:brand-asana"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-mercedes"
+            "tabler:outline:brand-airtable"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-volkswagen"
+            "tabler:outline:brand-grammarly"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-tesla"
+            "tabler:outline:brand-zapier"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-cupra"
+            "tabler:outline:brand-nextcloud"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-uber"
+            "tabler:outline:brand-loom"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-airbnb"
+            "tabler:outline:brand-amie"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-booking"
+            "tabler:outline:brand-days-counter"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-flightradar24"
+            "tabler:outline:brand-bunpo"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-visa"
+            "tabler:outline:brand-drops"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-mastercard"
+            "tabler:outline:brand-adobe",
+            "tabler:outline:brand-adobe-after-effects",
+            "tabler:outline:brand-adobe-illustrator",
+            "tabler:outline:brand-adobe-indesign",
+            "tabler:outline:brand-adobe-photoshop",
+            "tabler:outline:brand-adobe-premiere",
+            "tabler:outline:brand-adobe-xd"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-paypal"
+            "tabler:outline:brand-figma"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-paypay"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-alipay"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-revolut"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-samsungpass"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-my-oppo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-blackberry"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-amd"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-appgallery"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-baidu"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-yandex"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-opera"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-arc"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-vivaldi"
+            "tabler:outline:brand-blender"
           ]
         },
         {
@@ -3375,6 +3579,11 @@
         },
         {
           "ids": [
+            "tabler:outline:brand-wordpress"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:brand-drupal"
           ]
         },
@@ -3385,142 +3594,37 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-snapchat"
+            "tabler:outline:brand-steam"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-tumblr"
+            "tabler:outline:brand-minecraft"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-qq"
+            "tabler:outline:brand-fortnite"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-weibo"
+            "tabler:outline:brand-valorant"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-zhihu"
+            "tabler:outline:brand-electronic-arts"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-viber"
+            "tabler:outline:brand-among-us"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-signal"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-kakao-talk"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-dingtalk"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-douban"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-vk"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-ok-ru"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-mastodon"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-peanut"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-flickr"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-vsco"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-badoo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-bumble"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-grindr"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-xing"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-meetup"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-gravatar"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-bebo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-spacehey"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-cohost"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-kbin"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-stocktwits"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-miniprogram"
+            "tabler:outline:brand-unity"
           ]
         },
         {
@@ -3530,7 +3634,56 @@
         },
         {
           "ids": [
+            "tabler:outline:brand-strava"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-zwift"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-xdeep"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-netflix"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-disney",
+            "tabler:outline:mickey"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:brand-disney"
+              ],
+              "basicIcon": "tabler:outline:brand-disney"
+            },
+            {
+              "id": "look-cb10524e-07aa-4848-b6f6-07d2b65f37a9",
+              "name": "mickey",
+              "ids": [
+                "tabler:outline:mickey"
+              ],
+              "basicIcon": "tabler:outline:mickey"
+            }
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:brand-hbo"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bilibili"
           ]
         },
         {
@@ -3545,27 +3698,7 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-deezer"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-tidal"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-bandcamp"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-bandlab"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-lastfm"
+            "tabler:outline:brand-twitch"
           ]
         },
         {
@@ -3600,12 +3733,57 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-ao3"
+            "tabler:outline:brand-yatse"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-storytel"
+            "tabler:outline:brand-spotify"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-shazam"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-soundcloud"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-dolby-digital"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-beats"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-deezer"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-tidal"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bandcamp"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-bandlab"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-lastfm"
           ]
         },
         {
@@ -3615,12 +3793,22 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-national-geographic"
+            "tabler:outline:brand-audible"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-yatse"
+            "tabler:outline:brand-storytel"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-ao3"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-national-geographic"
           ]
         },
         {
@@ -3695,157 +3883,87 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-strava"
+            "tabler:outline:brand-toyota"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-zwift"
+            "tabler:outline:brand-mercedes"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-sugarizer"
+            "tabler:outline:brand-volkswagen"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-trello"
+            "tabler:outline:brand-tesla"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-jira"
+            "tabler:outline:brand-cupra"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-asana"
+            "tabler:outline:brand-uber"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-airtable"
+            "tabler:outline:brand-airbnb"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-grammarly"
+            "tabler:outline:brand-booking"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-zapier"
+            "tabler:outline:brand-flightradar24"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-nextcloud"
+            "tabler:outline:brand-waze"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-loom"
+            "tabler:outline:brand-tripadvisor"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-intercom"
+            "tabler:outline:brand-citymapper"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-twilio"
+            "tabler:outline:brand-couchsurfing"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-mailgun"
+            "tabler:outline:brand-foursquare"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-campaignmonitor"
+            "tabler:outline:brand-windy"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-superhuman"
+            "tabler:outline:brand-mcdonalds"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-pushbullet"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-pushover"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-zulip"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-hipchat"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-matrix"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-sharik"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-amie"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-days-counter"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-bunpo"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-drops"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-crunchbase"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-ycombinator"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-producthunt"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-upwork"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-fiverr"
+            "tabler:outline:brand-pepsi"
           ]
         },
         {
@@ -3900,37 +4018,67 @@
         },
         {
           "ids": [
-            "tabler:outline:brand-waze"
+            "tabler:outline:brand-miniprogram"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-tripadvisor"
+            "tabler:outline:brand-sugarizer"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-citymapper"
+            "tabler:outline:brand-crunchbase"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-couchsurfing"
+            "tabler:outline:brand-ycombinator"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-foursquare"
+            "tabler:outline:brand-producthunt"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-windy"
+            "tabler:outline:brand-upwork"
           ]
         },
         {
           "ids": [
-            "tabler:outline:brand-xdeep"
+            "tabler:outline:brand-fiverr"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-visa"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-mastercard"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-paypal"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-paypay"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-alipay"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-revolut"
           ]
         },
         {
@@ -3986,56 +4134,6 @@
         {
           "ids": [
             "tabler:outline:brand-infakt"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-anthropic"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-claude"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-cohere"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-deepseek"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-google-gemini"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-grok"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-hugging-face"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-midjourney"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-qwen"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-stability-ai"
           ]
         }
       ]
@@ -5320,6 +5418,24 @@
             "tabler:outline:terminal",
             "tabler:outline:terminal-2",
             "tabler:outline:terminal-ai"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:terminal",
+                "tabler:outline:terminal-ai"
+              ]
+            },
+            {
+              "id": "look-2c2b37f8-42e2-4bb0-801f-3d71f5b785b4",
+              "name": "系統",
+              "ids": [
+                "tabler:outline:terminal-2"
+              ],
+              "basicIcon": null
+            }
           ]
         },
         {
@@ -5341,6 +5457,45 @@
         {
           "ids": [
             "tabler:outline:slashes"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:braces-if"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [],
+              "basicIcon": null
+            },
+            {
+              "id": "look-27d27ed5-a192-4be8-9e6e-f783b373d299",
+              "name": "braces",
+              "ids": [
+                "tabler:outline:braces-if"
+              ],
+              "basicIcon": null
+            },
+            {
+              "id": "look-b2514c51-66ce-4a52-8759-489f6a33367d",
+              "name": "brackets-angle",
+              "ids": [],
+              "basicIcon": null
+            },
+            {
+              "id": "look-ad1d9168-9dee-41d1-a864-ca70e98e84ff",
+              "name": "brackets",
+              "ids": [],
+              "basicIcon": null
+            },
+            {
+              "id": "look-11f22384-cf0c-468c-84ae-5e9ec4e331a1",
+              "name": "brackets-contain",
+              "ids": [],
+              "basicIcon": null
+            }
           ]
         },
         {
@@ -5893,7 +6048,38 @@
             "tabler:outline:border-all-split-horizontal",
             "tabler:outline:border-all-split-vertical"
           ],
-          "basicIcon": "tabler:outline:border-all"
+          "basicIcon": "tabler:outline:border-all",
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:border-all",
+                "tabler:outline:border-all-open-bottom",
+                "tabler:outline:border-all-open-left",
+                "tabler:outline:border-all-open-right",
+                "tabler:outline:border-all-open-top",
+                "tabler:outline:border-all-split-horizontal",
+                "tabler:outline:border-all-split-vertical"
+              ]
+            },
+            {
+              "id": "look-1eee2502-c10c-4ee4-91bd-3d5680059499",
+              "name": "系統",
+              "ids": [
+                "tabler:outline:border-none",
+                "tabler:outline:border-horizontal",
+                "tabler:outline:border-vertical",
+                "tabler:outline:border-inner",
+                "tabler:outline:border-top",
+                "tabler:outline:border-bottom",
+                "tabler:outline:border-right",
+                "tabler:outline:border-left",
+                "tabler:outline:border-outer"
+              ],
+              "basicIcon": "tabler:outline:border-none"
+            }
+          ]
         },
         {
           "ids": [
@@ -6205,7 +6391,11 @@
             "tabler:outline:server-spark",
             "tabler:outline:server-bolt",
             "tabler:outline:server-cog",
-            "tabler:outline:server-off",
+            "tabler:outline:server-off"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:self-hosting"
           ]
         },
@@ -7192,8 +7382,12 @@
         {
           "ids": [
             "tabler:outline:qrcode",
-            "tabler:outline:qrcode-off",
-            "tabler:outline:qr-code-frame"
+            "tabler:outline:qrcode-off"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:barcode-bars"
           ]
         },
         {
@@ -7243,7 +7437,7 @@
           "ids": [
             "tabler:outline:barcode",
             "tabler:outline:barcode-off",
-            "tabler:outline:barcode-bars"
+            "tabler:outline:qr-code-frame"
           ]
         },
         {
@@ -7819,6 +8013,14 @@
         },
         {
           "ids": [
+            "tabler:outline:square-corner-bottom-left",
+            "tabler:outline:square-corner-bottom-right",
+            "tabler:outline:square-corner-top-left",
+            "tabler:outline:square-corner-top-right"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:carousel-horizontal",
             "tabler:outline:carousel-vertical"
           ]
@@ -7943,14 +8145,6 @@
         {
           "ids": [
             "tabler:outline:spacing-vertical"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:square-corner-bottom-left",
-            "tabler:outline:square-corner-bottom-right",
-            "tabler:outline:square-corner-top-left",
-            "tabler:outline:square-corner-top-right"
           ]
         }
       ]
@@ -8086,6 +8280,11 @@
         },
         {
           "ids": [
+            "tabler:outline:brand-nginx"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:brand-nodejs"
           ]
         },
@@ -8097,6 +8296,16 @@
         {
           "ids": [
             "tabler:outline:brand-npm"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-linux"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:brand-linux-mint"
           ]
         },
         {
@@ -8542,21 +8751,6 @@
         {
           "ids": [
             "tabler:outline:brand-kali-linux"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-linux-mint"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-linux"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:brand-nginx"
           ]
         }
       ]
@@ -9605,6 +9799,11 @@
         },
         {
           "ids": [
+            "tabler:outline:faucet"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:bath",
             "tabler:outline:bath-off"
           ]
@@ -9660,11 +9859,6 @@
         {
           "ids": [
             "tabler:outline:door-hanger"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:faucet"
           ]
         }
       ]
@@ -10312,19 +10506,26 @@
         {
           "ids": [
             "tabler:outline:pin",
+            "tabler:outline:pin-off",
             "tabler:outline:pinned",
-            "tabler:outline:pinned-off",
-            "tabler:outline:pin-off"
+            "tabler:outline:pinned-off"
           ],
           "appearances": [
             {
               "id": "default",
               "name": "標準",
               "ids": [
-                "tabler:outline:pin",
+                "tabler:outline:pin"
+              ],
+              "basicIcon": "tabler:outline:pin"
+            },
+            {
+              "id": "look-b49101b0-ce85-4c6d-a853-02e4d26d7669",
+              "name": "系統",
+              "ids": [
+                "tabler:outline:pin-off",
                 "tabler:outline:pinned",
-                "tabler:outline:pinned-off",
-                "tabler:outline:pin-off"
+                "tabler:outline:pinned-off"
               ],
               "basicIcon": "tabler:outline:pinned"
             }
@@ -11599,7 +11800,11 @@
             "tabler:outline:video",
             "tabler:outline:video-plus",
             "tabler:outline:video-minus",
-            "tabler:outline:video-off",
+            "tabler:outline:video-off"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:video-conference"
           ]
         },
@@ -12466,8 +12671,7 @@
       "families": [
         {
           "ids": [
-            "tabler:outline:number",
-            "tabler:outline:number-100-dots"
+            "tabler:outline:number"
           ]
         },
         {
@@ -12810,6 +13014,11 @@
             "tabler:outline:tallymark-4",
             "tabler:outline:tallymarks"
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:number-100-dots"
+          ]
         }
       ]
     },
@@ -12911,8 +13120,7 @@
             "tabler:outline:brackets-off",
             "tabler:outline:brackets-contain",
             "tabler:outline:brackets-contain-end",
-            "tabler:outline:brackets-contain-start",
-            "tabler:outline:braces-if"
+            "tabler:outline:brackets-contain-start"
           ],
           "appearances": [
             {
@@ -12929,8 +13137,7 @@
               "name": "braces",
               "ids": [
                 "tabler:outline:braces",
-                "tabler:outline:braces-off",
-                "tabler:outline:braces-if"
+                "tabler:outline:braces-off"
               ],
               "basicIcon": "tabler:outline:braces"
             },
@@ -16009,6 +16216,21 @@
               "basicIcon": "tabler:outline:check"
             }
           ]
+        },
+        {
+          "ids": [
+            "tabler:outline:ankh"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:ankh"
+              ],
+              "basicIcon": null
+            }
+          ]
         }
       ]
     },
@@ -16338,6 +16560,11 @@
         },
         {
           "ids": [
+            "tabler:outline:muscle-bicep"
+          ]
+        },
+        {
+          "ids": [
             "tabler:outline:ball-football",
             "tabler:outline:ball-basketball",
             "tabler:outline:ball-volleyball",
@@ -16501,11 +16728,6 @@
         {
           "ids": [
             "tabler:outline:olympic-torch"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:muscle-bicep"
           ]
         }
       ]
@@ -25856,6 +26078,90 @@
         "componentIncludes": [
           "tabler:outline:circle-stop"
         ]
+      },
+      {
+        "id": "schottky",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "core",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "iec",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "chassis",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "open-bottom",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "open-left",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "open-right",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "open-top",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "split-horizontal",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "split-vertical",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "bars",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "file",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "conference",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "100-dots",
+        "label": "",
+        "symbol": "·"
+      },
+      {
+        "id": "custom-4ee284b0-f5a5-4ccc-8e77-dd94c6396027",
+        "label": "file",
+        "icon": "tabler:outline:file",
+        "symbol": "",
+        "inlineOnly": true
+      },
+      {
+        "id": "custom-8f3324ce-3e2c-4105-8945-092a447aef0a",
+        "label": "eye",
+        "icon": "tabler:outline:eye",
+        "symbol": "",
+        "inlineOnly": true
       }
     ],
     "baseOrder": [
@@ -29942,7 +30248,7 @@
       "tabler:outline:border-horizontal": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:border-vertical": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:border-inner": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
-      "tabler:outline:border-none": "off",
+      "tabler:outline:border-none": "base",
       "tabler:outline:border-corners": "base",
       "tabler:outline:border-outer": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:border-radius": "base",
@@ -29982,7 +30288,7 @@
       "tabler:outline:perspective-off": "off",
       "tabler:outline:grid-dots": "base",
       "tabler:outline:grid-pattern": "base",
-      "tabler:outline:grid-scan": "base",
+      "tabler:outline:grid-scan": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:flip-flops": "base",
       "tabler:outline:git-branch": "base",
       "tabler:outline:git-branch-check": "check",
@@ -30700,19 +31006,19 @@
       "tabler:outline:external-link": "base",
       "tabler:outline:external-link-off": "off",
       "tabler:outline:menu": "base",
-      "tabler:outline:bmp": "base",
-      "tabler:outline:csv": "base",
-      "tabler:outline:gif": "base",
-      "tabler:outline:html": "base",
-      "tabler:outline:jpg": "base",
-      "tabler:outline:json": "base",
+      "tabler:outline:bmp": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:csv": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:gif": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:html": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:jpg": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:json": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:pdf": "base",
-      "tabler:outline:png": "base",
-      "tabler:outline:sql": "base",
-      "tabler:outline:svg": "base",
-      "tabler:outline:toml": "base",
-      "tabler:outline:txt": "base",
-      "tabler:outline:zip": "base",
+      "tabler:outline:png": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:sql": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:svg": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:toml": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:txt": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:zip": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:adjustments": "base",
       "tabler:outline:adjustments-bolt": "bolt",
       "tabler:outline:adjustments-cancel": "cancel",
@@ -31470,7 +31776,7 @@
       "tabler:outline:copyright-off": "off",
       "tabler:outline:cross": "base",
       "tabler:outline:cross-off": "off",
-      "tabler:outline:mars": "base",
+      "tabler:outline:mars": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:menorah": "base",
       "tabler:outline:om": "base",
       "tabler:outline:option": "base",
@@ -31586,7 +31892,7 @@
       "tabler:outline:building-share": "up-right",
       "tabler:outline:building-star": "star",
       "tabler:outline:building-x": "x",
-      "tabler:outline:buildings": "base",
+      "tabler:outline:buildings": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:desk": "base",
       "tabler:outline:door": "base",
       "tabler:outline:door-off": "off",
@@ -32230,7 +32536,7 @@
       "tabler:outline:parking-off": "off",
       "tabler:outline:parking-pin": "pin",
       "tabler:outline:picnic-table": "base",
-      "tabler:outline:pin": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:pin": "base",
       "tabler:outline:pinned": "base",
       "tabler:outline:pinned-off": "off",
       "tabler:outline:planet": "base",
@@ -32769,7 +33075,7 @@
       "tabler:outline:cell-signal-5": "number-5",
       "tabler:outline:solar-electricity": "bolt",
       "tabler:outline:circuit-battery": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
-      "tabler:outline:circuit-pushbutton": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-pushbutton": "base",
       "tabler:outline:circuit-switch-closed": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:badge-4k": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
       "tabler:outline:badge-8k": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
@@ -33475,7 +33781,55 @@
       "tabler:outline:cash-down": "down",
       "tabler:outline:cash-up": "up",
       "tabler:outline:ruler-measure": "left-right",
-      "tabler:outline:medical-cross-circle": "other"
+      "tabler:outline:medical-cross-circle": "other",
+      "tabler:outline:eye-file": "custom-4ee284b0-f5a5-4ccc-8e77-dd94c6396027",
+      "tabler:outline:gift-open": "custom-0ea74b43-da49-4371-9951-8bb92db07d7d",
+      "tabler:outline:pin-off": "off",
+      "tabler:outline:sun-arrow-up": "other",
+      "tabler:outline:jupiter": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:saturn": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:uranus": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:pluto": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:mercury": "base",
+      "tabler:outline:neptune": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-pushbutton-nc": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-breaker": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-switch-dpst": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-capacitor-variable": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-diode-schottky": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-led": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-photodiode": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-ground-chassis": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-resistor-iec": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-resistor-variable": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-thermistor": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-photoresistor": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-potentiometer": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-transistor-pnp": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-mosfet-n": "base",
+      "tabler:outline:circuit-mosfet-p": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-inductor-core": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-transformer": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-source-dc": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-source-current": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-speaker": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-microphone": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-wire-crossing": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-terminal": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circuit-triac": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:circles-dots": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:file-eye": "custom-8f3324ce-3e2c-4105-8945-092a447aef0a",
+      "tabler:outline:border-all-open-bottom": "up",
+      "tabler:outline:border-all-open-left": "right",
+      "tabler:outline:border-all-open-right": "left",
+      "tabler:outline:border-all-open-top": "down",
+      "tabler:outline:border-all-split-horizontal": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:border-all-split-vertical": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:qr-code-frame": "custom-7a33ce8b-43db-4664-bfab-d9fe11bbf742",
+      "tabler:outline:square-corner-bottom-left": "down-left",
+      "tabler:outline:square-corner-bottom-right": "down-right",
+      "tabler:outline:square-corner-top-left": "up-left",
+      "tabler:outline:square-corner-top-right": "up-right"
     },
     "singletonSortApplied": 1,
     "smallRowsApplied": 1,
@@ -34877,7 +35231,21 @@
       "circle-up",
       "circle-user",
       "circle-x",
-      "single-tabler:outline:map-pinned"
+      "single-tabler:outline:map-pinned",
+      "file",
+      "schottky",
+      "chassis",
+      "iec",
+      "core",
+      "100-dots",
+      "conference",
+      "open-bottom",
+      "open-left",
+      "open-right",
+      "open-top",
+      "split-horizontal",
+      "split-vertical",
+      "bars"
     ],
     "visibleModifiers": [
       "off",
@@ -36073,7 +36441,10 @@
       "tabler:outline:device-watch-stats-2",
       "tabler:outline:square-rotated-forbid",
       "tabler:outline:square-rotated-forbid-2",
-      "tabler:outline:circle-stop"
+      "tabler:outline:circle-stop",
+      "tabler:outline:eye-file",
+      "tabler:outline:gift-open",
+      "tabler:outline:file-eye"
     ],
     "pairedIcons": {
       "tabler:outline:square-rounded": "tabler:outline:photo-square-rounded",
@@ -36351,6 +36722,31 @@
         "tabler:outline:photo-circle",
         "tabler:outline:photo-circle-plus",
         "tabler:outline:photo-circle-minus"
+      ],
+      "tabler:outline:circuit-capacitor": [
+        "tabler:outline:circuit-capacitor",
+        "tabler:outline:circuit-capacitor-polarized",
+        "tabler:outline:circuit-capacitor-variable"
+      ],
+      "tabler:outline:circuit-ground": [
+        "tabler:outline:circuit-ground",
+        "tabler:outline:circuit-ground-chassis",
+        "tabler:outline:circuit-ground-digital"
+      ],
+      "tabler:outline:pdf": [
+        "tabler:outline:pdf",
+        "tabler:outline:txt",
+        "tabler:outline:png",
+        "tabler:outline:jpg",
+        "tabler:outline:gif",
+        "tabler:outline:svg",
+        "tabler:outline:bmp",
+        "tabler:outline:json",
+        "tabler:outline:toml",
+        "tabler:outline:csv",
+        "tabler:outline:html",
+        "tabler:outline:sql",
+        "tabler:outline:zip"
       ]
     }
   },
@@ -39120,6 +39516,57 @@
     },
     "tabler:outline:transform-point-top-right": {
       "direction": "up-right"
+    },
+    "tabler:outline:robot-user": {
+      "changeKind": "shape"
+    },
+    "tabler:outline:sun-arrow-up": {
+      "direction": "",
+      "symbolKind": "none",
+      "symbolValue": "",
+      "changeKind": "shape"
+    },
+    "tabler:outline:circuit-diode-zener": {
+      "changeKind": "inside"
+    },
+    "tabler:outline:circuit-diode-schottky": {
+      "changeKind": "inside"
+    },
+    "tabler:outline:circuit-led": {
+      "changeKind": "exterior"
+    },
+    "tabler:outline:circuit-photodiode": {
+      "changeKind": "exterior"
+    },
+    "tabler:outline:circuit-resistor-variable": {
+      "changeKind": "inside"
+    },
+    "tabler:outline:circuit-thermistor": {
+      "changeKind": "inside"
+    },
+    "tabler:outline:circuit-photoresistor": {
+      "changeKind": "exterior"
+    },
+    "tabler:outline:circuit-potentiometer": {
+      "changeKind": "exterior"
+    },
+    "tabler:outline:medical-cross-circle": {
+      "changeKind": "none"
+    },
+    "tabler:outline:rotate-key": {
+      "changeKind": "none"
+    },
+    "tabler:outline:volume-2": {
+      "changeKind": "none"
+    },
+    "tabler:outline:volume-4": {
+      "changeKind": "none"
+    },
+    "tabler:outline:triangular-distribution": {
+      "changeKind": "shape"
+    },
+    "tabler:outline:uniform-distribution": {
+      "changeKind": "shape"
     }
   },
   "linkChangeKinds": {

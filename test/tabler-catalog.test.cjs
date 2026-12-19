@@ -53,14 +53,16 @@ test("new Tabler icons are placed with related sections, families and appearance
     "gaussian-distribution": "catalog-0",
     "faucet": "catalog-20",
   })) assert.equal(find(name).section.id, section, name);
+  // The organizer can revise which visual family these belong to.
+  assert.equal(find("sun-arrow-up").section, find("sun").section);
+  assert.equal(find("qr-code-frame").section, find("qrcode").section);
+
   for (const [name, anchor] of Object.entries({
     "book-ai": "book",
     "file-eye": "file",
     "users-ai": "users",
     "user-ai": "user",
     "circuit-resistor-iec": "circuit-resistor",
-    "sun-arrow-up": "sunrise",
-    "qr-code-frame": "qrcode",
   })) {
     assert.equal(find(name).family, find(anchor).family, name);
     assert.equal(find(name).appearance, find(anchor).appearance, name);
@@ -103,5 +105,44 @@ test("a host's previous pencil-ruler ID still renders and round-trips", () => {
     assert.equal(messages.at(-1)?.id, legacyId);
   } finally {
     w.close();
+  }
+});
+
+test("grouped brand logos and circuit symbols still emit their own stable IDs", t => {
+  const options = { nonce: "test", cspSource: "'self'", asset: name => name, bridgeAsset: "bridge.js" };
+  const { window: w } = new JSDOM(renderPage("picker", options), { runScripts: "outside-only" });
+  t.after(() => w.close());
+  const messages = [];
+  w.IconPickerHost = { postMessage: message => messages.push(message) };
+  w.structuredClone = structuredClone;
+  for (const script of w.document.querySelectorAll("script[src]")) {
+    const file = script.getAttribute("src");
+    if (file !== "bridge.js") w.eval(asset(file));
+  }
+  const d = w.document;
+  w.dispatchEvent(new w.MessageEvent("message", { data: { type: "load", layout: defaultLayout } }));
+  assert.equal(d.getElementById("status").textContent, "");
+  for (const [name, family, tab] of [
+    ["brand-twitter", "brand-x", true],
+    ["brand-grok", "brand-x", true],
+    ["brand-claude", "brand-anthropic", true],
+    ["brand-google-gemini", "brand-google", true],
+    ["circuit-changeover", "circuit-switch-open", true],
+    ["circuit-voltmeter", "circuit-ammeter", false],
+    ["circuit-oscilloscope", "circuit-ammeter", false],
+  ]) {
+    const search = d.getElementById("search");
+    search.value = name;
+    search.dispatchEvent(new w.Event("input"));
+    const tile = d.querySelector(`#catalog button[data-icon-id="${id(family)}"]`);
+    assert.ok(tile, family);
+    assert.equal(d.querySelector(`#catalog button[data-icon-id="${id(name)}"]`), null, name);
+    tile.click();
+    const choice = d.querySelector(`#variants ${tab ? ".appearance-tabs" : ".radial-stage"} button[data-icon-id="${id(name)}"]`);
+    assert.ok(choice, name);
+    choice.click();
+    d.getElementById("confirm-selection").click();
+    assert.equal(messages.at(-1)?.type, "selected", name);
+    assert.equal(messages.at(-1)?.id, id(name), name);
   }
 });
