@@ -55,6 +55,15 @@ test("history reset confirms first, preserves selected icon, and restores histor
   } finally { w.close(); }
 });
 
+test("picker history keeps the newest 16 distinct choices", () => {
+  const icons = [...new Set(defaultLayout.sections.flatMap(section => section.families.flatMap(family => family.ids)))].slice(0, 17);
+  const { w, d } = setup("picker", { history: [icons[0], ...icons] });
+  try {
+    const rows = Array.from(d.querySelectorAll(".history [data-icon-id]"), button => button.dataset.iconId);
+    assert.deepEqual(rows, icons.slice(0, 16));
+  } finally { w.close(); }
+});
+
 test("picker and organizer render one decorative icon before each section label", () => {
   for (const kind of ["picker", "organizer"]) {
     const { w, d } = setup(kind, { locale: "en" });

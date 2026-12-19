@@ -1514,7 +1514,7 @@ window.addEventListener("message", event => {
       const colorValue=colorId && validColorValue(item.colorValue) ? item.colorValue : undefined;
       const key=JSON.stringify([item.id,colorId]);
       if(!recent.has(key))recent.set(key,{id:item.id,colorId,colorValue});
-      if(recent.size===14)break;
+      if(recent.size===16)break;
     }
     history=[...recent.values()];
     draw();

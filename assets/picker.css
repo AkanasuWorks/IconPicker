@@ -163,8 +163,8 @@ nav button[aria-current="location"] {background:var(--vscode-list-inactiveSelect
 
 .appearance-count {position:absolute;z-index:1;transform:translate(-50%,-50%);padding:0 2px;border-radius:3px;background:var(--vscode-editorWidget-background,#333);color:var(--vscode-foreground,#eee);font-size:9px;line-height:1.2;pointer-events:none;}
 
-body.embedded-picker {--picker-margin:max(12px,calc((100dvh - 400px)/2));height:100dvh;padding-block:var(--picker-margin);background:transparent;}
-.embedded-picker > :is(header,.workspace) {width:min(520px,calc(100vw - 24px));margin-inline:auto;background:var(--vscode-editor-background,#222);border-inline:1px solid var(--vscode-widget-border,#666);}
+body.embedded-picker {--picker-width:592px;--picker-margin:max(12px,calc((100dvh - 400px)/2));height:100dvh;padding-block:var(--picker-margin);background:transparent;}
+.embedded-picker > :is(header,.workspace) {width:min(var(--picker-width),calc(100vw - 24px));margin-inline:auto;background:var(--vscode-editor-background,#222);border-inline:1px solid var(--vscode-widget-border,#666);}
 .embedded-picker > header {border-top:1px solid var(--vscode-widget-border,#666);border-radius:8px 8px 0 0;}
 .embedded-picker > .workspace {border-bottom:1px solid var(--vscode-widget-border,#666);border-radius:0 0 8px 8px;}
 
@@ -228,3 +228,40 @@ header #search {flex:0 1 34%;min-width:64px;}
 #history-reset-dialog h1 { font-size:14px; margin:0 0 10px; }
 #history-reset-dialog form { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
 #history-reset-dialog button { border-color:var(--vscode-widget-border,#777); }
+
+
+/* Keep both the native scrollbar gutter and clearance for overlay scrollbars. */
+#catalog {
+  padding-inline: 10px;
+  scrollbar-gutter: stable;
+}
+#catalog .count { inset-inline-end: 2px; }
+
+:root { --outline-wide: 166px; }
+:root:lang(en) { --outline-wide: 184px; }
+:root:lang(en) .embedded-picker { --picker-width: 616px; }
+@media (min-width: 560px) {
+  .workspace {
+    grid-template-columns: clamp(112px, calc(100vw - 444px), var(--outline-wide)) minmax(0, 1fr);
+  }
+}
+
+/* Wrap a long label beside its glyph, never below an orphaned glyph. */
+#outline button, #catalog section h2 {
+  display: flex;
+  align-items: flex-start;
+  gap: .4em;
+  overflow-wrap: anywhere;
+}
+#outline button .section-symbol, #catalog section h2 .section-symbol {
+  flex: none;
+  margin-inline-end: 0;
+  margin-block-start: .12em;
+}
+
+/* A full history is two rows of eight at the standard popup size. */
+.history .icons {
+  max-inline-size: 388px;
+  grid-template-columns: repeat(auto-fill, 40px);
+  justify-content: space-between;
+}

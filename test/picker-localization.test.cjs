@@ -60,6 +60,7 @@ test("the picker localizes outlines and headings, searches both languages, and p
   assert.equal(d.getElementById("reset-history").textContent,"Clear history");
   assert.equal(heading("catalog-32").textContent,"Experiments");
   assert.equal(heading("catalog-32").lang,"en");
+  assert.equal(heading("catalog-62").textContent,"Single");
   assert.equal(heading("catalog-54").textContent,"天気のメモ");
   assert.equal(heading("catalog-54").lang,"ja");
   assert.ok([...d.querySelectorAll("#outline button")].some(button=>button.textContent==="Experiments"&&button.lang==="en"));

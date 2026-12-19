@@ -50,7 +50,7 @@
     "section-49686948-317b-4d93-9a90-685ccbe53c22": {ja: "立体", en: "3D"},
     "catalog-0": {ja: "図表", en: "Charts"},
     "catalog-12": {ja: "構造", en: "Structures"},
-    "catalog-62": {ja: "矢印", en: "Arrows"},
+    "catalog-62": {ja: "単一", en: "Single"},
     "section-2a395f08-c7c7-49f3-8757-4ec45eb352d3": {ja: "囲い", en: "Enclosed"},
     "section-84d11eca-e398-410a-880d-cbadf23330b9": {ja: "複数", en: "Multiple"},
     "section-3571f9ce-1ab3-44d3-811f-032c203c7eb9": {ja: "線", en: "Lines"},
@@ -68,6 +68,7 @@
   // classification table, whose section IDs depend on the icon traversal order.
   const generatedEnglishByName = {
     ...Object.fromEntries(Object.values(sections).map(({ja,en}) => [ja,en])),
+    "矢印": "Arrows",
     "交通": "Transportation",
     "施設": "Facilities",
     "図形": "Shapes",

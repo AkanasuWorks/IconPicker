@@ -66,7 +66,7 @@ window.IconPickerHost = {
         const entry={id:message.id,colorId:message.colorId,colorValue:message.colorValue};
         const history=recent.map(value=>typeof value==="string" ? {id:value} : value);
         localStorage.setItem("iconPickerHistory",JSON.stringify([entry,...history.filter(item=>
-          item && (item.id!==entry.id || item.colorId!==entry.colorId))].slice(0,14)));
+          item && (item.id!==entry.id || item.colorId!==entry.colorId))].slice(0,16)));
         if(embeddedPicker)window.parent.postMessage({...message,type:"icon-picker-selected"},location.origin);
         else document.getElementById("status").textContent=message.id;
       } else if (message.type === "cancel") {

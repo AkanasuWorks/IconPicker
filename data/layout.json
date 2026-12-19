@@ -179,7 +179,8 @@
             "tabler:outline:radioactive-off"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:test-pipe"
     },
     {
       "id": "catalog-65",
@@ -627,7 +628,8 @@
             "tabler:outline:uv-index"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:umbrella-2"
     },
     {
       "id": "catalog-53",
@@ -1117,7 +1119,8 @@
             "tabler:outline:circuit-oscilloscope"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:bolt"
     },
     {
       "id": "catalog-61",
@@ -5953,7 +5956,8 @@
             "tabler:outline:git-cherry-pick"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:history"
     },
     {
       "id": "catalog-15",
@@ -8171,7 +8175,8 @@
             "tabler:outline:spacing-vertical"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:layout"
     },
     {
       "id": "catalog-programming-languages",
@@ -8777,7 +8782,8 @@
             "tabler:outline:brand-kali-linux"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:packages"
     },
     {
       "id": "catalog-63",
@@ -8967,7 +8973,8 @@
             "tabler:outline:footsteps"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:friends"
     },
     {
       "id": "catalog-47",
@@ -9885,7 +9892,8 @@
             "tabler:outline:door-hanger"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:armchair"
     },
     {
       "id": "catalog-60",
@@ -11055,7 +11063,8 @@
             "tabler:outline:sos"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:message"
     },
     {
       "id": "catalog-36",
@@ -11307,7 +11316,8 @@
             "tabler:outline:timeline"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:calendar"
     },
     {
       "id": "section-5301f4a5-0003-4002-b427-313775f54135",
@@ -11812,7 +11822,8 @@
             "tabler:outline:explicit-off"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:music"
     },
     {
       "id": "catalog-35",
@@ -12015,7 +12026,8 @@
             "tabler:outline:chair-director"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:movie"
     },
     {
       "id": "catalog-24",
@@ -12338,7 +12350,8 @@
             "tabler:outline:text-recognition"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:photo"
     },
     {
       "id": "catalog-16",
@@ -14281,7 +14294,8 @@
             "tabler:outline:geometry"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:triangle-square-circle"
     },
     {
       "id": "section-49686948-317b-4d93-9a90-685ccbe53c22",
@@ -14775,7 +14789,7 @@
     {
       "id": "catalog-62",
       "category": "矢印",
-      "name": "矢印",
+      "name": "単一",
       "families": [
         {
           "ids": [
@@ -15139,6 +15153,172 @@
             "tabler:outline:arrow-bounce"
           ]
         }
+      ],
+      "iconId": "tabler:outline:arrow-right"
+    },
+    {
+      "id": "section-84d11eca-e398-410a-880d-cbadf23330b9",
+      "name": "複数",
+      "category": "矢印",
+      "families": [
+        {
+          "ids": [
+            "tabler:outline:arrows-down",
+            "tabler:outline:arrows-left",
+            "tabler:outline:arrows-right",
+            "tabler:outline:arrows-up",
+            "tabler:outline:arrows-up-down",
+            "tabler:outline:arrows-left-right",
+            "tabler:outline:arrows-right-left",
+            "tabler:outline:arrows-down-up",
+            "tabler:outline:arrows-double-ne-sw",
+            "tabler:outline:arrows-double-nw-se",
+            "tabler:outline:arrows-double-se-nw",
+            "tabler:outline:arrows-double-sw-ne",
+            "tabler:outline:arrows-transfer-down",
+            "tabler:outline:arrows-transfer-up",
+            "tabler:outline:arrows-transfer-up-down"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:arrows-left",
+                "tabler:outline:arrows-right",
+                "tabler:outline:arrows-up",
+                "tabler:outline:arrows-down"
+              ],
+              "basicIcon": null
+            },
+            {
+              "id": "look-f825f7e7-3970-483a-a2aa-d2ddeb01bd68",
+              "name": "arrows-up-down",
+              "ids": [
+                "tabler:outline:arrows-left-right",
+                "tabler:outline:arrows-right-left",
+                "tabler:outline:arrows-down-up",
+                "tabler:outline:arrows-double-ne-sw",
+                "tabler:outline:arrows-double-nw-se",
+                "tabler:outline:arrows-double-se-nw",
+                "tabler:outline:arrows-double-sw-ne",
+                "tabler:outline:arrows-up-down"
+              ],
+              "basicIcon": null
+            },
+            {
+              "id": "look-a8304948-3fe2-4cb7-9221-58d83b17475d",
+              "name": "arrows-transfer-down",
+              "ids": [
+                "tabler:outline:arrows-transfer-up",
+                "tabler:outline:arrows-transfer-down",
+                "tabler:outline:arrows-transfer-up-down"
+              ],
+              "basicIcon": null
+            }
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-diff"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-diagonal",
+            "tabler:outline:arrows-diagonal-2",
+            "tabler:outline:arrows-diagonal-minimize-2",
+            "tabler:outline:arrows-diagonal-minimize"
+          ],
+          "basicIcon": "tabler:outline:arrows-diagonal"
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-exchange",
+            "tabler:outline:arrows-exchange-2"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:switch",
+            "tabler:outline:switch-2",
+            "tabler:outline:switch-3",
+            "tabler:outline:switch-horizontal",
+            "tabler:outline:switch-vertical"
+          ],
+          "appearances": [
+            {
+              "id": "default",
+              "name": "標準",
+              "ids": [
+                "tabler:outline:switch",
+                "tabler:outline:switch-2",
+                "tabler:outline:switch-3"
+              ]
+            },
+            {
+              "id": "look-44dcfdf7-4c7c-4f7c-a12b-7454dc3a2dd8",
+              "name": "系統",
+              "ids": [
+                "tabler:outline:switch-vertical",
+                "tabler:outline:switch-horizontal"
+              ],
+              "basicIcon": null
+            }
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-cross"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-shuffle",
+            "tabler:outline:arrows-shuffle-2"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-maximize"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-minimize"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-move",
+            "tabler:outline:arrows-move-horizontal",
+            "tabler:outline:arrows-move-vertical"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrow-forward-up-double",
+            "tabler:outline:arrow-back-up-double"
+          ],
+          "basicIcon": "tabler:outline:arrow-forward-up-double"
+        },
+        {
+          "ids": [
+            "tabler:outline:corner-down-left-double",
+            "tabler:outline:corner-down-right-double",
+            "tabler:outline:corner-left-down-double",
+            "tabler:outline:corner-left-up-double",
+            "tabler:outline:corner-right-down-double",
+            "tabler:outline:corner-right-up-double",
+            "tabler:outline:corner-up-left-double",
+            "tabler:outline:corner-up-right-double"
+          ]
+        },
+        {
+          "ids": [
+            "tabler:outline:arrows-random"
+          ]
+        }
       ]
     },
     {
@@ -15352,171 +15532,6 @@
       ]
     },
     {
-      "id": "section-84d11eca-e398-410a-880d-cbadf23330b9",
-      "name": "複数",
-      "category": "矢印",
-      "families": [
-        {
-          "ids": [
-            "tabler:outline:arrows-down",
-            "tabler:outline:arrows-left",
-            "tabler:outline:arrows-right",
-            "tabler:outline:arrows-up",
-            "tabler:outline:arrows-up-down",
-            "tabler:outline:arrows-left-right",
-            "tabler:outline:arrows-right-left",
-            "tabler:outline:arrows-down-up",
-            "tabler:outline:arrows-double-ne-sw",
-            "tabler:outline:arrows-double-nw-se",
-            "tabler:outline:arrows-double-se-nw",
-            "tabler:outline:arrows-double-sw-ne",
-            "tabler:outline:arrows-transfer-down",
-            "tabler:outline:arrows-transfer-up",
-            "tabler:outline:arrows-transfer-up-down"
-          ],
-          "appearances": [
-            {
-              "id": "default",
-              "name": "標準",
-              "ids": [
-                "tabler:outline:arrows-left",
-                "tabler:outline:arrows-right",
-                "tabler:outline:arrows-up",
-                "tabler:outline:arrows-down"
-              ],
-              "basicIcon": null
-            },
-            {
-              "id": "look-f825f7e7-3970-483a-a2aa-d2ddeb01bd68",
-              "name": "arrows-up-down",
-              "ids": [
-                "tabler:outline:arrows-left-right",
-                "tabler:outline:arrows-right-left",
-                "tabler:outline:arrows-down-up",
-                "tabler:outline:arrows-double-ne-sw",
-                "tabler:outline:arrows-double-nw-se",
-                "tabler:outline:arrows-double-se-nw",
-                "tabler:outline:arrows-double-sw-ne",
-                "tabler:outline:arrows-up-down"
-              ],
-              "basicIcon": null
-            },
-            {
-              "id": "look-a8304948-3fe2-4cb7-9221-58d83b17475d",
-              "name": "arrows-transfer-down",
-              "ids": [
-                "tabler:outline:arrows-transfer-up",
-                "tabler:outline:arrows-transfer-down",
-                "tabler:outline:arrows-transfer-up-down"
-              ],
-              "basicIcon": null
-            }
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-diff"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-diagonal",
-            "tabler:outline:arrows-diagonal-2",
-            "tabler:outline:arrows-diagonal-minimize-2",
-            "tabler:outline:arrows-diagonal-minimize"
-          ],
-          "basicIcon": "tabler:outline:arrows-diagonal"
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-exchange",
-            "tabler:outline:arrows-exchange-2"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:switch",
-            "tabler:outline:switch-2",
-            "tabler:outline:switch-3",
-            "tabler:outline:switch-horizontal",
-            "tabler:outline:switch-vertical"
-          ],
-          "appearances": [
-            {
-              "id": "default",
-              "name": "標準",
-              "ids": [
-                "tabler:outline:switch",
-                "tabler:outline:switch-2",
-                "tabler:outline:switch-3"
-              ]
-            },
-            {
-              "id": "look-44dcfdf7-4c7c-4f7c-a12b-7454dc3a2dd8",
-              "name": "系統",
-              "ids": [
-                "tabler:outline:switch-vertical",
-                "tabler:outline:switch-horizontal"
-              ],
-              "basicIcon": null
-            }
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-cross"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-shuffle",
-            "tabler:outline:arrows-shuffle-2"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-maximize"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-minimize"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-move",
-            "tabler:outline:arrows-move-horizontal",
-            "tabler:outline:arrows-move-vertical"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrow-forward-up-double",
-            "tabler:outline:arrow-back-up-double"
-          ],
-          "basicIcon": "tabler:outline:arrow-forward-up-double"
-        },
-        {
-          "ids": [
-            "tabler:outline:corner-down-left-double",
-            "tabler:outline:corner-down-right-double",
-            "tabler:outline:corner-left-down-double",
-            "tabler:outline:corner-left-up-double",
-            "tabler:outline:corner-right-down-double",
-            "tabler:outline:corner-right-up-double",
-            "tabler:outline:corner-up-left-double",
-            "tabler:outline:corner-up-right-double"
-          ]
-        },
-        {
-          "ids": [
-            "tabler:outline:arrows-random"
-          ]
-        }
-      ]
-    },
-    {
       "id": "section-3571f9ce-1ab3-44d3-811f-032c203c7eb9",
       "name": "線",
       "category": "矢印",
@@ -15715,7 +15730,8 @@
             "tabler:outline:step-out"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:arrow-right-circle"
     },
     {
       "id": "section-52d72644-0454-49af-8cca-e3472d490584",
@@ -15918,7 +15934,8 @@
             "tabler:outline:arrow-badge-right"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:arrow-big-right"
     },
     {
       "id": "unclassified",
@@ -16496,7 +16513,8 @@
             }
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:book"
     },
     {
       "id": "catalog-59",
@@ -17140,7 +17158,8 @@
             "tabler:outline:drone-off"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:cards"
     },
     {
       "id": "catalog-42",
@@ -17219,7 +17238,8 @@
             "tabler:outline:pumpkin-scary"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:pray"
     },
     {
       "id": "catalog-14",
@@ -17293,7 +17313,8 @@
             "tabler:outline:trident"
           ]
         }
-      ]
+      ],
+      "iconId": "tabler:outline:sword"
     }
   ],
   "matrix": {
@@ -39633,5 +39654,10 @@
       "tabler:outline:code-circle": "shape"
     },
     "tabler:outline:info-small": {}
+  },
+  "categoryIcons": {
+    "情報": "tabler:outline:terminal",
+    "矢印": "tabler:outline:arrows-random",
+    "数学": "tabler:outline:math"
   }
 }
