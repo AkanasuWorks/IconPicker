@@ -10547,7 +10547,8 @@
               "id": "default",
               "name": "標準",
               "ids": [
-                "tabler:outline:pin"
+                "tabler:outline:pin",
+                "tabler:outline:pin-off"
               ],
               "basicIcon": "tabler:outline:pin"
             },
@@ -10555,7 +10556,6 @@
               "id": "look-b49101b0-ce85-4c6d-a853-02e4d26d7669",
               "name": "系統",
               "ids": [
-                "tabler:outline:pin-off",
                 "tabler:outline:pinned",
                 "tabler:outline:pinned-off"
               ],
