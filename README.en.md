@@ -5,8 +5,8 @@
 Search Tabler Icons and compare related variants in a radial menu. Embed IconPicker in your app's WebView or a browser iframe. Color selection is optional: the host app decides whether to enable it and supplies its own color dialog and available colors. When enabled, the square button to the right of the selected icon opens that dialog.
 
 <p>
-  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/main/docs/images/icon-catalog.png" alt="Icon catalog with categories and a color-coded selection history" width="360">
-  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/main/docs/images/radial-menu.png" alt="Radial menu showing calendar icon variants" width="360">
+  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/d44c23e3d1260150515ee9930daed8661efa2528/docs/images/icon-catalog.png" alt="Icon catalog with categories and a color-coded selection history" width="360">
+  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/d44c23e3d1260150515ee9930daed8661efa2528/docs/images/radial-menu.png" alt="Radial menu showing calendar icon variants" width="360">
 </p>
 
 ## Try it

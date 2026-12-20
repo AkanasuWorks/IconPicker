@@ -5,8 +5,8 @@
 Tabler Icons を検索し、似たアイコンを円形メニューで比較して選べるアイコンピッカーです。アプリのWebViewや、ブラウザのiframeに組み込めます。色選択は任意です。使うかどうか、どの色を選べるか、どんな画面を開くかは、組み込むアプリ（呼び出し元）が設定します。有効にすると、選択したアイコンの右にある四角いボタンから、そのアプリの色選択画面を開けます。
 
 <p>
-  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/main/docs/images/icon-catalog.png" alt="色付きの履歴とカテゴリ別のアイコン一覧" width="360">
-  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/main/docs/images/radial-menu.png" alt="カレンダーの差分を比較できる円形メニュー" width="360">
+  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/d44c23e3d1260150515ee9930daed8661efa2528/docs/images/icon-catalog.png" alt="色付きの履歴とカテゴリ別のアイコン一覧" width="360">
+  <img src="https://raw.githubusercontent.com/AkanasuWorks/IconPicker/d44c23e3d1260150515ee9930daed8661efa2528/docs/images/radial-menu.png" alt="カレンダーの差分を比較できる円形メニュー" width="360">
 </p>
 
 ## 試す
