@@ -158,3 +158,34 @@ test("grouped brand logos and circuit symbols still emit their own stable IDs", 
     assert.equal(messages.at(-1)?.id, id(name), name);
   }
 });
+
+test("pin-off is selectable from the standard pin tab", t => {
+  const options = { nonce: "test", cspSource: "'self'", asset: name => name, bridgeAsset: "bridge.js" };
+  const { window: w } = new JSDOM(renderPage("picker", options), { runScripts: "outside-only" });
+  t.after(() => w.close());
+  const messages = [];
+  w.IconPickerHost = { postMessage: message => messages.push(message) };
+  w.structuredClone = structuredClone;
+  for (const script of w.document.querySelectorAll("script[src]")) {
+    const file = script.getAttribute("src");
+    if (file !== "bridge.js") w.eval(asset(file));
+  }
+  const d = w.document;
+  w.dispatchEvent(new w.MessageEvent("message", { data: { type: "load", layout: defaultLayout } }));
+  const toolSection = defaultLayout.sections.find(section => section.id === "catalog-17");
+  const pin = toolSection.families.find(family => family.ids[0] === id("pin"));
+  assert.deepEqual(pin.appearances[0].ids, [id("pin"), id("pin-off")]);
+  assert.deepEqual(pin.appearances[1].ids, [id("pinned"), id("pinned-off")]);
+  const search = d.getElementById("search");
+  search.value = "pin";
+  search.dispatchEvent(new w.Event("input"));
+  const tile = d.querySelector(`#catalog button[data-icon-id="${id("pin")}"]`);
+  assert.ok(tile);
+  tile.click();
+  const off = d.querySelector(`#variants .radial-stage button[data-icon-id="${id("pin-off")}"]`);
+  assert.ok(off);
+  off.click();
+  d.getElementById("confirm-selection").click();
+  assert.equal(messages.at(-1)?.type, "selected");
+  assert.equal(messages.at(-1)?.id, id("pin-off"));
+});
